@@ -1,0 +1,136 @@
+{
+  "hero_low": {
+    "idle": [
+      "assets/sprites/hero_low_idle_0.webp",
+      "assets/sprites/hero_low_idle_1.webp",
+      "assets/sprites/hero_low_idle_2.webp",
+      "assets/sprites/hero_low_idle_3.webp",
+      "assets/sprites/hero_low_idle_4.webp",
+      "assets/sprites/hero_low_idle_5.webp",
+      "assets/sprites/hero_low_idle_6.webp"
+    ],
+    "walk": [
+      "assets/sprites/hero_low_walk_0.webp",
+      "assets/sprites/hero_low_walk_1.webp",
+      "assets/sprites/hero_low_walk_2.webp",
+      "assets/sprites/hero_low_walk_3.webp",
+      "assets/sprites/hero_low_walk_4.webp",
+      "assets/sprites/hero_low_walk_5.webp",
+      "assets/sprites/hero_low_walk_6.webp"
+    ],
+    "slash": [
+      "assets/sprites/hero_low_slash_0.webp",
+      "assets/sprites/hero_low_slash_1.webp",
+      "assets/sprites/hero_low_slash_2.webp",
+      "assets/sprites/hero_low_slash_3.webp"
+    ],
+    "slam": [
+      "assets/sprites/hero_low_slam_0.webp",
+      "assets/sprites/hero_low_slam_1.webp",
+      "assets/sprites/hero_low_slam_2.webp",
+      "assets/sprites/hero_low_slam_3.webp"
+    ]
+  },
+  "hero_high": {
+    "idle": [
+      "assets/sprites/hero_high_idle_0.webp",
+      "assets/sprites/hero_high_idle_1.webp",
+      "assets/sprites/hero_high_idle_2.webp",
+      "assets/sprites/hero_high_idle_3.webp",
+      "assets/sprites/hero_high_idle_4.webp",
+      "assets/sprites/hero_high_idle_5.webp",
+      "assets/sprites/hero_high_idle_6.webp"
+    ],
+    "walk": [
+      "assets/sprites/hero_high_walk_0.webp",
+      "assets/sprites/hero_high_walk_1.webp",
+      "assets/sprites/hero_high_walk_2.webp",
+      "assets/sprites/hero_high_walk_3.webp",
+      "assets/sprites/hero_high_walk_4.webp",
+      "assets/sprites/hero_high_walk_5.webp"
+    ],
+    "slash": [
+      "assets/sprites/hero_high_slash_0.webp",
+      "assets/sprites/hero_high_slash_1.webp",
+      "assets/sprites/hero_high_slash_2.webp",
+      "assets/sprites/hero_high_slash_3.webp"
+    ],
+    "slam": [
+      "assets/sprites/hero_high_slam_0.webp"
+    ]
+  },
+  "monsters": {
+    "RABBIT": [
+      "assets/sprites/mob_rabbit_0.webp",
+      "assets/sprites/mob_rabbit_1.webp",
+      "assets/sprites/mob_rabbit_2.webp",
+      "assets/sprites/mob_rabbit_3.webp",
+      "assets/sprites/mob_rabbit_4.webp",
+      "assets/sprites/mob_rabbit_5.webp",
+      "assets/sprites/mob_rabbit_6.webp"
+    ],
+    "DEER": [
+      "assets/sprites/mob_deer_0.webp",
+      "assets/sprites/mob_deer_1.webp",
+      "assets/sprites/mob_deer_2.webp",
+      "assets/sprites/mob_deer_3.webp",
+      "assets/sprites/mob_deer_4.webp",
+      "assets/sprites/mob_deer_5.webp",
+      "assets/sprites/mob_deer_6.webp"
+    ],
+    "WOLF": [
+      "assets/sprites/mob_wolf_0.webp",
+      "assets/sprites/mob_wolf_1.webp",
+      "assets/sprites/mob_wolf_2.webp",
+      "assets/sprites/mob_wolf_3.webp",
+      "assets/sprites/mob_wolf_4.webp"
+    ]
+  },
+  "items": {
+    "RELIC": {
+      "COMMON": "assets/sprites/item_relic_common.webp",
+      "RARE": "assets/sprites/item_relic_rare.webp",
+      "EPIC": "assets/sprites/item_relic_epic.webp",
+      "LEGEND": "assets/sprites/item_relic_legend.webp"
+    },
+    "POTION": {
+      "COMMON": "assets/sprites/item_potion_common.webp",
+      "RARE": "assets/sprites/item_potion_rare.webp",
+      "EPIC": "assets/sprites/item_potion_epic.webp",
+      "LEGEND": "assets/sprites/item_potion_legend.webp"
+    },
+    "WEAPON": {
+      "COMMON": "assets/sprites/item_weapon_common.webp",
+      "RARE": "assets/sprites/item_weapon_rare.webp",
+      "EPIC": "assets/sprites/item_weapon_epic.webp",
+      "LEGEND": "assets/sprites/item_weapon_legend.webp"
+    },
+    "ARMOR": {
+      "COMMON": "assets/sprites/item_armor_common.webp",
+      "RARE": "assets/sprites/item_armor_rare.webp",
+      "EPIC": "assets/sprites/item_armor_epic.webp",
+      "LEGEND": "assets/sprites/item_armor_legend.webp"
+    }
+  },
+  "tiles": {
+    "JEONGPA_STONE": "assets/sprites/tile_jeongpa_stone.webp",
+    "SAPA_GRAVEL": "assets/sprites/tile_sapa_gravel.webp",
+    "CHEONMA_BASALT": "assets/sprites/tile_cheonma_basalt.webp",
+    "FOREST_GRASS": "assets/sprites/tile_forest_grass.webp",
+    "FOREST_DIRT": "assets/sprites/tile_forest_dirt.webp"
+  },
+  "sanctum": {
+    "JEONGPA": "assets/sprites/sanctum_jeongpa.webp",
+    "SAPA": "assets/sprites/sanctum_sapa.webp",
+    "CHEONMA": "assets/sprites/sanctum_cheonma.webp"
+  },
+  "props": {
+    "PINE": "assets/sprites/prop_pine.webp",
+    "BAMBOO": "assets/sprites/prop_bamboo.webp",
+    "ROCK": "assets/sprites/prop_rock.webp",
+    "MOUND": "assets/sprites/prop_mound.webp",
+    "DUMMY": "assets/sprites/prop_dummy.webp",
+    "BRAZIER_URN": "assets/sprites/prop_brazier.webp",
+    "RAILING": "assets/sprites/prop_railing.webp"
+  }
+}

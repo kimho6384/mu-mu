@@ -462,6 +462,78 @@
   const bakedWarriorCache = new Map();
   const bakedCreatureCache = new Map();
 
+  const spriteAssets = {
+    loaded: false,
+    hero_low: { idle: [], walk: [], slash: [], slam: [] },
+    hero_high: { idle: [], walk: [], slash: [], slam: [] },
+    monsters: { RABBIT: [], DEER: [], WOLF: [] },
+    items: {},
+    tiles: {},
+    sanctum: {},
+    props: {}
+  };
+
+  function loadImg(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+
+  (async function initSpriteAssets() {
+    try {
+      const res = await fetch('assets/sprites/manifest.json');
+      if (!res.ok) return;
+      const manifest = await res.json();
+      const tasks = [];
+
+      for (const hKey of ['hero_low', 'hero_high']) {
+        if (!manifest[hKey]) continue;
+        for (const [anim, list] of Object.entries(manifest[hKey])) {
+          spriteAssets[hKey][anim] = new Array(list.length);
+          list.forEach((src, i) => {
+            tasks.push(loadImg(src).then(img => { spriteAssets[hKey][anim][i] = img; }));
+          });
+        }
+      }
+      if (manifest.monsters) {
+        for (const [mKey, list] of Object.entries(manifest.monsters)) {
+          spriteAssets.monsters[mKey] = new Array(list.length);
+          list.forEach((src, i) => {
+            tasks.push(loadImg(src).then(img => { spriteAssets.monsters[mKey][i] = img; }));
+          });
+        }
+      }
+      if (manifest.items) {
+        for (const [itype, rarMap] of Object.entries(manifest.items)) {
+          spriteAssets.items[itype] = {};
+          for (const [irar, src] of Object.entries(rarMap)) {
+            tasks.push(loadImg(src).then(img => { spriteAssets.items[itype][irar] = img; }));
+          }
+        }
+      }
+      for (const cat of ['tiles', 'sanctum', 'props']) {
+        if (!manifest[cat]) continue;
+        for (const [k, src] of Object.entries(manifest[cat])) {
+          tasks.push(loadImg(src).then(img => { spriteAssets[cat][k] = img; }));
+        }
+      }
+
+      await Promise.all(tasks);
+      spriteAssets.loaded = true;
+      const statusEl = document.getElementById('customAssetStatus');
+      if (statusEl) statusEl.textContent = '(고밀도 스프라이트 에셋 로드 완료!)';
+      if (spriteAssets.items.POTION && spriteAssets.items.POTION.COMMON) {
+        const potIcon = document.querySelector('#slotPotion .q-icon');
+        if (potIcon) potIcon.innerHTML = `<img src="${manifest.items.POTION.COMMON}" style="width:22px;height:22px;object-fit:contain;vertical-align:middle;">`;
+      }
+    } catch (err) {
+      console.warn('Sprite manifest load skipped, using procedural fallback:', err);
+    }
+  })();
+
   const grainPatternCanvas = (() => {
     const c = document.createElement('canvas');
     c.width = 64; c.height = 64;
@@ -1036,6 +1108,7 @@
 
   const tileCache = {};
   function getBakedIsoTile(typeKey) {
+    if (spriteAssets.tiles[typeKey]) return spriteAssets.tiles[typeKey];
     if (tileCache[typeKey]) return tileCache[typeKey];
     const tw = 128, th = 64;
     const off = document.createElement('canvas'); off.width = tw; off.height = th;
@@ -1255,8 +1328,16 @@
     pdCtx.strokeStyle = state.faction.themeColor; pdCtx.lineWidth = 3;
     pdCtx.beginPath(); pdCtx.arc(0, 0, 42, 0, Math.PI * 2); pdCtx.stroke();
     pdCtx.restore();
-    const pdSprite = getBakedHDWarriorSprite(0.5, 0, 0, 1, gear, false);
-    pdCtx.drawImage(pdSprite, 70 - 62, 142 - 122, 136, 148);
+    const pdHeroKey = player.realmIdx >= 6 ? 'hero_high' : 'hero_low';
+    const pdImg = spriteAssets.loaded && spriteAssets[pdHeroKey].idle[1];
+    if (pdImg) {
+      const sc = Math.min(115 / pdImg.width, 130 / pdImg.height);
+      const dw = pdImg.width * sc, dh = pdImg.height * sc;
+      pdCtx.drawImage(pdImg, 70 - dw / 2, 144 - dh, dw, dh);
+    } else {
+      const pdSprite = getBakedHDWarriorSprite(0.5, 0, 0, 1, gear, false);
+      pdCtx.drawImage(pdSprite, 70 - 62, 142 - 122, 136, 148);
+    }
 
     document.getElementById('bagCount').textContent = player.inventory.length;
     const grid = document.getElementById('bagGrid');
@@ -1269,9 +1350,13 @@
     for (const item of sorted) {
       const card = document.createElement('div');
       card.className = 'loot-card'; card.style.borderColor = item.rarity.color;
+      const itemImg = spriteAssets.items[item.type] && spriteAssets.items[item.type][item.rarity.key];
+      const iconHtml = itemImg
+        ? `<img src="${itemImg.src}" style="width:34px;height:34px;border-radius:4px;border:1px solid ${item.rarity.color};object-fit:contain;flex-shrink:0;">`
+        : `<span style="font-size:20px;">${item.icon}</span>`;
       card.innerHTML = `
         <div class="loot-card-top">
-          <span style="font-size:20px;">${item.icon}</span>
+          ${iconHtml}
           <div>
             <div class="loot-card-title" style="color:${item.rarity.color}">${item.name}</div>
             <div class="loot-card-stat">${item.statText}</div>
@@ -1705,8 +1790,13 @@
         const beamH = drop.item.rarity.key === 'LEGEND' ? 72 : 48, grad = ctx.createLinearGradient(dp.x, dp.y, dp.x, dp.y - beamH);
         grad.addColorStop(0, rColor); grad.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = grad; ctx.fillRect(dp.x - 3, dp.y - beamH, 6, beamH);
       }
-      ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(drop.item.icon, dp.x, dp.y - 8 + bob);
-      ctx.font = '700 11px sans-serif'; ctx.fillStyle = '#000'; ctx.fillText(drop.item.name, dp.x + 1, dp.y - 24 + bob); ctx.fillStyle = rColor; ctx.fillText(drop.item.name, dp.x, dp.y - 25 + bob);
+      const dropImg = spriteAssets.items[drop.item.type] && spriteAssets.items[drop.item.type][drop.item.rarity.key];
+      if (dropImg) {
+        ctx.drawImage(dropImg, dp.x - 16, dp.y - 30 + bob, 32, 32);
+      } else {
+        ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(drop.item.icon, dp.x, dp.y - 8 + bob);
+      }
+      ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(drop.item.name, dp.x + 1, dp.y - 34 + bob); ctx.fillStyle = rColor; ctx.fillText(drop.item.name, dp.x, dp.y - 35 + bob);
     }
 
     if (player.slamCastTimer > 0) { const tp = toScreen(player.slamTargetX, player.slamTargetY); ctx.save(); ctx.translate(tp.x, tp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = state.faction.themeColor; ctx.fillStyle = state.faction.auraColor; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, CONFIG.PLAYER.SKILLS.RIFT_SLAM.RADIUS, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); }
@@ -1738,7 +1828,7 @@
     }
     for (const p of particles) { const sp = toScreen(p.x, p.y); ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.beginPath(); ctx.arc(sp.x, sp.y - 16, p.size, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
-    for (const ft of floatingTexts) { const sp = toScreen(ft.x, ft.y); ctx.font = `900 ${ft.size}px 'Noto Serif KR', sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, ft.life * 2); ctx.fillStyle = '#000'; ctx.fillText(ft.text, sp.x + 2, sp.y + 2); ctx.fillStyle = ft.color; ctx.fillText(ft.text, sp.x, sp.y); }
+    for (const ft of floatingTexts) { const sp = toScreen(ft.x, ft.y); ctx.font = `900 ${ft.size}px 'Noto Serif KR', sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, ft.life * 2); ctx.fillStyle = '#000'; ctx.fillText(ft.text, sp.x + 2, sp.y + 2); ctx.fillStyle = ft.color; ctx.fillText(ft.text, sp.x, ft.y); }
     ctx.globalAlpha = 1;
 
     if (joystick.active) { ctx.strokeStyle = 'rgba(229, 198, 135, 0.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(joystick.startX, joystick.startY, 46, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = 'rgba(229, 198, 135, 0.8)'; ctx.beginPath(); ctx.arc(joystick.startX + joystick.dx * 46, joystick.startY + joystick.dy * 46, 18, 0, Math.PI * 2); ctx.fill(); }
@@ -1748,14 +1838,22 @@
 
   function drawWorldProp(p) {
     const sp = toScreen(p.x, p.y);
-    if (sp.x < -180 || sp.x > width + 180 || sp.y < -180 || sp.y > height + 150) return;
+    if (sp.x < -280 || sp.x > width + 280 || sp.y < -280 || sp.y > height + 220) return;
     ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(p.scale, p.scale);
 
     // 모든 사물·건물·동산·난간·항아리에 방향성 투영 그림자 & 접지 음영 적용
-    const shadowRadX = p.kind === 'SANCTUM' ? 48 : (p.kind === 'MOUND' ? 34 : (p.kind === 'RAILING' ? 24 : 18));
-    const shadowRadY = p.kind === 'SANCTUM' ? 22 : (p.kind === 'MOUND' ? 18 : (p.kind === 'RAILING' ? 10 : 10));
+    const shadowRadX = p.kind === 'SANCTUM' ? 62 : (p.kind === 'MOUND' ? 34 : (p.kind === 'RAILING' ? 24 : 22));
+    const shadowRadY = p.kind === 'SANCTUM' ? 28 : (p.kind === 'MOUND' ? 18 : (p.kind === 'RAILING' ? 10 : 12));
     const shadowHeight = p.kind === 'SANCTUM' ? 1.45 : (p.kind === 'PINE' || p.kind === 'BAMBOO' ? 1.25 : 0.85);
     drawUniversalCastShadow(ctx, 0, 0, shadowRadX, shadowRadY, shadowHeight, 0.5);
+
+    const propImg = p.kind === 'SANCTUM' ? spriteAssets.sanctum[state.faction.key] : spriteAssets.props[p.kind];
+    if (propImg) {
+      const yOffset = p.kind === 'SANCTUM' ? 26 : 12;
+      ctx.drawImage(propImg, -propImg.width / 2, -propImg.height + yOffset);
+      ctx.restore();
+      return;
+    }
 
     if (p.kind === 'SANCTUM') {
       const fKey = state.faction.key;
@@ -1773,19 +1871,16 @@
         ctx.fillRect(-36, -54, 72, 16); ctx.strokeRect(-36, -54, 72, 16);
       }
     } else if (p.kind === 'MOUND') {
-      // 입체 동산/언덕 & 식생
       const moundGrad = ctx.createRadialGradient(-8, -14, 4, 0, -6, 36);
       moundGrad.addColorStop(0, '#4c6137'); moundGrad.addColorStop(0.65, '#334224'); moundGrad.addColorStop(1, '#1c2414');
       ctx.fillStyle = moundGrad; ctx.strokeStyle = '#141910'; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.ellipse(0, -5, 34, 17, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else if (p.kind === 'RAILING') {
-      // 석조 난간
       ctx.fillStyle = '#5c6158'; ctx.strokeStyle = '#262924'; ctx.lineWidth = 1.4;
       ctx.fillRect(-20, -20, 40, 6); ctx.strokeRect(-20, -20, 40, 6);
       ctx.fillRect(-18, -14, 6, 14); ctx.strokeRect(-18, -14, 6, 14);
       ctx.fillRect(12, -14, 6, 14); ctx.strokeRect(12, -14, 6, 14);
     } else if (p.kind === 'BRAZIER_URN') {
-      // 청동 항아리 / 화로
       const urnGrad = ctx.createLinearGradient(-10, -24, 10, 0);
       urnGrad.addColorStop(0, '#8c6d3f'); urnGrad.addColorStop(0.5, '#5c4627'); urnGrad.addColorStop(1, '#2b2011');
       ctx.fillStyle = urnGrad; ctx.strokeStyle = '#1c150b'; ctx.lineWidth = 1.5;
@@ -1830,6 +1925,10 @@
     const walkSpd = Math.hypot(player.vx, player.vy);
     const stridePhase = walkSpd > 20 ? state.time * 15 : 0;
     const swingRatio = player.swingAnim > 0 ? (player.swingAnim / 0.22) : 0;
+    const heroKey = player.realmIdx >= 6 ? 'hero_high' : 'hero_low';
+    const animKey = player.slamCastTimer > 0 ? 'slam' : ((player.swingAnim > 0 || player.whirlTimer > 0) ? 'slash' : (walkSpd > 20 ? 'walk' : 'idle'));
+    const assetFrames = spriteAssets.loaded ? spriteAssets[heroKey][animKey] : null;
+
     ctx.save();
     if (player.hitFlash > 0) ctx.filter = 'brightness(2.2)';
     if (customSheets.hero) {
@@ -1840,13 +1939,34 @@
         ? (Math.sin(player.angle) >= 0 ? 0 : 3)
         : (Math.cos(player.angle) >= 0 ? 2 : 1);
       ctx.drawImage(customSheets.hero, col * fw, row * fh, fw, fh, sp.x - 42, sp.y - player.z - 84, 84, 84);
+    } else if (assetFrames && assetFrames.length > 0) {
+      let frameIdx = 0;
+      if (animKey === 'idle') {
+        frameIdx = Math.sin(player.angle) < -0.35 && assetFrames.length > 4 ? 4 : (assetFrames.length > 1 ? 1 : 0);
+      } else if (animKey === 'walk') {
+        frameIdx = Math.floor((state.time * 10) % assetFrames.length);
+      } else if (animKey === 'slash') {
+        frameIdx = player.whirlTimer > 0
+          ? Math.floor((state.time * 14) % assetFrames.length)
+          : Math.min(assetFrames.length - 1, Math.floor((1 - swingRatio) * assetFrames.length));
+      } else {
+        frameIdx = Math.floor((state.time * 10) % assetFrames.length);
+      }
+      const img = assetFrames[frameIdx] || assetFrames[0];
+      if (img) {
+        const scale = 0.62;
+        const dw = img.width * scale, dh = img.height * scale;
+        ctx.translate(sp.x, sp.y - player.z);
+        if (Math.cos(player.angle) < 0) ctx.scale(-1, 1);
+        ctx.drawImage(img, -dw / 2, -dh + 10, dw, dh);
+      }
     } else {
       const sprite = getBakedHDWarriorSprite(player.angle, stridePhase, swingRatio, player.swingDir, gear, player.whirlTimer > 0);
       ctx.drawImage(sprite, sp.x - 62, sp.y - player.z - 122);
     }
     ctx.restore();
 
-    const headY = sp.y - player.z - 80;
+    const headY = sp.y - player.z - 94;
     ctx.font = '700 11px "Noto Serif KR", sans-serif'; ctx.textAlign = 'center';
     ctx.fillStyle = '#000'; ctx.fillText(state.faction.guildTitle, sp.x + 1, headY - 12);
     ctx.fillStyle = state.faction.themeColor; ctx.fillText(state.faction.guildTitle, sp.x, headY - 13);
@@ -1864,10 +1984,14 @@
 
     drawUniversalCastShadow(ctx, sp.x, sp.y, 17 * sc, 10 * sc, 0.95, 0.5);
 
+    const mKey = e.type === 'ALPHA_WOLF' ? 'WOLF' : e.type;
+    const mobFrames = spriteAssets.loaded ? spriteAssets.monsters[mKey] : null;
+
     ctx.save();
     ctx.translate(sp.x, sp.y);
     ctx.scale(sc, sc);
     if (e.hitFlash > 0) ctx.filter = 'brightness(2.3)';
+    else if (e.type === 'ALPHA_WOLF' && mobFrames && mobFrames.length > 0) ctx.filter = 'brightness(0.72) contrast(1.25) drop-shadow(0 0 6px rgba(255,60,60,0.75))';
     if (customSheets.monster) {
       const cols = 4, rows = 4;
       const fw = customSheets.monster.width / cols, fh = customSheets.monster.height / rows;
@@ -1875,6 +1999,15 @@
       const row = Math.min(rows - 1, Math.max(0, e.tier - 1));
       if (Math.cos(e.angle) < 0) ctx.scale(-1, 1);
       ctx.drawImage(customSheets.monster, col * fw, row * fh, fw, fh, -36, -68, 72, 72);
+    } else if (mobFrames && mobFrames.length > 0) {
+      const fIdx = isMoving ? Math.floor((e.animPhase * 1.2) % mobFrames.length) : 0;
+      const img = mobFrames[fIdx] || mobFrames[0];
+      if (img) {
+        const mScale = 0.56;
+        const dw = img.width * mScale, dh = img.height * mScale;
+        if (Math.cos(e.angle) < 0) ctx.scale(-1, 1);
+        ctx.drawImage(img, -dw / 2, -dh + 8, dw, dh);
+      }
     } else {
       const sprite = getBakedHDCreatureSprite(e.type, e.angle, stridePhase, e.aiState);
       ctx.drawImage(sprite, -60, -88);
