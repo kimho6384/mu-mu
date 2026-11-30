@@ -689,5 +689,23 @@
       0.4913,
       0.9824
     ]
+  },
+  "vfx": {
+    "slash_low": "assets/sprites/fx_slash_low.webp",
+    "slash_high_jeongpa": "assets/sprites/fx_slash_high_jeongpa.webp",
+    "slash_high_sapa": "assets/sprites/fx_slash_high_sapa.webp",
+    "slash_high_cheonma": "assets/sprites/fx_slash_high_cheonma.webp",
+    "whirl_jeongpa": "assets/sprites/fx_whirl_jeongpa.webp",
+    "whirl_sapa": "assets/sprites/fx_whirl_sapa.webp",
+    "whirl_cheonma": "assets/sprites/fx_whirl_cheonma.webp",
+    "slam_jeongpa": "assets/sprites/fx_slam_jeongpa.webp",
+    "slam_sapa": "assets/sprites/fx_slam_sapa.webp",
+    "slam_cheonma": "assets/sprites/fx_slam_cheonma.webp",
+    "wave_jeongpa": "assets/sprites/fx_wave_jeongpa.webp",
+    "wave_sapa": "assets/sprites/fx_wave_sapa.webp",
+    "wave_cheonma": "assets/sprites/fx_wave_cheonma.webp",
+    "domain_jeongpa": "assets/sprites/fx_domain_jeongpa.webp",
+    "domain_sapa": "assets/sprites/fx_domain_sapa.webp",
+    "domain_cheonma": "assets/sprites/fx_domain_cheonma.webp"
   }
 }
