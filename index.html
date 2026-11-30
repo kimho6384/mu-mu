@@ -166,6 +166,7 @@
   .hud-menu-btns { display: flex; gap: 4px; }
   .menu-sq-btn { width: 42px; height: 56px; background: linear-gradient(180deg, #2e281f, #191611); border: 1px solid #7d6946; border-radius: 3px; color: #e6d5a7; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 9px; font-weight: 700; gap: 2px; }
   .menu-sq-btn:hover { background: #3d3528; border-color: #f5b942; }
+  .menu-sq-btn.auto-on { background: linear-gradient(180deg, #2b5c34, #17361d); border-color: #69db7c; color: #d3f9d8; box-shadow: 0 0 12px rgba(105, 219, 124, 0.55); }
   .bag-badge { position: absolute; top: -4px; right: -4px; background: #c92a2a; color: #fff; font-size: 10px; font-weight: 800; padding: 0 5px; border-radius: 8px; border: 1px solid #ffa8a8; display: none; }
 
   /* =========================================
@@ -176,7 +177,28 @@
   .win-title { font-family: 'Noto Serif KR', serif; font-size: 15px; font-weight: 800; color: #f2dfa7; }
   .win-close { width: 24px; height: 24px; background: #5c1d1d; border: 1px solid #b85454; color: #ffd8d8; font-weight: 800; border-radius: 3px; cursor: pointer; }
   .win-body { display: grid; grid-template-columns: 385px 1fr; gap: 12px; padding: 12px; overflow-y: auto; background: rgba(16, 14, 11, 0.97); }
-  @media (max-width: 740px) { .win-body { grid-template-columns: 1fr; } #bottomHud { grid-template-columns: 54px 1fr auto; height: 72px; } .stat-grid-mini { display: none; } }
+  @media (max-width: 860px) {
+    .win-body { grid-template-columns: 1fr; }
+    #bottomHud {
+      grid-template-columns: 52px 1fr auto;
+      grid-template-rows: auto auto;
+      height: auto;
+      gap: 5px 6px;
+      padding: 6px 8px;
+    }
+    .portrait-frame { width: 50px; height: 52px; }
+    .vital-row { height: 15px; }
+    .vital-text { font-size: 10px; }
+    .stat-grid-mini { display: none; }
+    .center-cluster { grid-column: 1 / -1; grid-row: 2; width: 100%; justify-content: center; }
+    .quick-slots { width: 100%; justify-content: space-between; gap: 3px; }
+    .q-slot { flex: 1; max-width: 52px; height: 46px; }
+    .q-icon { font-size: 15px; }
+    .q-name { font-size: 8px; }
+    .hud-menu-btns { gap: 3px; }
+    .menu-sq-btn { width: 38px; height: 50px; font-size: 8.5px; }
+    #joystick-zone { bottom: 124px; left: 14px; }
+  }
 
   .paperdoll-panel { background: #14120e; border: 1px solid #594b34; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
   .pd-top { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; }
@@ -382,6 +404,10 @@
   </div>
 
   <div class="hud-menu-btns">
+    <button class="menu-sq-btn" id="btnAutoHunt" title="자동 사냥 / 돌파 / 스킬 / 장비교체 (T)">
+      <span style="font-size:15px;">🤖</span>
+      <span id="autoHuntLbl">자동(T)</span>
+    </button>
     <button class="menu-sq-btn" id="btnInv">
       <span style="font-size:16px;">📜</span>
       <span>행낭(I)</span>
@@ -1128,7 +1154,7 @@
   window.addEventListener('resize', resize); resize();
 
   const state = {
-    started: false, running: true, invOpen: false, faction: FACTIONS.JEONGPA,
+    started: false, running: true, invOpen: false, autoHunt: false, faction: FACTIONS.JEONGPA,
     time: 0, hitstop: 0, shakeTime: 0, shakeIntensity: 0, kills: 0, combo: 0, comboTimer: 0,
     camera: { x: 0, y: 0 }
   };
@@ -1486,6 +1512,7 @@
     if (e.code === 'KeyE') tryRiftSlam();
     if (e.code === 'KeyF') trySwordWave(false);
     if (e.code === 'KeyV') trySwordDomain();
+    if (e.code === 'KeyT') toggleAutoHunt();
     if (e.code === 'Digit1') usePotion();
     if (e.code === 'KeyR' && player.canBreakthrough) triggerBreakthrough();
   });
@@ -1517,6 +1544,21 @@
   };
   joyZone.addEventListener('touchend', endJoy); joyZone.addEventListener('touchcancel', endJoy);
 
+  function toggleAutoHunt(force) {
+    state.autoHunt = typeof force === 'boolean' ? force : !state.autoHunt;
+    const btn = document.getElementById('btnAutoHunt');
+    const lbl = document.getElementById('autoHuntLbl');
+    if (btn) btn.classList.toggle('auto-on', state.autoHunt);
+    if (lbl) lbl.textContent = state.autoHunt ? '자동ON' : '자동(T)';
+    if (state.started && typeof force !== 'boolean') {
+      spawnFloatingText(player.x, player.y - 32, state.autoHunt ? '🤖 자동 사냥 시작!' : '자동 사냥 해제', state.autoHunt ? '#69db7c' : '#adb5bd', 17);
+      if (state.autoHunt) {
+        autoEquipBest();
+        if (player.canBreakthrough) triggerBreakthrough();
+      }
+    }
+  }
+
   document.getElementById('slotAttack').addEventListener('click', () => { if (state.started) tryAttack(true); });
   document.getElementById('slotWhirl').addEventListener('click', () => { if (state.started) tryWhirlwind(); });
   document.getElementById('slotSlam').addEventListener('click', () => { if (state.started) tryRiftSlam(true); });
@@ -1524,6 +1566,7 @@
   document.getElementById('slotDomain').addEventListener('click', () => { if (state.started) trySwordDomain(); });
   document.getElementById('slotDash').addEventListener('click', () => { if (state.started) tryDash(); });
   document.getElementById('slotPotion').addEventListener('click', () => { if (state.started) usePotion(); });
+  document.getElementById('btnAutoHunt').addEventListener('click', () => { if (state.started) toggleAutoHunt(); });
   document.getElementById('btnInv').addEventListener('click', () => { if (state.started) toggleInventory(); });
   document.getElementById('btnInvClose').addEventListener('click', () => toggleInventory(false));
   document.getElementById('btnAutoEquip').addEventListener('click', autoEquipBest);
@@ -1531,6 +1574,7 @@
   document.getElementById('btnSound').addEventListener('click', () => { const on = sound.toggle(); document.getElementById('soundIcon').textContent = on ? '🔊' : '🔇'; });
   document.getElementById('btnReset').addEventListener('click', () => {
     state.started = false;
+    toggleAutoHunt(false);
     toggleInventory(false);
     document.getElementById('modalOverlay').style.display = 'none';
     document.getElementById('titleScreen').style.display = 'flex';
@@ -1790,8 +1834,16 @@
       const dx = player.x - drop.x, dy = player.y - drop.y, dist = Math.hypot(dx, dy);
       if (dist < 190 && dist > 1) { const pull = 460 * (1 - dist / 190) + 180; drop.x += (dx / dist) * pull * dt; drop.y += (dy / dist) * pull * dt; drop.tx = drop.x; drop.ty = drop.y; }
       if (dist <= 34) {
-        if (player.inventory.length < 24) { player.inventory.push(drop.item); player.unseenLootCount += 1; sound.playLoot(drop.item.rarity.key === 'EPIC' || drop.item.rarity.key === 'LEGEND'); showLootToast(drop.item); if (state.invOpen) renderInventoryUI(); }
-        else player.hp = Math.min(player.maxHp, player.hp + 15);
+        if (player.inventory.length < 24) {
+          player.inventory.push(drop.item); player.unseenLootCount += 1;
+          sound.playLoot(drop.item.rarity.key === 'EPIC' || drop.item.rarity.key === 'LEGEND');
+          showLootToast(drop.item);
+          if (state.autoHunt) {
+            autoEquipBest();
+            if (player.inventory.length >= 20) salvageAllItems();
+          }
+          if (state.invOpen) renderInventoryUI();
+        } else player.hp = Math.min(player.maxHp, player.hp + 15);
         lootDrops.splice(i, 1);
       }
     }
@@ -1853,6 +1905,75 @@
     }
   }
 
+  function updateAutoHunt(dt, gear) {
+    if (!state.autoHunt || !state.running || state.invOpen) return;
+
+    // 1. 자동 경지 돌파
+    if (player.canBreakthrough && player.realmIdx < 9) {
+      triggerBreakthrough();
+      return;
+    }
+
+    // 2. 자동 단약 회복 (HP 55% 이하)
+    if (player.hp <= player.maxHp * 0.55 && player.potions > 0 && player.potionCooldown <= 0) {
+      usePotion();
+    }
+
+    // 3. 위험 시 자동 경공 회피 (WINDUP 중인 적이 사거리 내에 있을 때)
+    if (player.dashTimer <= 0 && player.dashCooldown <= 0 && player.slamCastTimer <= 0 && player.stamina >= CONFIG.PLAYER.DASH_COST) {
+      for (const e of enemies) {
+        if (e.hp > 0 && e.aiState === 'WINDUP' && e.aiTimer < 0.18 && Math.hypot(e.x - player.x, e.y - player.y) <= e.attackRange + player.radius + 16) {
+          player.angle = Math.atan2(player.y - e.y, player.x - e.x);
+          tryDash();
+          return;
+        }
+      }
+    }
+
+    // 4. 가장 가까운 적 / 전리품 탐색
+    const nearEnemy = findNearestEnemy(2000);
+    let nearDrop = null, nearDropDist = 360;
+    for (const d of lootDrops) {
+      const dd = Math.hypot(d.x - player.x, d.y - player.y);
+      if (dd < nearDropDist) { nearDropDist = dd; nearDrop = d; }
+    }
+
+    // 5. 수동 이동 입력이 없을 때 자동 이동
+    const hasManualMove = joystick.active || keys['KeyW'] || keys['KeyS'] || keys['KeyA'] || keys['KeyD'] || keys['ArrowUp'] || keys['ArrowDown'] || keys['ArrowLeft'] || keys['ArrowRight'];
+    if (!hasManualMove && player.slamCastTimer <= 0 && player.dashTimer <= 0) {
+      const moveSpeed = (CONFIG.PLAYER.SPEED + gear.moveSpeedBonus) * (player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.MOVE_MULT : 1.0);
+      let tx = 0, ty = 0, stopDist = 85;
+      if (nearDrop && (!nearEnemy || nearDropDist < 220)) {
+        tx = nearDrop.x; ty = nearDrop.y; stopDist = 20;
+      } else if (nearEnemy) {
+        tx = nearEnemy.x; ty = nearEnemy.y; stopDist = 92;
+      }
+      const dx = tx - player.x, dy = ty - player.y, dist = Math.hypot(dx, dy);
+      if (dist > stopDist) {
+        const ang = Math.atan2(dy, dx);
+        player.vx += (Math.cos(ang) * moveSpeed - player.vx) * 10 * dt;
+        player.vy += (Math.sin(ang) * moveSpeed - player.vy) * 10 * dt;
+        if (player.whirlTimer <= 0) player.angle = ang;
+      }
+    }
+
+    if (!nearEnemy) return;
+    const distToEnemy = Math.hypot(nearEnemy.x - player.x, nearEnemy.y - player.y);
+
+    // 6. 자동 스킬 & 기본 공격 우선순위 로테이션
+    if (player.domainCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COST && (distToEnemy <= 215 || player.hp < player.maxHp * 0.72)) {
+      trySwordDomain();
+    } else if (player.slamCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.RIFT_SLAM.COST && distToEnemy <= 220) {
+      tryRiftSlam(true);
+    } else if (player.whirlCooldown <= 0 && player.whirlTimer <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.WHIRLWIND.COST && distToEnemy <= 165) {
+      tryWhirlwind();
+    } else if (player.waveCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_WAVE.COST && distToEnemy <= 350) {
+      trySwordWave(true);
+    } else if (distToEnemy <= 155) {
+      tryAttack(true);
+    }
+  }
+
   function update(dt) {
     if (!state.started || !state.running || state.invOpen) return;
     if (state.hitstop > 0) { state.hitstop -= dt; return; }
@@ -1866,6 +1987,8 @@
     player.stamina = Math.min(player.maxStamina, player.stamina + CONFIG.PLAYER.STAMINA_REGEN * dt);
 
     const gear = getGearStats();
+    updateAutoHunt(dt, gear);
+
     if (player.slamCastTimer > 0) {
       const spec = CONFIG.PLAYER.SKILLS.RIFT_SLAM; player.slamCastTimer -= dt; const progress = 1 - Math.max(0, player.slamCastTimer / spec.CAST_DELAY);
       player.x += (player.slamTargetX - player.x) * Math.min(1, dt * 14); player.y += (player.slamTargetY - player.y) * Math.min(1, dt * 14); player.z = Math.sin(progress * Math.PI) * 58;
@@ -1886,7 +2009,7 @@
         player.vx += (Math.cos(moveAng) * moveSpeed * speedMult * Math.min(1, mag) - player.vx) * 14 * dt;
         player.vy += (Math.sin(moveAng) * moveSpeed * speedMult * Math.min(1, mag) - player.vy) * 14 * dt;
         if (player.whirlTimer <= 0) player.angle = moveAng;
-      } else {
+      } else if (!state.autoHunt) {
         const pDamp = Math.pow(0.82, dt * 60);
         player.vx *= pDamp; player.vy *= pDamp;
       }
@@ -2313,6 +2436,7 @@
 
   function resetGame() {
     state.running = true; state.invOpen = false; state.kills = 0; state.combo = 0; state.comboTimer = 0;
+    toggleAutoHunt(false);
     state.hitstop = 0; state.shakeTime = 0; state.shakeIntensity = 0;
     Object.keys(keys).forEach(k => { keys[k] = false; });
     player.x = 0; player.y = 0; player.z = 0; player.vx = 0; player.vy = 0; player.realmIdx = 0; player.questIdx = 0; player.exp = 0; player.nextExp = 100; player.canBreakthrough = false;
