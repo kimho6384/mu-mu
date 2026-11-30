@@ -132,5 +132,107 @@
     "DUMMY": "assets/sprites/prop_dummy.webp",
     "BRAZIER_URN": "assets/sprites/prop_brazier.webp",
     "RAILING": "assets/sprites/prop_railing.webp"
+  },
+  "hero_mid": {
+    "idle": [
+      "assets/sprites/hero_mid_idle_0.webp",
+      "assets/sprites/hero_mid_idle_1.webp",
+      "assets/sprites/hero_mid_idle_2.webp",
+      "assets/sprites/hero_mid_idle_3.webp",
+      "assets/sprites/hero_mid_idle_4.webp",
+      "assets/sprites/hero_mid_idle_5.webp",
+      "assets/sprites/hero_mid_idle_6.webp",
+      "assets/sprites/hero_mid_idle_7.webp"
+    ],
+    "walk": [
+      "assets/sprites/hero_mid_walk_0.webp",
+      "assets/sprites/hero_mid_walk_1.webp",
+      "assets/sprites/hero_mid_walk_2.webp",
+      "assets/sprites/hero_mid_walk_3.webp",
+      "assets/sprites/hero_mid_walk_4.webp",
+      "assets/sprites/hero_mid_walk_5.webp",
+      "assets/sprites/hero_mid_walk_6.webp",
+      "assets/sprites/hero_mid_walk_7.webp"
+    ],
+    "slash": [
+      "assets/sprites/hero_mid_slash_0.webp",
+      "assets/sprites/hero_mid_slash_1.webp",
+      "assets/sprites/hero_mid_slash_2.webp",
+      "assets/sprites/hero_mid_slash_3.webp"
+    ],
+    "slam": [
+      "assets/sprites/hero_mid_slam_0.webp",
+      "assets/sprites/hero_mid_slam_1.webp",
+      "assets/sprites/hero_mid_slam_2.webp",
+      "assets/sprites/hero_mid_slam_3.webp",
+      "assets/sprites/hero_mid_slam_4.webp"
+    ]
+  },
+  "hero_jade": {
+    "idle": [
+      "assets/sprites/hero_jade_idle_0.webp",
+      "assets/sprites/hero_jade_idle_1.webp",
+      "assets/sprites/hero_jade_idle_2.webp",
+      "assets/sprites/hero_jade_idle_3.webp",
+      "assets/sprites/hero_jade_idle_4.webp",
+      "assets/sprites/hero_jade_idle_5.webp",
+      "assets/sprites/hero_jade_idle_6.webp",
+      "assets/sprites/hero_jade_idle_7.webp"
+    ],
+    "walk": [
+      "assets/sprites/hero_jade_walk_0.webp",
+      "assets/sprites/hero_jade_walk_1.webp",
+      "assets/sprites/hero_jade_walk_2.webp",
+      "assets/sprites/hero_jade_walk_3.webp",
+      "assets/sprites/hero_jade_walk_4.webp",
+      "assets/sprites/hero_jade_walk_5.webp",
+      "assets/sprites/hero_jade_walk_6.webp",
+      "assets/sprites/hero_jade_walk_7.webp"
+    ],
+    "slash": [
+      "assets/sprites/hero_jade_slash_0.webp",
+      "assets/sprites/hero_jade_slash_1.webp",
+      "assets/sprites/hero_jade_slash_2.webp",
+      "assets/sprites/hero_jade_slash_3.webp"
+    ],
+    "slam": [
+      "assets/sprites/hero_jade_slam_0.webp",
+      "assets/sprites/hero_jade_slam_1.webp",
+      "assets/sprites/hero_jade_slam_2.webp",
+      "assets/sprites/hero_jade_slam_3.webp"
+    ]
+  },
+  "hero_abyss": {
+    "idle": [
+      "assets/sprites/hero_abyss_idle_0.webp",
+      "assets/sprites/hero_abyss_idle_1.webp",
+      "assets/sprites/hero_abyss_idle_2.webp",
+      "assets/sprites/hero_abyss_idle_3.webp",
+      "assets/sprites/hero_abyss_idle_4.webp",
+      "assets/sprites/hero_abyss_idle_5.webp",
+      "assets/sprites/hero_abyss_idle_6.webp",
+      "assets/sprites/hero_abyss_idle_7.webp"
+    ],
+    "walk": [
+      "assets/sprites/hero_abyss_walk_0.webp",
+      "assets/sprites/hero_abyss_walk_1.webp",
+      "assets/sprites/hero_abyss_walk_2.webp",
+      "assets/sprites/hero_abyss_walk_3.webp",
+      "assets/sprites/hero_abyss_walk_4.webp",
+      "assets/sprites/hero_abyss_walk_5.webp",
+      "assets/sprites/hero_abyss_walk_6.webp",
+      "assets/sprites/hero_abyss_walk_7.webp"
+    ],
+    "slash": [
+      "assets/sprites/hero_abyss_slash_0.webp",
+      "assets/sprites/hero_abyss_slash_1.webp",
+      "assets/sprites/hero_abyss_slash_2.webp"
+    ],
+    "slam": [
+      "assets/sprites/hero_abyss_slam_0.webp",
+      "assets/sprites/hero_abyss_slam_1.webp",
+      "assets/sprites/hero_abyss_slam_2.webp",
+      "assets/sprites/hero_abyss_slam_3.webp"
+    ]
   }
 }

@@ -530,6 +530,9 @@
   const spriteAssets = {
     loaded: false,
     hero_low: { idle: [], walk: [], slash: [], slam: [] },
+    hero_mid: { idle: [], walk: [], slash: [], slam: [] },
+    hero_jade: { idle: [], walk: [], slash: [], slam: [] },
+    hero_abyss: { idle: [], walk: [], slash: [], slam: [] },
     hero_high: { idle: [], walk: [], slash: [], slam: [] },
     monsters: { RABBIT: [], DEER: [], WOLF: [] },
     items: {},
@@ -554,7 +557,7 @@
       const manifest = await res.json();
       const tasks = [];
 
-      for (const hKey of ['hero_low', 'hero_high']) {
+      for (const hKey of ['hero_low', 'hero_mid', 'hero_jade', 'hero_abyss', 'hero_high']) {
         if (!manifest[hKey]) continue;
         for (const [anim, list] of Object.entries(manifest[hKey])) {
           spriteAssets[hKey][anim] = new Array(list.length);
@@ -1448,15 +1451,21 @@
 
     pdCtx.clearRect(0, 0, 140, 165);
     pdCtx.save(); pdCtx.translate(70, 145); pdCtx.scale(1, 0.38);
-    pdCtx.strokeStyle = state.faction.themeColor; pdCtx.lineWidth = 3;
+    pdCtx.strokeStyle = player.equipped.WEAPON ? player.equipped.WEAPON.runeColor : state.faction.themeColor;
+    pdCtx.lineWidth = 3;
     pdCtx.beginPath(); pdCtx.arc(0, 0, 42, 0, Math.PI * 2); pdCtx.stroke();
     pdCtx.restore();
-    const pdHeroKey = player.realmIdx >= 6 ? 'hero_high' : 'hero_low';
-    const pdImg = spriteAssets.loaded && spriteAssets[pdHeroKey].idle[1];
+    const pdHeroKey = getHeroSkinKey();
+    const pdImg = spriteAssets.loaded && (spriteAssets[pdHeroKey].idle[1] || spriteAssets[pdHeroKey].idle[0]);
     if (pdImg) {
       const sc = Math.min(115 / pdImg.width, 130 / pdImg.height);
       const dw = pdImg.width * sc, dh = pdImg.height * sc;
+      pdCtx.save();
+      if (player.equipped.WEAPON && player.equipped.WEAPON.rarity.key !== 'COMMON') {
+        pdCtx.filter = `drop-shadow(0 0 8px ${player.equipped.WEAPON.runeColor})`;
+      }
       pdCtx.drawImage(pdImg, 70 - dw / 2, 144 - dh, dw, dh);
+      pdCtx.restore();
     } else {
       const pdSprite = getBakedHDWarriorSprite(0.5, 0, 0, 1, gear, false);
       pdCtx.drawImage(pdSprite, 70 - 62, 142 - 122, 136, 148);
@@ -2245,15 +2254,30 @@
     ctx.restore();
   }
 
+  function getHeroSkinKey() {
+    const a = player.equipped.ARMOR;
+    const w = player.equipped.WEAPON;
+    const aRar = a ? a.rarity.key : null;
+    const wRar = w ? w.rarity.key : null;
+
+    if (aRar === 'LEGEND' || player.realmIdx >= 7) return 'hero_high';
+    if (aRar === 'EPIC' || wRar === 'LEGEND' || player.realmIdx >= 5) return 'hero_abyss';
+    if (aRar === 'RARE' || wRar === 'EPIC' || (state.faction.key === 'JEONGPA' && (wRar === 'RARE' || player.realmIdx >= 3))) return 'hero_jade';
+    if (aRar === 'COMMON' || wRar === 'RARE' || player.realmIdx >= 1) return 'hero_mid';
+    return 'hero_low';
+  }
+
   function drawPlayerEntity() {
     const sp = toScreen(player.x, player.y);
     const gear = getGearStats();
+    const w = player.equipped.WEAPON;
     const shadowScale = Math.max(0.55, 1 - player.z / 120);
 
     drawUniversalCastShadow(ctx, sp.x, sp.y, 18 * shadowScale, 11 * shadowScale, 1.15, 0.56);
 
     ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
-    ctx.strokeStyle = state.faction.auraColor; ctx.lineWidth = 2;
+    ctx.strokeStyle = w ? w.runeColor : state.faction.auraColor;
+    ctx.lineWidth = w && w.rarity.key !== 'COMMON' ? 2.6 : 2;
     ctx.beginPath();
     ctx.arc(0, 0, player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.85 : 24, 0, Math.PI * 2);
     ctx.stroke(); ctx.restore();
@@ -2261,12 +2285,18 @@
     const walkSpd = Math.hypot(player.vx, player.vy);
     const stridePhase = walkSpd > 20 ? state.time * 15 : 0;
     const swingRatio = player.swingAnim > 0 ? (player.swingAnim / 0.22) : 0;
-    const heroKey = player.realmIdx >= 6 ? 'hero_high' : 'hero_low';
+    const heroKey = getHeroSkinKey();
     const animKey = player.slamCastTimer > 0 ? 'slam' : ((player.swingAnim > 0 || player.whirlTimer > 0) ? 'slash' : (walkSpd > 20 ? 'walk' : 'idle'));
-    const assetFrames = spriteAssets.loaded ? spriteAssets[heroKey][animKey] : null;
+    const assetFrames = spriteAssets.loaded && spriteAssets[heroKey] ? spriteAssets[heroKey][animKey] : null;
 
     ctx.save();
-    if (player.hitFlash > 0) ctx.filter = 'brightness(2.2)';
+    if (player.hitFlash > 0) {
+      ctx.filter = 'brightness(2.2)';
+    } else if (w && w.rarity.key !== 'COMMON') {
+      const glowPx = w.rarity.key === 'LEGEND' ? 10 : (w.rarity.key === 'EPIC' ? 7 : 5);
+      ctx.filter = `drop-shadow(0 0 ${glowPx}px ${w.runeColor})`;
+    }
+
     if (customSheets.hero) {
       const cols = 4, rows = 4;
       const fw = customSheets.hero.width / cols, fh = customSheets.hero.height / rows;
@@ -2277,22 +2307,44 @@
       ctx.drawImage(customSheets.hero, col * fw, row * fh, fw, fh, sp.x - 42, sp.y - player.z - 84, 84, 84);
     } else if (assetFrames && assetFrames.length > 0) {
       let frameIdx = 0;
+      const isBack = Math.sin(player.angle) < -0.35;
+      const isPureRunSheet = heroKey === 'hero_mid' || heroKey === 'hero_jade' || heroKey === 'hero_abyss';
+
       if (animKey === 'idle') {
-        frameIdx = Math.sin(player.angle) < -0.35 && assetFrames.length > 4 ? 4 : (assetFrames.length > 1 ? 1 : 0);
+        if (!isPureRunSheet && isBack && assetFrames.length > 4) frameIdx = 4;
+        else frameIdx = assetFrames.length > 1 ? 1 : 0;
       } else if (animKey === 'walk') {
-        frameIdx = Math.floor((state.time * 10) % assetFrames.length);
+        if (isPureRunSheet) {
+          frameIdx = Math.floor((state.time * 12) % assetFrames.length);
+        } else {
+          // hero_low / hero_high의 회전 시트에서 방향에 맞는 프레임만 사용해 빙글빙글 도는 현상 방지
+          const minIdx = isBack && assetFrames.length > 5 ? 4 : 0;
+          const span = isBack && assetFrames.length > 5 ? (assetFrames.length - 4) : Math.min(4, assetFrames.length);
+          frameIdx = minIdx + (Math.floor(state.time * 9) % span);
+        }
       } else if (animKey === 'slash') {
-        frameIdx = player.whirlTimer > 0
-          ? Math.floor((state.time * 14) % assetFrames.length)
-          : Math.min(assetFrames.length - 1, Math.floor((1 - swingRatio) * assetFrames.length));
+        if (player.whirlTimer > 0) {
+          frameIdx = Math.floor((state.time * 16) % assetFrames.length);
+        } else {
+          const prog = 1 - swingRatio;
+          const comboBias = (player.comboStep - 1) % assetFrames.length;
+          frameIdx = Math.min(assetFrames.length - 1, Math.floor((prog * 0.7 + (comboBias / assetFrames.length) * 0.3) * assetFrames.length));
+        }
       } else {
-        frameIdx = Math.floor((state.time * 10) % assetFrames.length);
+        frameIdx = Math.min(assetFrames.length - 1, Math.floor((state.time * 12) % assetFrames.length));
       }
+
       const img = assetFrames[frameIdx] || assetFrames[0];
       if (img) {
-        const scale = 0.62;
-        const dw = img.width * scale, dh = img.height * scale;
-        ctx.translate(sp.x, sp.y - player.z);
+        const baseScale = 0.62;
+        const breathY = animKey === 'idle' ? (1 + Math.sin(state.time * 3.4) * 0.015) : 1;
+        const walkBob = animKey === 'walk' ? Math.abs(Math.sin(state.time * 12)) * 4.5 : 0;
+        const stepFwd = animKey === 'slash' && player.whirlTimer <= 0 ? Math.sin((1 - swingRatio) * Math.PI) * 8 : 0;
+        const dw = img.width * baseScale;
+        const dh = img.height * baseScale * breathY;
+
+        ctx.translate(sp.x + Math.cos(player.angle) * stepFwd, sp.y - player.z - walkBob);
+        if (animKey === 'walk') ctx.rotate(Math.cos(player.angle) * 0.055);
         if (Math.cos(player.angle) < 0) ctx.scale(-1, 1);
         ctx.drawImage(img, -dw / 2, -dh + 10, dw, dh);
       }
