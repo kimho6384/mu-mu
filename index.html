@@ -534,6 +534,7 @@
     hero_jade: { idle: [], walk: [], slash: [], slam: [] },
     hero_abyss: { idle: [], walk: [], slash: [], slam: [] },
     hero_high: { idle: [], walk: [], slash: [], slam: [] },
+    heroAnchors: {},
     monsters: { RABBIT: [], DEER: [], WOLF: [] },
     items: {},
     tiles: {},
@@ -556,13 +557,21 @@
       if (!res.ok) return;
       const manifest = await res.json();
       const tasks = [];
+      const anchors = manifest.heroAnchors || {};
+      spriteAssets.heroAnchors = anchors;
 
       for (const hKey of ['hero_low', 'hero_mid', 'hero_jade', 'hero_abyss', 'hero_high']) {
         if (!manifest[hKey]) continue;
         for (const [anim, list] of Object.entries(manifest[hKey])) {
           spriteAssets[hKey][anim] = new Array(list.length);
           list.forEach((src, i) => {
-            tasks.push(loadImg(src).then(img => { spriteAssets[hKey][anim][i] = img; }));
+            tasks.push(loadImg(src).then(img => {
+              if (img && anchors[src]) {
+                img._ax = anchors[src][0];
+                img._ay = anchors[src][1];
+              }
+              spriteAssets[hKey][anim][i] = img;
+            }));
           });
         }
       }
@@ -1166,7 +1175,7 @@
     x: 0, y: 0, z: 0, vx: 0, vy: 0, angle: 0.6, radius: 20,
     hp: CONFIG.PLAYER.BASE_MAX_HP, maxHp: CONFIG.PLAYER.BASE_MAX_HP, stamina: CONFIG.PLAYER.MAX_STAMINA, maxStamina: CONFIG.PLAYER.MAX_STAMINA,
     realmIdx: 0, questIdx: 0, exp: 0, nextExp: 100, canBreakthrough: false, potions: 3, potionCooldown: 0,
-    comboStep: 0, comboWindow: 0, attackCooldown: 0, swingAnim: 0, swingDir: 1,
+    comboStep: 0, comboWindow: 0, attackCooldown: 0, swingAnim: 0, swingMax: 0.28, swingDir: 1, walkAnimTime: 0,
     dashTimer: 0, dashCooldown: 0, dashAngle: 0, invulnTimer: 0, hitFlash: 0,
     whirlTimer: 0, whirlTickTimer: 0, whirlCooldown: 0, whirlSpinAngle: 0,
     slamCastTimer: 0, slamCooldown: 0, slamTargetX: 0, slamTargetY: 0,
@@ -1693,7 +1702,7 @@
 
   function executeRiftSlamImpact() {
     const spec = CONFIG.PLAYER.SKILLS.RIFT_SLAM, gear = getGearStats();
-    player.x = player.slamTargetX; player.y = player.slamTargetY; player.z = 0; player.vx = 0; player.vy = 0; player.swingAnim = 0.3; player.swingDir = 1;
+    player.x = player.slamTargetX; player.y = player.slamTargetY; player.z = 0; player.vx = 0; player.vy = 0; player.swingAnim = 0.28; player.swingMax = 0.28; player.swingDir = 1;
     resolvePropAndArenaCollision(player);
     sound.playSlamExplosion(); state.hitstop = 0.065; triggerShake(18, 0.28);
     shockwaves.push({ x: player.x, y: player.y, maxR: spec.RADIUS, life: 0.38, maxLife: 0.38, color: state.faction.themeColor });
@@ -1719,7 +1728,8 @@
     else { player.angle = Math.atan2((mouse.y - height / 2 + state.camera.y) / CONFIG.ISO_SCALE_Y - player.y, mouse.x - width / 2 + state.camera.x - player.x); }
     player.stamina -= spec.COST;
     player.waveCooldown = spec.COOLDOWN;
-    player.swingAnim = 0.24;
+    player.swingAnim = 0.30;
+    player.swingMax = 0.30;
     sound.playSlash(3);
     triggerShake(6, 0.14);
     spawnFloatingText(player.x, player.y - 22, `${state.faction.skills[3]}!`, state.faction.themeColor, 17);
@@ -1777,8 +1787,9 @@
     else { player.angle = Math.atan2((mouse.y - height / 2 + state.camera.y) / CONFIG.ISO_SCALE_Y - player.y, mouse.x - width / 2 + state.camera.x - player.x); }
     player.comboStep = (player.comboWindow > 0 && player.comboStep < 3) ? player.comboStep + 1 : 1;
     const atk = CONFIG.PLAYER.ATTACKS[player.comboStep - 1], gear = getGearStats();
-    player.attackCooldown = atk.cd; player.comboWindow = CONFIG.PLAYER.COMBO_RESET_TIME; player.swingAnim = 0.22; player.swingDir = player.comboStep === 2 ? -1 : 1;
-    player.vx += Math.cos(player.angle) * atk.lunge * 2.2; player.vy += Math.sin(player.angle) * atk.lunge * 2.2;
+    const swingDur = Math.max(0.28, atk.cd * 1.05);
+    player.attackCooldown = atk.cd; player.comboWindow = CONFIG.PLAYER.COMBO_RESET_TIME; player.swingAnim = swingDur; player.swingMax = swingDur; player.swingDir = player.comboStep === 2 ? -1 : 1;
+    player.vx += Math.cos(player.angle) * atk.lunge * 1.45; player.vy += Math.sin(player.angle) * atk.lunge * 1.45;
     sound.playSlash(player.comboStep);
     slashes.push({ x: player.x, y: player.y, angle: player.angle, range: atk.range, arc: atk.arc, step: player.comboStep, color: player.comboStep === 3 ? state.faction.themeColor : atk.color, life: 0.2, maxLife: 0.2 });
 
@@ -2010,18 +2021,24 @@
       let mx = 0, my = 0;
       if (keys['KeyW'] || keys['ArrowUp']) my -= 1; if (keys['KeyS'] || keys['ArrowDown']) my += 1; if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1; if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
       if (joystick.active) { mx = joystick.dx; my = joystick.dy; }
-      const speedMult = player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.MOVE_MULT : 1.0;
+      const isSwinging = player.swingAnim > 0.08 && player.whirlTimer <= 0;
+      const speedMult = (player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.MOVE_MULT : 1.0) * (isSwinging ? 0.38 : 1.0);
       const moveSpeed = CONFIG.PLAYER.SPEED + gear.moveSpeedBonus;
       const mag = Math.hypot(mx, my);
       if (mag > 0.05) {
         const moveAng = Math.atan2((my / Math.max(1, mag)) / CONFIG.ISO_SCALE_Y, mx / Math.max(1, mag));
         player.vx += (Math.cos(moveAng) * moveSpeed * speedMult * Math.min(1, mag) - player.vx) * 14 * dt;
         player.vy += (Math.sin(moveAng) * moveSpeed * speedMult * Math.min(1, mag) - player.vy) * 14 * dt;
-        if (player.whirlTimer <= 0) player.angle = moveAng;
-      } else if (!state.autoHunt) {
+        if (player.whirlTimer <= 0 && !isSwinging) player.angle = moveAng;
+      } else if (!state.autoHunt || isSwinging) {
         const pDamp = Math.pow(0.82, dt * 60);
         player.vx *= pDamp; player.vy *= pDamp;
       }
+    }
+
+    const curMoveSpd = Math.hypot(player.vx, player.vy);
+    if (curMoveSpd > 30 && player.swingAnim <= 0.05 && player.slamCastTimer <= 0 && player.dashTimer <= 0) {
+      player.walkAnimTime += dt * (curMoveSpd / 260);
     }
 
     if (player.whirlTimer > 0) {
@@ -2283,10 +2300,11 @@
     ctx.stroke(); ctx.restore();
 
     const walkSpd = Math.hypot(player.vx, player.vy);
-    const stridePhase = walkSpd > 20 ? state.time * 15 : 0;
-    const swingRatio = player.swingAnim > 0 ? (player.swingAnim / 0.22) : 0;
+    const isMoving = walkSpd > 38 && player.dashTimer <= 0;
+    const stridePhase = isMoving ? player.walkAnimTime * 12 : 0;
+    const swingRatio = (player.swingAnim > 0 && player.swingMax > 0) ? Math.max(0, player.swingAnim / player.swingMax) : 0;
     const heroKey = getHeroSkinKey();
-    const animKey = player.slamCastTimer > 0 ? 'slam' : ((player.swingAnim > 0 || player.whirlTimer > 0) ? 'slash' : (walkSpd > 20 ? 'walk' : 'idle'));
+    const animKey = player.slamCastTimer > 0 ? 'slam' : ((player.swingAnim > 0 || player.whirlTimer > 0) ? 'slash' : (isMoving ? 'walk' : 'idle'));
     const assetFrames = spriteAssets.loaded && spriteAssets[heroKey] ? spriteAssets[heroKey][animKey] : null;
 
     ctx.save();
@@ -2300,53 +2318,66 @@
     if (customSheets.hero) {
       const cols = 4, rows = 4;
       const fw = customSheets.hero.width / cols, fh = customSheets.hero.height / rows;
-      const col = walkSpd > 20 ? Math.floor((state.time * 8) % cols) : 0;
+      const col = isMoving ? Math.floor((player.walkAnimTime * 8) % cols) : 0;
       const row = Math.abs(Math.sin(player.angle)) > Math.abs(Math.cos(player.angle))
         ? (Math.sin(player.angle) >= 0 ? 0 : 3)
         : (Math.cos(player.angle) >= 0 ? 2 : 1);
       ctx.drawImage(customSheets.hero, col * fw, row * fh, fw, fh, sp.x - 42, sp.y - player.z - 84, 84, 84);
     } else if (assetFrames && assetFrames.length > 0) {
       let frameIdx = 0;
-      const isBack = Math.sin(player.angle) < -0.35;
+      const isBack = Math.sin(player.angle) < -0.45;
       const isPureRunSheet = heroKey === 'hero_mid' || heroKey === 'hero_jade' || heroKey === 'hero_abyss';
 
       if (animKey === 'idle') {
-        if (!isPureRunSheet && isBack && assetFrames.length > 4) frameIdx = 4;
-        else frameIdx = assetFrames.length > 1 ? 1 : 0;
-      } else if (animKey === 'walk') {
-        if (isPureRunSheet) {
-          frameIdx = Math.floor((state.time * 12) % assetFrames.length);
+        if (!isPureRunSheet) {
+          frameIdx = (isBack && assetFrames.length > 4) ? 4 : 1;
         } else {
-          // hero_low / hero_high의 회전 시트에서 방향에 맞는 프레임만 사용해 빙글빙글 도는 현상 방지
-          const minIdx = isBack && assetFrames.length > 5 ? 4 : 0;
-          const span = isBack && assetFrames.length > 5 ? (assetFrames.length - 4) : Math.min(4, assetFrames.length);
-          frameIdx = minIdx + (Math.floor(state.time * 9) % span);
+          frameIdx = Math.floor((state.time * 2.2) % Math.min(2, assetFrames.length));
+        }
+      } else if (animKey === 'walk') {
+        if (isPureRunSheet || heroKey === 'hero_high') {
+          frameIdx = Math.floor((player.walkAnimTime * 11) % assetFrames.length);
+        } else {
+          // hero_low: 정면 하향(walk_0~1)과 측면 달리기(walk_4~6)를 구분해 회전 현상 방지
+          if (Math.sin(player.angle) > 0.78 && Math.abs(Math.cos(player.angle)) < 0.55) {
+            frameIdx = Math.floor((player.walkAnimTime * 8) % 2);
+          } else {
+            const runIndices = assetFrames.length >= 7 ? [4, 5, 6] : [2, 3];
+            frameIdx = runIndices[Math.floor((player.walkAnimTime * 9) % runIndices.length)];
+          }
         }
       } else if (animKey === 'slash') {
         if (player.whirlTimer > 0) {
           frameIdx = Math.floor((state.time * 16) % assetFrames.length);
         } else {
-          const prog = 1 - swingRatio;
-          const comboBias = (player.comboStep - 1) % assetFrames.length;
-          frameIdx = Math.min(assetFrames.length - 1, Math.floor((prog * 0.7 + (comboBias / assetFrames.length) * 0.3) * assetFrames.length));
+          const prog = Math.min(0.999, Math.max(0, 1 - swingRatio));
+          frameIdx = Math.min(assetFrames.length - 1, Math.floor(prog * assetFrames.length));
         }
       } else {
-        frameIdx = Math.min(assetFrames.length - 1, Math.floor((state.time * 12) % assetFrames.length));
+        const slamProg = Math.min(0.999, Math.max(0, 1 - (player.slamCastTimer / CONFIG.PLAYER.SKILLS.RIFT_SLAM.CAST_DELAY)));
+        frameIdx = Math.min(assetFrames.length - 1, Math.floor(slamProg * assetFrames.length));
       }
 
       const img = assetFrames[frameIdx] || assetFrames[0];
       if (img) {
         const baseScale = 0.62;
-        const breathY = animKey === 'idle' ? (1 + Math.sin(state.time * 3.4) * 0.015) : 1;
-        const walkBob = animKey === 'walk' ? Math.abs(Math.sin(state.time * 12)) * 4.5 : 0;
-        const stepFwd = animKey === 'slash' && player.whirlTimer <= 0 ? Math.sin((1 - swingRatio) * Math.PI) * 8 : 0;
+        const breathY = animKey === 'idle' ? (1 + Math.sin(state.time * 3.0) * 0.012) : 1;
+        const walkBob = animKey === 'walk' ? Math.abs(Math.sin(player.walkAnimTime * 11)) * 1.8 : 0;
+        const stepFwd = (animKey === 'slash' && player.whirlTimer <= 0) ? Math.sin(Math.min(1, 1 - swingRatio) * Math.PI) * 5 : 0;
         const dw = img.width * baseScale;
         const dh = img.height * baseScale * breathY;
+        const ax = img._ax !== undefined ? img._ax : 0.5;
+        const ay = img._ay !== undefined ? img._ay : 0.94;
 
         ctx.translate(sp.x + Math.cos(player.angle) * stepFwd, sp.y - player.z - walkBob);
-        if (animKey === 'walk') ctx.rotate(Math.cos(player.angle) * 0.055);
-        if (Math.cos(player.angle) < 0) ctx.scale(-1, 1);
-        ctx.drawImage(img, -dw / 2, -dh + 10, dw, dh);
+        if (animKey === 'walk') ctx.rotate(Math.cos(player.angle) * 0.025);
+        else if (animKey === 'slash' && player.whirlTimer <= 0 && player.comboStep === 2) {
+          ctx.rotate(Math.cos(player.angle) >= 0 ? -0.04 : 0.04);
+        }
+        const whirlFlip = player.whirlTimer > 0 && (Math.floor(state.time * 8) % 2 === 1);
+        const faceLeft = whirlFlip ? (Math.cos(player.angle) >= 0) : (Math.cos(player.angle) < 0);
+        if (faceLeft) ctx.scale(-1, 1);
+        ctx.drawImage(img, -dw * ax, -dh * ay + 4, dw, dh);
       }
     } else {
       const sprite = getBakedHDWarriorSprite(player.angle, stridePhase, swingRatio, player.swingDir, gear, player.whirlTimer > 0);
@@ -2496,7 +2527,7 @@
     player.equipped = { WEAPON: null, ARMOR: null, RELIC: null, HEADBAND: null, BRACELET: null, RING: null, BOOTS: null };
     player.inventory = []; player.unseenLootCount = 0;
     recalcPlayerMaxHp(); player.hp = player.maxHp; player.stamina = player.maxStamina;
-    player.comboStep = 0; player.comboWindow = 0; player.attackCooldown = 0; player.swingAnim = 0;
+    player.comboStep = 0; player.comboWindow = 0; player.attackCooldown = 0; player.swingAnim = 0; player.swingMax = 0.28; player.walkAnimTime = 0;
     player.dashTimer = 0; player.dashCooldown = 0; player.invulnTimer = 0; player.hitFlash = 0;
     player.whirlTimer = 0; player.whirlTickTimer = 0; player.whirlCooldown = 0;
     player.slamCastTimer = 0; player.slamCooldown = 0;
