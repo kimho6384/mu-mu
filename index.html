@@ -13,7 +13,12 @@
     padding: 0;
     user-select: none;
     -webkit-user-select: none;
+  }
+  #gameCanvas, #joystick-zone {
     touch-action: none;
+  }
+  .faction-cards, .win-body, .bag-grid {
+    touch-action: pan-y;
   }
   body, html {
     width: 100%;
@@ -134,7 +139,7 @@
     align-items: center; gap: 8px; padding: 6px 10px; border-radius: 5px;
   }
   .portrait-frame { width: 66px; height: 68px; border: 2px solid #9c8254; background: radial-gradient(circle at 50% 35%, #383226, #14120e); border-radius: 4px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
-  .portrait-realm { position: absolute; bottom: 0; inset-x: 0; background: rgba(0, 0, 0, 0.78); text-align: center; font-family: 'Noto Serif KR', serif; font-size: 10px; font-weight: 800; color: #ffd56b; padding: 1px 0; }
+  .portrait-realm { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0, 0, 0, 0.78); text-align: center; font-family: 'Noto Serif KR', serif; font-size: 10px; font-weight: 800; color: #ffd56b; padding: 1px 0; }
   .vital-bars { display: flex; flex-direction: column; gap: 5px; }
   .vital-row { position: relative; height: 18px; background: #0e0d0a; border: 1px solid #5c4f38; border-radius: 2px; overflow: hidden; }
   .vital-fill-hp { height: 100%; width: 100%; background: linear-gradient(180deg, #e03131 0%, #8a1111 100%); transition: width 0.1s; }
@@ -535,9 +540,11 @@
   }
 
   function getBakedHDWarriorSprite(facingAngle, stridePhase, swingRatio, swingDir, gear, isWhirl) {
+    const TWO_PI = Math.PI * 2;
+    const normStride = stridePhase > 0 ? (((stridePhase % TWO_PI) + TWO_PI) % TWO_PI) : 0;
     const dirBucket = Math.round((((facingAngle * 180 / Math.PI) % 360 + 360) % 360) / 15) * 15;
-    const strideBucket = Math.round(stridePhase * 12) / 12;
-    const swingBucket = swingRatio > 0 ? Math.round(swingRatio * 10) / 10 : 0;
+    const strideBucket = stridePhase > 0 ? Math.round((normStride / TWO_PI) * 12) : 0;
+    const swingBucket = swingRatio > 0 ? Math.round(swingRatio * 8) : 0;
     const key = [
       dirBucket, strideBucket, swingBucket, swingDir,
       gear.armorColor, gear.trimColor, gear.bladeColor, gear.runeColor,
@@ -700,14 +707,16 @@
     fctx.filter = 'contrast(1.12) saturate(1.08)';
     fctx.drawImage(off, 0, 0);
 
-    if (bakedWarriorCache.size > 260) bakedWarriorCache.clear();
+    if (bakedWarriorCache.size > 600) bakedWarriorCache.clear();
     bakedWarriorCache.set(key, finalCanvas);
     return finalCanvas;
   }
 
   function getBakedHDCreatureSprite(type, facingAngle, stridePhase, aiState) {
+    const TWO_PI = Math.PI * 2;
+    const normStride = (((stridePhase % TWO_PI) + TWO_PI) % TWO_PI);
     const dirBucket = Math.round((((facingAngle * 180 / Math.PI) % 360 + 360) % 360) / 20) * 20;
-    const strideBucket = Math.round(stridePhase * 10) / 10;
+    const strideBucket = Math.round((normStride / TWO_PI) * 10);
     const key = `${type}|${dirBucket}|${strideBucket}|${aiState}`;
     if (bakedCreatureCache.has(key)) return bakedCreatureCache.get(key);
 
@@ -809,7 +818,7 @@
     fctx.filter = 'contrast(1.14) saturate(1.1)';
     fctx.drawImage(off, 0, 0);
 
-    if (bakedCreatureCache.size > 260) bakedCreatureCache.clear();
+    if (bakedCreatureCache.size > 800) bakedCreatureCache.clear();
     bakedCreatureCache.set(key, finalC);
     return finalC;
   }
@@ -1014,7 +1023,7 @@
   const player = {
     x: 0, y: 0, z: 0, vx: 0, vy: 0, angle: 0.6, radius: 20,
     hp: CONFIG.PLAYER.BASE_MAX_HP, maxHp: CONFIG.PLAYER.BASE_MAX_HP, stamina: CONFIG.PLAYER.MAX_STAMINA,
-    realmIdx: 0, exp: 0, nextExp: 100, canBreakthrough: false, potions: 3, potionCooldown: 0,
+    realmIdx: 0, questIdx: 0, exp: 0, nextExp: 100, canBreakthrough: false, potions: 3, potionCooldown: 0,
     comboStep: 0, comboWindow: 0, attackCooldown: 0, swingAnim: 0, swingDir: 1,
     dashTimer: 0, dashCooldown: 0, dashAngle: 0, invulnTimer: 0, hitFlash: 0,
     whirlTimer: 0, whirlTickTimer: 0, whirlCooldown: 0, whirlSpinAngle: 0,
@@ -1188,6 +1197,7 @@
     recalcPlayerMaxHp(); sound.playPotion();
     spawnFloatingText(player.x, player.y - 26, `${item.name} 장착!`, item.rarity.color, 16);
     renderInventoryUI();
+    updateHUD();
   }
 
   function salvageItem(itemId) {
@@ -1196,7 +1206,7 @@
     const item = player.inventory[idx];
     player.inventory.splice(idx, 1);
     player.hp = Math.min(player.maxHp, player.hp + Math.round(20 * item.rarity.mult));
-    sound.playPotion(); renderInventoryUI();
+    sound.playPotion(); renderInventoryUI(); updateHUD();
   }
 
   function autoEquipBest() {
@@ -1296,10 +1306,10 @@
     if (e.code === 'KeyR' && player.canBreakthrough) triggerBreakthrough();
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
-  window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
+  canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
   canvas.addEventListener('mousedown', (e) => {
     if (!state.started || state.invOpen) return;
-    if (e.button === 0) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; tryAttack(); }
+    if (e.button === 0) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; tryAttack(false); }
   });
 
   const joyZone = document.getElementById('joystick-zone');
@@ -1323,16 +1333,21 @@
   };
   joyZone.addEventListener('touchend', endJoy); joyZone.addEventListener('touchcancel', endJoy);
 
-  document.getElementById('slotAttack').addEventListener('click', () => tryAttack());
-  document.getElementById('slotWhirl').addEventListener('click', () => tryWhirlwind());
-  document.getElementById('slotSlam').addEventListener('click', () => tryRiftSlam());
-  document.getElementById('slotDash').addEventListener('click', () => tryDash());
-  document.getElementById('slotPotion').addEventListener('click', usePotion);
-  document.getElementById('btnInv').addEventListener('click', () => toggleInventory());
+  document.getElementById('slotAttack').addEventListener('click', () => { if (state.started) tryAttack(true); });
+  document.getElementById('slotWhirl').addEventListener('click', () => { if (state.started) tryWhirlwind(); });
+  document.getElementById('slotSlam').addEventListener('click', () => { if (state.started) tryRiftSlam(true); });
+  document.getElementById('slotDash').addEventListener('click', () => { if (state.started) tryDash(); });
+  document.getElementById('slotPotion').addEventListener('click', () => { if (state.started) usePotion(); });
+  document.getElementById('btnInv').addEventListener('click', () => { if (state.started) toggleInventory(); });
   document.getElementById('btnInvClose').addEventListener('click', () => toggleInventory(false));
   document.getElementById('btnAutoEquip').addEventListener('click', autoEquipBest);
   document.getElementById('btnSound').addEventListener('click', () => { const on = sound.toggle(); document.getElementById('soundIcon').textContent = on ? '🔊' : '🔇'; });
-  document.getElementById('btnReset').addEventListener('click', () => { state.started = false; document.getElementById('titleScreen').style.display = 'flex'; });
+  document.getElementById('btnReset').addEventListener('click', () => {
+    state.started = false;
+    toggleInventory(false);
+    document.getElementById('modalOverlay').style.display = 'none';
+    document.getElementById('titleScreen').style.display = 'flex';
+  });
   document.getElementById('btnModalRestart').addEventListener('click', resetGame);
 
   function usePotion() {
@@ -1388,6 +1403,25 @@
     spawnFloatingText(player.x, player.y - 20, `${state.faction.skills[1]}!`, state.faction.themeColor, 17); triggerShake(6, 0.2);
   }
 
+  function resolvePropAndArenaCollision(entity) {
+    for (const prop of worldProps) {
+      if (!prop.colR) continue;
+      const dx = entity.x - prop.x, dy = entity.y - prop.y, dist = Math.hypot(dx, dy), minDist = entity.radius + prop.colR;
+      if (dist > 0 && dist < minDist) {
+        entity.x = prop.x + (dx / dist) * minDist;
+        entity.y = prop.y + (dy / dist) * minDist;
+      } else if (dist === 0) {
+        entity.y = prop.y + minDist;
+      }
+    }
+    const eDist = Math.hypot(entity.x, entity.y);
+    if (eDist > CONFIG.ARENA_RADIUS - entity.radius) {
+      const a = Math.atan2(entity.y, entity.x);
+      entity.x = Math.cos(a) * (CONFIG.ARENA_RADIUS - entity.radius);
+      entity.y = Math.sin(a) * (CONFIG.ARENA_RADIUS - entity.radius);
+    }
+  }
+
   function executeWhirlwindTick() {
     const spec = CONFIG.PLAYER.SKILLS.WHIRLWIND, gear = getGearStats();
     sound.playWhirlTick(); triggerShake(3.5, 0.08);
@@ -1398,7 +1432,7 @@
       if (dist > 45 && dist <= spec.PULL_RADIUS + e.radius) { const pullAngle = Math.atan2(-dy, -dx); e.vx += Math.cos(pullAngle) * spec.PULL_FORCE; e.vy += Math.sin(pullAngle) * spec.PULL_FORCE; }
       if (dist <= spec.RADIUS + e.radius) {
         const isCrit = Math.random() < gear.critChance;
-        damageEnemy(e, Math.round((spec.DMG_PER_TICK + Math.round(gear.bonusAtk * 0.65)) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx) + Math.PI * 0.4, isCrit, 75, 0.08);
+        damageEnemy(e, Math.round((spec.DMG_PER_TICK + Math.round(gear.bonusAtk * 0.65)) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx), isCrit, 0, 0.06);
       }
     }
   }
@@ -1420,6 +1454,7 @@
   function executeRiftSlamImpact() {
     const spec = CONFIG.PLAYER.SKILLS.RIFT_SLAM, gear = getGearStats();
     player.x = player.slamTargetX; player.y = player.slamTargetY; player.z = 0; player.vx = 0; player.vy = 0; player.swingAnim = 0.3; player.swingDir = 1;
+    resolvePropAndArenaCollision(player);
     sound.playSlamExplosion(); state.hitstop = 0.065; triggerShake(18, 0.28);
     shockwaves.push({ x: player.x, y: player.y, maxR: spec.RADIUS, life: 0.38, maxLife: 0.38, color: state.faction.themeColor });
     shockwaves.push({ x: player.x, y: player.y, maxR: spec.RADIUS * 0.72, life: 0.3, maxLife: 0.3, color: '#fcc419' });
@@ -1470,7 +1505,7 @@
     e.hp -= amount; e.hitFlash = 0.12; e.stunTimer = Math.max(e.stunTimer, stunDur);
     if (e.aiState === 'IDLE' || e.aiState === 'RETURN') e.aiState = 'CHASE';
     if (stunDur > 0.3 && e.aiState === 'WINDUP') e.aiState = 'CHASE';
-    e.vx += Math.cos(knockAngle) * knockForce; e.vy += Math.sin(knockAngle) * knockForce;
+    if (knockForce > 0) { e.vx += Math.cos(knockAngle) * knockForce; e.vy += Math.sin(knockAngle) * knockForce; }
     state.combo += 1; state.comboTimer = 3.2; sound.playHit(isCrit);
     spawnFloatingText(e.x, e.y, isCrit ? `회심 ${amount}!` : `${amount}`, isCrit ? '#fcc419' : '#fff', isCrit ? 22 : 16);
     spawnParticles(e.x, e.y, isCrit ? '#fcc419' : '#ff6b6b', isCrit ? 14 : 8, 240);
@@ -1480,6 +1515,14 @@
       groundDecals.push({ x: e.x, y: e.y, r: e.radius * 0.95, alpha: 0.35 }); if (groundDecals.length > 40) groundDecals.shift();
       spawnParticles(e.x, e.y, '#c92a2a', 14, 240); spawnLootDrop(e.x, e.y, e.tier);
       if (Math.random() < 0.25 && player.potions < 5) player.potions += 1;
+      const curQuest = state.faction.quests[player.questIdx];
+      if (curQuest && state.kills >= curQuest.targetKills && player.questIdx < state.faction.quests.length - 1) {
+        const bonusExp = 40 + player.questIdx * 35;
+        player.exp += bonusExp;
+        player.questIdx += 1;
+        sound.playLoot(true);
+        spawnFloatingText(player.x, player.y - 46, `📜 임무 달성! 수련도 +${bonusExp}`, '#74c0fc', 18);
+      }
       if (player.exp >= player.nextExp && player.realmIdx < 9 && !player.canBreakthrough) {
         player.canBreakthrough = true; document.getElementById('btnBreakthrough').style.display = 'block';
         spawnFloatingText(player.x, player.y - 34, '⚡ 내공 충만! 경지 돌파 가능!', '#ffe066', 19);
@@ -1514,7 +1557,13 @@
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i]; if (e.hp <= 0) { enemies.splice(i, 1); continue; }
       e.animPhase += dt * 7; if (e.hitFlash > 0) e.hitFlash -= dt;
-      if (e.stunTimer > 0) { e.stunTimer -= dt; e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= 0.85; e.vy *= 0.85; continue; }
+      if (e.stunTimer > 0) {
+        e.stunTimer -= dt; e.x += e.vx * dt; e.y += e.vy * dt;
+        const stunDamp = Math.pow(0.85, dt * 60);
+        e.vx *= stunDamp; e.vy *= stunDamp;
+        resolvePropAndArenaCollision(e);
+        continue;
+      }
       const dx = player.x - e.x, dy = player.y - e.y, distToPlayer = Math.hypot(dx, dy), distFromHome = Math.hypot(e.x - e.homeX, e.y - e.homeY), spec = WILD_CREATURES[e.type];
       if (e.aiState === 'IDLE') {
         e.aiTimer -= dt;
@@ -1532,8 +1581,11 @@
         e.aiTimer -= dt;
         if (e.aiTimer <= 0) {
           e.vx += Math.cos(e.attackAngle) * 240; e.vy += Math.sin(e.attackAngle) * 240;
-          const hitDist = Math.hypot(player.x - e.x, player.y - e.y), angleDiff = Math.abs(Math.atan2(player.y - e.y, player.x - e.x) - e.attackAngle);
-          if (hitDist <= e.attackRange + player.radius && (angleDiff < 1.1 || hitDist < 45)) {
+          const hitDist = Math.hypot(player.x - e.x, player.y - e.y);
+          let angleDiff = Math.atan2(player.y - e.y, player.x - e.x) - e.attackAngle;
+          while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+          while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+          if (hitDist <= e.attackRange + player.radius && (Math.abs(angleDiff) < 1.1 || hitDist < 45)) {
             if (player.invulnTimer <= 0) { const mitigated = Math.max(1, e.dmg - gear.defense); player.hp = Math.max(0, player.hp - mitigated); player.invulnTimer = 0.45; player.hitFlash = 0.2; sound.playPlayerHurt(); triggerShake(8, 0.18); spawnFloatingText(player.x, player.y, `-${mitigated}`, '#ff6b6b', 19); if (player.hp <= 0) gameOver(); }
             else spawnFloatingText(player.x, player.y, '신법 회피!', '#4dabf7', 15);
           }
@@ -1547,7 +1599,10 @@
       }
       const curSpd = Math.hypot(e.vx, e.vy);
       if ((e.aiState === 'CHASE' || e.aiState === 'RETURN') && curSpd > e.speed * 1.15) { e.vx = (e.vx / curSpd) * e.speed * 1.15; e.vy = (e.vy / curSpd) * e.speed * 1.15; }
-      e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= 0.88; e.vy *= 0.88;
+      e.x += e.vx * dt; e.y += e.vy * dt;
+      const damp = Math.pow(0.88, dt * 60);
+      e.vx *= damp; e.vy *= damp;
+      resolvePropAndArenaCollision(e);
     }
   }
 
@@ -1581,7 +1636,10 @@
         player.vx += (Math.cos(moveAng) * CONFIG.PLAYER.SPEED * speedMult * Math.min(1, mag) - player.vx) * 14 * dt;
         player.vy += (Math.sin(moveAng) * CONFIG.PLAYER.SPEED * speedMult * Math.min(1, mag) - player.vy) * 14 * dt;
         if (player.whirlTimer <= 0) player.angle = moveAng;
-      } else { player.vx *= 0.82; player.vy *= 0.82; }
+      } else {
+        const pDamp = Math.pow(0.82, dt * 60);
+        player.vx *= pDamp; player.vy *= pDamp;
+      }
     }
 
     if (player.whirlTimer > 0) {
@@ -1590,13 +1648,7 @@
     }
     if (player.slamCastTimer <= 0) { player.x += player.vx * dt; player.y += player.vy * dt; }
 
-    for (const prop of worldProps) {
-      if (!prop.colR) continue;
-      const dx = player.x - prop.x, dy = player.y - prop.y, dist = Math.hypot(dx, dy), minDist = player.radius + prop.colR;
-      if (dist > 0 && dist < minDist) { player.x = prop.x + (dx / dist) * minDist; player.y = prop.y + (dy / dist) * minDist; }
-    }
-    const pDist = Math.hypot(player.x, player.y);
-    if (pDist > CONFIG.ARENA_RADIUS - player.radius) { const a = Math.atan2(player.y, player.x); player.x = Math.cos(a) * (CONFIG.ARENA_RADIUS - player.radius); player.y = Math.sin(a) * (CONFIG.ARENA_RADIUS - player.radius); }
+    resolvePropAndArenaCollision(player);
 
     updateEnemies(dt); updateLootDrops(dt);
     for (let i = slashes.length - 1; i >= 0; i--) { slashes[i].life -= dt; if (slashes[i].life <= 0) slashes.splice(i, 1); }
@@ -1778,10 +1830,20 @@
     const walkSpd = Math.hypot(player.vx, player.vy);
     const stridePhase = walkSpd > 20 ? state.time * 15 : 0;
     const swingRatio = player.swingAnim > 0 ? (player.swingAnim / 0.22) : 0;
-    const sprite = getBakedHDWarriorSprite(player.angle, stridePhase, swingRatio, player.swingDir, gear, player.whirlTimer > 0);
     ctx.save();
     if (player.hitFlash > 0) ctx.filter = 'brightness(2.2)';
-    ctx.drawImage(sprite, sp.x - 62, sp.y - player.z - 122);
+    if (customSheets.hero) {
+      const cols = 4, rows = 4;
+      const fw = customSheets.hero.width / cols, fh = customSheets.hero.height / rows;
+      const col = walkSpd > 20 ? Math.floor((state.time * 8) % cols) : 0;
+      const row = Math.abs(Math.sin(player.angle)) > Math.abs(Math.cos(player.angle))
+        ? (Math.sin(player.angle) >= 0 ? 0 : 3)
+        : (Math.cos(player.angle) >= 0 ? 2 : 1);
+      ctx.drawImage(customSheets.hero, col * fw, row * fh, fw, fh, sp.x - 42, sp.y - player.z - 84, 84, 84);
+    } else {
+      const sprite = getBakedHDWarriorSprite(player.angle, stridePhase, swingRatio, player.swingDir, gear, player.whirlTimer > 0);
+      ctx.drawImage(sprite, sp.x - 62, sp.y - player.z - 122);
+    }
     ctx.restore();
 
     const headY = sp.y - player.z - 80;
@@ -1799,7 +1861,6 @@
     const sp = toScreen(e.x, e.y), spec = WILD_CREATURES[e.type], sc = spec.scale;
     const isMoving = Math.hypot(e.vx, e.vy) > 12;
     const stridePhase = isMoving ? e.animPhase * 1.4 : e.animPhase * 0.4;
-    const sprite = getBakedHDCreatureSprite(e.type, e.angle, stridePhase, e.aiState);
 
     drawUniversalCastShadow(ctx, sp.x, sp.y, 17 * sc, 10 * sc, 0.95, 0.5);
 
@@ -1807,7 +1868,17 @@
     ctx.translate(sp.x, sp.y);
     ctx.scale(sc, sc);
     if (e.hitFlash > 0) ctx.filter = 'brightness(2.3)';
-    ctx.drawImage(sprite, -60, -88);
+    if (customSheets.monster) {
+      const cols = 4, rows = 4;
+      const fw = customSheets.monster.width / cols, fh = customSheets.monster.height / rows;
+      const col = isMoving ? Math.floor((e.animPhase * 1.2) % cols) : 0;
+      const row = Math.min(rows - 1, Math.max(0, e.tier - 1));
+      if (Math.cos(e.angle) < 0) ctx.scale(-1, 1);
+      ctx.drawImage(customSheets.monster, col * fw, row * fh, fw, fh, -36, -68, 72, 72);
+    } else {
+      const sprite = getBakedHDCreatureSprite(e.type, e.angle, stridePhase, e.aiState);
+      ctx.drawImage(sprite, -60, -88);
+    }
     ctx.restore();
 
     const topY = sp.y - 46 * sc;
@@ -1863,9 +1934,12 @@
     document.getElementById('uiMapName').textContent = f.baseMapName; document.getElementById('uiRealmShort').textContent = realmName;
     document.getElementById('uiPortraitRealm').textContent = realmName.split('·').pop().trim();
     document.getElementById('uiCoords').textContent = `<${Math.round(player.x / 10)}, ${Math.round(player.y / 10)}> · 토벌 ${state.kills}`;
-    const qData = f.quests[player.realmIdx < 2 ? 0 : (player.realmIdx < 5 ? 1 : 2)];
+    const qData = f.quests[Math.min(player.questIdx, f.quests.length - 1)];
     document.getElementById('uiQuestTitle').textContent = `📜 ${qData.title}`; document.getElementById('uiQuestDesc').textContent = qData.desc;
-    document.getElementById('uiQuestProg').textContent = `토벌: ${state.kills} / ${qData.targetKills} 마리 · 수련도: ${Math.min(100, Math.floor((player.exp / player.nextExp) * 100))}%`;
+    const qKillsShown = Math.min(state.kills, qData.targetKills);
+    document.getElementById('uiQuestProg').textContent = state.kills >= qData.targetKills && player.questIdx >= f.quests.length - 1
+      ? `✅ 모든 초입 임무 완료! (${state.kills} 마리 토벌)`
+      : `토벌: ${qKillsShown} / ${qData.targetKills} 마리 · 수련도: ${Math.min(100, Math.floor((player.exp / player.nextExp) * 100))}%`;
     document.getElementById('uiHpText').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`; document.getElementById('uiHpBar').style.width = `${(player.hp / player.maxHp) * 100}%`;
     document.getElementById('uiMpText').textContent = `내공 ${Math.floor(player.stamina)} / ${CONFIG.PLAYER.MAX_STAMINA}`; document.getElementById('uiStaminaBar').style.width = `${(player.stamina / CONFIG.PLAYER.MAX_STAMINA) * 100}%`;
     const expPct = Math.min(100, (player.exp / player.nextExp) * 100);
@@ -1889,12 +1963,16 @@
 
   function resetGame() {
     state.running = true; state.invOpen = false; state.kills = 0; state.combo = 0; state.comboTimer = 0;
-    player.x = 0; player.y = 0; player.z = 0; player.vx = 0; player.vy = 0; player.realmIdx = 0; player.exp = 0; player.nextExp = 100; player.canBreakthrough = false;
+    state.hitstop = 0; state.shakeTime = 0; state.shakeIntensity = 0;
+    Object.keys(keys).forEach(k => { keys[k] = false; });
+    player.x = 0; player.y = 0; player.z = 0; player.vx = 0; player.vy = 0; player.realmIdx = 0; player.questIdx = 0; player.exp = 0; player.nextExp = 100; player.canBreakthrough = false;
     player.potions = 3; player.potionCooldown = 0; player.equipped = { WEAPON: null, ARMOR: null, RELIC: null }; player.inventory = []; player.unseenLootCount = 0;
-    recalcPlayerMaxHp(); player.hp = player.maxHp; player.stamina = CONFIG.PLAYER.MAX_STAMINA; player.comboStep = 0; player.invulnTimer = 0;
-    player.whirlTimer = 0; player.whirlCooldown = 0; player.slamCastTimer = 0; player.slamCooldown = 0;
+    recalcPlayerMaxHp(); player.hp = player.maxHp; player.stamina = CONFIG.PLAYER.MAX_STAMINA;
+    player.comboStep = 0; player.comboWindow = 0; player.attackCooldown = 0; player.swingAnim = 0;
+    player.dashTimer = 0; player.dashCooldown = 0; player.invulnTimer = 0; player.hitFlash = 0;
+    player.whirlTimer = 0; player.whirlTickTimer = 0; player.whirlCooldown = 0; player.slamCastTimer = 0; player.slamCooldown = 0;
     enemies = []; lootDrops = []; slashes = []; shockwaves = []; riftCracks = []; particles = []; floatingTexts = []; afterimages = []; groundDecals = [];
-    generateWorldProps(); renderPortrait();
+    generateWorldProps(); renderPortrait(); updateHUD();
     document.getElementById('btnBreakthrough').style.display = 'none'; document.getElementById('charWindow').style.display = 'none'; document.getElementById('modalOverlay').style.display = 'none';
     for (let i = 0; i < 6; i++) spawnWildCreature('RABBIT'); for (let i = 0; i < 5; i++) spawnWildCreature('DEER'); for (let i = 0; i < 4; i++) spawnWildCreature('WOLF'); for (let i = 0; i < 2; i++) spawnWildCreature('ALPHA_WOLF');
   }
