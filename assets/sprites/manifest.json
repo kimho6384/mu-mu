@@ -226,7 +226,8 @@
     "slash": [
       "assets/sprites/hero_abyss_slash_0.webp",
       "assets/sprites/hero_abyss_slash_1.webp",
-      "assets/sprites/hero_abyss_slash_2.webp"
+      "assets/sprites/hero_abyss_slash_2.webp",
+      "assets/sprites/hero_abyss_slash_3.webp"
     ],
     "slam": [
       "assets/sprites/hero_abyss_slam_0.webp",
