@@ -1,0 +1,1908 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>무협 (武俠) · 강호초출 - 2.5D 통합 빌드</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Pretendard:wght@500;700;800&display=swap');
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  body, html {
+    width: 100%;
+    height: 100%;
+    background-color: #0d0f0c;
+    overflow: hidden;
+    font-family: 'Pretendard', -apple-system, sans-serif;
+    color: #e6dec8;
+  }
+  #gameCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: crosshair;
+  }
+
+  .classic-frame {
+    background: linear-gradient(180deg, #24211b 0%, #14120f 100%);
+    border: 2px solid #8c734b;
+    box-shadow:
+      inset 0 0 0 1px #382f22,
+      inset 0 0 14px rgba(0, 0, 0, 0.88),
+      0 8px 24px rgba(0, 0, 0, 0.85);
+  }
+
+  /* =========================================
+     1. 타이틀 & 문파 선택 오버레이
+     ========================================= */
+  #titleScreen {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: radial-gradient(circle at 50% 35%, #231e18 0%, #0b0a08 85%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .game-logo-wrap { text-align: center; margin-bottom: 18px; animation: fadeDown 0.7s ease-out; }
+  .game-sub-ep { font-family: 'Noto Serif KR', serif; font-size: 13px; font-weight: 700; color: #c5a358; letter-spacing: 4px; margin-bottom: 6px; }
+  .game-main-title { font-family: 'Noto Serif KR', serif; font-size: clamp(46px, 7vw, 76px); font-weight: 900; color: #f7e8c4; text-shadow: 0 4px 24px rgba(197, 163, 88, 0.55), 0 3px 0 #3d2b12; letter-spacing: 12px; line-height: 1.1; }
+  .game-desc-line { font-size: 13px; color: #a89b7e; margin-top: 8px; }
+
+  .faction-cards {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    width: min(980px, 96vw);
+    animation: fadeUp 0.45s ease-out;
+  }
+  @media (max-width: 780px) { .faction-cards { grid-template-columns: 1fr; max-height: 58vh; overflow-y: auto; } }
+  .f-card {
+    background: linear-gradient(180deg, #211e18 0%, #12100d 100%);
+    border: 2px solid #594b34; border-radius: 6px; padding: 16px 15px; cursor: pointer;
+    transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+  }
+  .f-card:hover { transform: translateY(-4px); }
+  .f-card[data-faction="JEONGPA"]:hover { border-color: #4dabf7; box-shadow: 0 8px 24px rgba(77, 171, 247, 0.3); }
+  .f-card[data-faction="SAPA"]:hover { border-color: #ffa94d; box-shadow: 0 8px 24px rgba(255, 169, 77, 0.3); }
+  .f-card[data-faction="CHEONMA"]:hover { border-color: #ff6b6b; box-shadow: 0 8px 24px rgba(255, 107, 107, 0.35); }
+  .f-badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 3px; margin-bottom: 6px; }
+  .f-title { font-family: 'Noto Serif KR', serif; font-size: 21px; font-weight: 900; margin-bottom: 5px; }
+  .f-realm-path { font-size: 11px; color: #c5b896; background: rgba(0, 0, 0, 0.45); padding: 6px 8px; border-radius: 4px; border: 1px solid #383022; line-height: 1.45; }
+  .f-desc { font-size: 12px; color: #b5aa92; line-height: 1.48; }
+  .f-start-btn { width: 100%; padding: 8px 0; border-radius: 4px; font-family: 'Noto Serif KR', serif; font-size: 14px; font-weight: 800; border: 1px solid #8c734b; background: #2b251c; color: #f7e8c4; cursor: pointer; }
+
+  .asset-loader-bar {
+    margin-top: 12px; width: min(980px, 96vw); display: flex; flex-wrap: wrap; gap: 6px;
+    justify-content: center; align-items: center; background: rgba(20, 18, 14, 0.94);
+    border: 1px solid #6b593c; padding: 8px 12px; border-radius: 5px; font-size: 11px; color: #cbb994;
+  }
+  .asset-upload-lbl { background: #2c261d; border: 1px solid #8c734b; color: #f2dfa7; padding: 3px 8px; border-radius: 3px; cursor: pointer; font-weight: 700; }
+  .asset-upload-lbl:hover { background: #3d3528; }
+  .asset-upload-lbl.loaded { border-color: #51cf66; color: #8ce99a; background: #1c2e20; }
+
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* =========================================
+     2. 상단 퀘스트 & 미니맵 & 콤보
+     ========================================= */
+  #topLeftPanel { position: fixed; top: 12px; left: 14px; z-index: 15; display: flex; flex-direction: column; gap: 6px; max-width: 340px; }
+  .quest-box { padding: 9px 12px; border-radius: 4px; }
+  .q-header { display: flex; justify-content: space-between; align-items: center; font-family: 'Noto Serif KR', serif; font-size: 12px; font-weight: 800; color: #f5b942; border-bottom: 1px solid #4a3f2d; padding-bottom: 4px; margin-bottom: 5px; }
+  .q-body { font-size: 12px; color: #e6dec8; line-height: 1.4; }
+  .q-prog { margin-top: 5px; font-size: 11px; font-weight: 800; color: #74c0fc; }
+  .breakthrough-btn {
+    margin-top: 6px; width: 100%; padding: 6px 0;
+    background: linear-gradient(180deg, #b8860b, #735106); border: 1px solid #ffe066; color: #fff;
+    font-family: 'Noto Serif KR', serif; font-weight: 900; font-size: 12px; border-radius: 3px; cursor: pointer; display: none;
+    animation: pulseGold 1.2s infinite;
+  }
+  @keyframes pulseGold { 0%, 100% { box-shadow: 0 0 6px rgba(255, 224, 102, 0.5); } 50% { box-shadow: 0 0 18px rgba(255, 224, 102, 0.95); } }
+
+  #lootToast { display: flex; flex-direction: column; gap: 4px; pointer-events: none; }
+  .toast-line { background: rgba(16, 15, 12, 0.92); border: 1px solid rgba(197, 163, 88, 0.55); padding: 4px 10px; font-size: 12px; font-weight: 700; border-radius: 3px; text-shadow: 1px 1px 0 #000; animation: fadeToast 2.8s forwards; }
+  @keyframes fadeToast { 0% { opacity: 0; transform: translateX(-10px); } 10% { opacity: 1; transform: translateX(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+  #minimapBox { position: fixed; top: 12px; right: 14px; width: 160px; z-index: 15; border-radius: 4px; overflow: hidden; }
+  .minimap-header { background: linear-gradient(90deg, #2d2820, #1c1914); border-bottom: 1px solid #6b593c; padding: 4px 8px; font-size: 11px; font-weight: 800; color: #f2dfa7; display: flex; justify-content: space-between; }
+  #minimapCanvas { display: block; width: 156px; height: 116px; background: #171c14; }
+  .minimap-coords { background: rgba(14, 13, 10, 0.94); text-align: center; font-size: 11px; font-weight: 700; color: #c5b896; padding: 3px 0; border-top: 1px solid #463b29; }
+
+  .combo-box { position: fixed; top: 168px; right: 18px; text-align: right; opacity: 0; transform: scale(0.92); transition: opacity 0.2s, transform 0.1s; pointer-events: none; z-index: 14; }
+  .combo-box.active { opacity: 1; transform: scale(1); }
+  .combo-num { font-family: 'Noto Serif KR', serif; font-size: 34px; font-weight: 900; color: #f5b942; text-shadow: 0 0 12px rgba(245, 185, 66, 0.65), 2px 2px 0 #000; line-height: 1; }
+  .combo-text { font-size: 11px; font-weight: 800; color: #e6dec8; text-shadow: 1px 1px 0 #000; letter-spacing: 1.5px; }
+
+  /* =========================================
+     3. 하단 클래식 무협 통합 HUD 바
+     ========================================= */
+  #bottomHud {
+    position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+    width: min(1040px, 98vw); height: 84px; z-index: 20;
+    display: grid; grid-template-columns: 74px 215px 1fr auto;
+    align-items: center; gap: 8px; padding: 6px 10px; border-radius: 5px;
+  }
+  .portrait-frame { width: 66px; height: 68px; border: 2px solid #9c8254; background: radial-gradient(circle at 50% 35%, #383226, #14120e); border-radius: 4px; position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+  .portrait-realm { position: absolute; bottom: 0; inset-x: 0; background: rgba(0, 0, 0, 0.78); text-align: center; font-family: 'Noto Serif KR', serif; font-size: 10px; font-weight: 800; color: #ffd56b; padding: 1px 0; }
+  .vital-bars { display: flex; flex-direction: column; gap: 5px; }
+  .vital-row { position: relative; height: 18px; background: #0e0d0a; border: 1px solid #5c4f38; border-radius: 2px; overflow: hidden; }
+  .vital-fill-hp { height: 100%; width: 100%; background: linear-gradient(180deg, #e03131 0%, #8a1111 100%); transition: width 0.1s; }
+  .vital-fill-mp { height: 100%; width: 100%; background: linear-gradient(180deg, #1c7ed6 0%, #0b3c6e 100%); transition: width 0.08s; }
+  .vital-fill-exp { height: 100%; width: 0%; background: linear-gradient(90deg, #b8860b, #ffe066); transition: width 0.15s; }
+  .vital-text { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: #fff; text-shadow: 1px 1px 1px #000; }
+
+  .center-cluster { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 100%; }
+  .stat-grid-mini { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3px 10px; background: rgba(10, 9, 8, 0.78); border: 1px solid #4a3f2d; padding: 5px 8px; border-radius: 3px; font-size: 11px; }
+  .stat-grid-mini div { display: flex; justify-content: space-between; gap: 6px; white-space: nowrap; }
+  .st-lbl { color: #a69574; font-weight: 700; }
+  .st-val { color: #f3ead2; font-weight: 800; }
+
+  .quick-slots { display: flex; gap: 5px; }
+  .q-slot { width: 50px; height: 56px; background: linear-gradient(180deg, #211d17, #110f0c); border: 1px solid #7d6946; border-radius: 3px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; overflow: hidden; }
+  .q-slot:hover { border-color: #f5b942; }
+  .q-slot.active-glow { border-color: #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.75); }
+  .q-key { position: absolute; top: 1px; left: 3px; font-size: 9px; font-weight: 800; color: #e5c687; text-shadow: 1px 1px 0 #000; }
+  .q-icon { font-size: 18px; margin-top: 4px; }
+  .q-name { font-size: 9px; font-weight: 700; color: #d6ccb2; }
+  .cd-mask { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(0, 0, 0, 0.78); }
+  .cd-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; text-shadow: 1px 1px 0 #000; }
+
+  .hud-menu-btns { display: flex; gap: 4px; }
+  .menu-sq-btn { width: 42px; height: 56px; background: linear-gradient(180deg, #2e281f, #191611); border: 1px solid #7d6946; border-radius: 3px; color: #e6d5a7; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 9px; font-weight: 700; gap: 2px; }
+  .menu-sq-btn:hover { background: #3d3528; border-color: #f5b942; }
+  .bag-badge { position: absolute; top: -4px; right: -4px; background: #c92a2a; color: #fff; font-size: 10px; font-weight: 800; padding: 0 5px; border-radius: 8px; border: 1px solid #ffa8a8; display: none; }
+
+  /* =========================================
+     4. 인물 경지 & 행낭(인벤토리) 창
+     ========================================= */
+  #charWindow { position: fixed; top: 46%; left: 50%; transform: translate(-50%, -50%); width: min(840px, 95vw); max-height: 84vh; z-index: 40; display: none; flex-direction: column; border-radius: 5px; overflow: hidden; }
+  .win-header { background: linear-gradient(90deg, #332c22, #1f1b15, #332c22); border-bottom: 2px solid #8c734b; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .win-title { font-family: 'Noto Serif KR', serif; font-size: 15px; font-weight: 800; color: #f2dfa7; }
+  .win-close { width: 24px; height: 24px; background: #5c1d1d; border: 1px solid #b85454; color: #ffd8d8; font-weight: 800; border-radius: 3px; cursor: pointer; }
+  .win-body { display: grid; grid-template-columns: 365px 1fr; gap: 12px; padding: 12px; overflow-y: auto; background: rgba(16, 14, 11, 0.97); }
+  @media (max-width: 740px) { .win-body { grid-template-columns: 1fr; } #bottomHud { grid-template-columns: 54px 1fr auto; height: 72px; } .stat-grid-mini { display: none; } }
+
+  .paperdoll-panel { background: #14120e; border: 1px solid #594b34; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .pd-top { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; }
+  .pd-stage { height: 185px; background: radial-gradient(circle at 50% 65%, #362e23 0%, #171410 70%, #0d0b09 100%); border: 1px solid #6b593c; border-radius: 4px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  #paperdollCanvas { width: 140px; height: 165px; }
+  .pd-guild-tag { position: absolute; top: 5px; font-family: 'Noto Serif KR', serif; font-size: 11px; font-weight: 800; color: #f2dfa7; text-shadow: 1px 1px 0 #000; }
+  .pd-stats-table { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+  .pd-stat-row { display: flex; justify-content: space-between; background: #1d1a14; border: 1px solid #383022; padding: 3px 8px; border-radius: 2px; }
+  .pd-stat-row span:first-child { color: #a69574; font-weight: 700; }
+  .pd-stat-row span:last-child { color: #f8f1dc; font-weight: 800; }
+
+  .eq-slots-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .eq-box { background: #1b1813; border: 1px solid #6b593c; border-radius: 3px; padding: 6px; text-align: center; }
+  .eq-box-lbl { font-size: 10px; color: #9e8e70; margin-bottom: 2px; }
+  .eq-box-name { font-size: 11px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .bag-panel { display: flex; flex-direction: column; gap: 8px; }
+  .bag-toolbar { display: flex; justify-content: space-between; align-items: center; }
+  .auto-eq-btn { background: linear-gradient(180deg, #8c6222, #5c3e12); border: 1px solid #d4a656; color: #fff3d1; padding: 4px 10px; border-radius: 3px; font-size: 11px; font-weight: 800; cursor: pointer; }
+  .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 7px; max-height: 310px; overflow-y: auto; }
+  .loot-card { background: #1b1813; border: 1px solid #4a3f2d; border-radius: 4px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
+  .loot-card-top { display: flex; align-items: center; gap: 7px; }
+  .loot-card-title { font-size: 12px; font-weight: 800; }
+  .loot-card-stat { font-size: 11px; color: #b5aa8e; }
+  .loot-card-btns { display: flex; gap: 5px; }
+  .btn-wear { flex: 1; background: #24472b; border: 1px solid #4c9a5a; color: #c3f7cc; padding: 3px 0; border-radius: 3px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .btn-sell { background: #4a2323; border: 1px solid #9e4747; color: #ffc9c9; padding: 3px 7px; border-radius: 3px; font-size: 11px; font-weight: 700; cursor: pointer; }
+
+  #joystick-zone { position: fixed; bottom: 98px; left: 18px; width: 120px; height: 120px; z-index: 25; display: none; }
+  @media (pointer: coarse) { #joystick-zone { display: block; } }
+
+  #modalOverlay { position: fixed; inset: 0; background: rgba(10, 9, 8, 0.86); display: none; align-items: center; justify-content: center; z-index: 60; }
+  .modal-card { padding: 28px 36px; border-radius: 6px; text-align: center; max-width: 380px; }
+  .modal-title { font-family: 'Noto Serif KR', serif; font-size: 24px; font-weight: 900; color: #ff6b6b; margin-bottom: 8px; }
+  .modal-desc { font-size: 13px; color: #d8cfa8; margin-bottom: 20px; }
+  .primary-btn { background: linear-gradient(180deg, #9c6f28, #634414); border: 1px solid #e5c687; color: #fff8e6; font-family: 'Noto Serif KR', serif; font-weight: 800; font-size: 14px; padding: 10px 24px; border-radius: 4px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<div id="titleScreen">
+  <div class="game-logo-wrap">
+    <div class="game-sub-ep">CHAPTER 1 · 강호초출(江湖初出)</div>
+    <div class="game-main-title">무 협</div>
+    <div class="game-desc-line">고밀도 2.5D 무사 &amp; 4종 맹수 · 거점/동산/난간/항아리 입체 프롭 &amp; 범용 투영 그림자 통합 빌드</div>
+  </div>
+
+  <div class="faction-cards">
+    <div class="f-card" data-faction="JEONGPA" onclick="selectFaction('JEONGPA')">
+      <div>
+        <span class="f-badge" style="background:#183a5a; color:#74c0fc;">정파 (正派) · 무림맹</span>
+        <div class="f-title" style="color:#74c0fc;">무림맹 하급무사</div>
+        <div class="f-realm-path">경지: 1성 → 3성 → 5성 → 7성 → 10성 (무림맹주)</div>
+      </div>
+      <div class="f-desc">
+        단청 기와 전각과 화강암 연무장에서 정통 검법과 내공 심법을 수련합니다. 야생 수련부터 시작해 무림맹주의 자리에 오르십시오.
+      </div>
+      <button class="f-start-btn" style="border-color:#4dabf7; color:#a5d8ff;">정파 무림맹 입문하기</button>
+    </div>
+
+    <div class="f-card" data-faction="SAPA" onclick="selectFaction('SAPA')">
+      <div>
+        <span class="f-badge" style="background:#543310; color:#ffa94d;">사파 (邪派) · 흑호채</span>
+        <div class="f-title" style="color:#ffa94d;">흑호채 하급무인</div>
+        <div class="f-realm-path">경지: 1성 → 3성 → 5성 → 7성 → 10성 (흑도지존)</div>
+      </div>
+      <div class="f-desc">
+        거친 통나무 목책과 암흑가 객잔에서 실전 쾌검과 독·암기 비급을 익힙니다. 약육강식의 법칙을 뚫고 사파 대통합을 이루십시오.
+      </div>
+      <button class="f-start-btn" style="border-color:#ffa94d; color:#ffd8a8;">사파 흑호채 입문하기</button>
+    </div>
+
+    <div class="f-card" data-faction="CHEONMA" onclick="selectFaction('CHEONMA')">
+      <div>
+        <span class="f-badge" style="background:#5c1414; color:#ff8787;">마교 (魔敎) · 천마신교</span>
+        <div class="f-title" style="color:#ff8787;">천마신교 말단 신도</div>
+        <div class="f-realm-path">경지: 신도 → 삼류 → 일류 → 절정 → 극마 → 탈마 → 생사경</div>
+      </div>
+      <div class="f-desc">
+        십만대산 천마대전과 혈풍 협곡 제단에서 천마대법을 연마합니다. 소교주에 등극해 생사경의 대성을 이룩하십시오.
+      </div>
+      <button class="f-start-btn" style="border-color:#ff6b6b; color:#ffc9c9;">천마신교 입문하기</button>
+    </div>
+  </div>
+
+  <div class="asset-loader-bar">
+    <span>🎨 <b>외부 PNG 시트 덮어쓰기(선택)</b>:</span>
+    <label class="asset-upload-lbl" id="lbl_hero">무사 시트<input type="file" accept="image/*" style="display:none" onchange="loadCustomSheet('hero', this)"></label>
+    <label class="asset-upload-lbl" id="lbl_monster">몬스터 시트<input type="file" accept="image/*" style="display:none" onchange="loadCustomSheet('monster', this)"></label>
+    <label class="asset-upload-lbl" id="lbl_prop">거점/필드 시트<input type="file" accept="image/*" style="display:none" onchange="loadCustomSheet('prop', this)"></label>
+    <span id="customAssetStatus" style="color:#8ce99a; font-weight:700;">(전 대상 방향성 투영 그림자·접지 음영 &amp; 2.5D 베이킹 엔진 내장됨!)</span>
+  </div>
+</div>
+
+<canvas id="gameCanvas"></canvas>
+
+<div id="topLeftPanel">
+  <div class="quest-box classic-frame">
+    <div class="q-header">
+      <span id="uiQuestTitle">📜 초입 수련: 회색안개숲의 발걸음</span>
+      <span id="uiFactionTag" style="color:#74c0fc;">정파 · 무림맹</span>
+    </div>
+    <div class="q-body" id="uiQuestDesc">연무장 외곽 숲에서 들토끼와 산사슴을 사냥해 기초 기혈을 다지십시오.</div>
+    <div class="q-prog" id="uiQuestProg">토벌: 0 / 5 마리 · 수련도: 0%</div>
+    <button class="breakthrough-btn" id="btnBreakthrough">⚡ 내공 충만! 다음 경지 돌파 (R키)</button>
+  </div>
+  <div id="lootToast"></div>
+</div>
+
+<div id="minimapBox" class="classic-frame">
+  <div class="minimap-header">
+    <span id="uiMapName">무림맹 연무장</span>
+    <span id="uiRealmShort" style="color:#ffd56b;">삼류 · 1성</span>
+  </div>
+  <canvas id="minimapCanvas" width="156" height="116"></canvas>
+  <div class="minimap-coords" id="uiCoords">&lt;0, 0&gt; · 토벌 0</div>
+</div>
+
+<div class="combo-box" id="comboBox">
+  <div class="combo-num" id="comboNum">0</div>
+  <div class="combo-text">연격 (COMBO)</div>
+</div>
+
+<div id="bottomHud" class="classic-frame">
+  <div class="portrait-frame">
+    <canvas id="portraitCanvas" width="62" height="62"></canvas>
+    <div class="portrait-realm" id="uiPortraitRealm">1성</div>
+  </div>
+
+  <div class="vital-bars">
+    <div class="vital-row">
+      <div class="vital-fill-hp" id="uiHpBar"></div>
+      <div class="vital-text" id="uiHpText">130 / 130</div>
+    </div>
+    <div class="vital-row">
+      <div class="vital-fill-mp" id="uiStaminaBar"></div>
+      <div class="vital-text" id="uiMpText">내공 100 / 100</div>
+    </div>
+    <div class="vital-row" style="height: 11px;">
+      <div class="vital-fill-exp" id="uiExpBar"></div>
+      <div class="vital-text" id="uiExpText" style="font-size:9px;">경지 수련 0%</div>
+    </div>
+  </div>
+
+  <div class="center-cluster">
+    <div class="stat-grid-mini">
+      <div><span class="st-lbl">소속</span><span class="st-val" id="uiStatFaction">정파</span></div>
+      <div><span class="st-lbl">호신강기</span><span class="st-val" id="uiStatDef">4-8</span></div>
+      <div><span class="st-lbl">외공/내공</span><span class="st-val" id="uiStatAtk">24-58</span></div>
+      <div><span class="st-lbl">회심일격</span><span class="st-val" id="uiStatCrit">22%</span></div>
+    </div>
+
+    <div class="quick-slots">
+      <div class="q-slot" id="slotAttack" title="기본 3연격 검술 (좌클릭)">
+        <span class="q-key">LMB</span>
+        <span class="q-icon">⚔️</span>
+        <span class="q-name" id="skName1">기초태극검</span>
+      </div>
+      <div class="q-slot" id="slotWhirl" title="광역 회전 검기 (Q)">
+        <span class="q-key">Q</span>
+        <span class="q-icon">🌪️</span>
+        <span class="q-name" id="skName2">선풍검무</span>
+        <div class="cd-mask" id="cdWhirl"></div>
+        <div class="cd-num" id="txtWhirl"></div>
+      </div>
+      <div class="q-slot" id="slotSlam" title="강기 내려찍기 (E)">
+        <span class="q-key">E</span>
+        <span class="q-icon">💥</span>
+        <span class="q-name" id="skName3">오기배원참</span>
+        <div class="cd-mask" id="cdSlam"></div>
+        <div class="cd-num" id="txtSlam"></div>
+      </div>
+      <div class="q-slot" id="slotDash" title="경공 신법 도약 (Space)">
+        <span class="q-key">SPC</span>
+        <span class="q-icon">💨</span>
+        <span class="q-name">경공신법</span>
+        <div class="cd-mask" id="cdDash"></div>
+        <div class="cd-num" id="txtDash"></div>
+      </div>
+      <div class="q-slot" id="slotPotion" title="회복 금창약/단약 (1번키)">
+        <span class="q-key">1</span>
+        <span class="q-icon">🍶</span>
+        <span class="q-name" id="potionCount">단약 3</span>
+        <div class="cd-mask" id="cdPotion"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hud-menu-btns">
+    <button class="menu-sq-btn" id="btnInv">
+      <span style="font-size:16px;">📜</span>
+      <span>행낭(I)</span>
+      <span class="bag-badge" id="bagBadge">0</span>
+    </button>
+    <button class="menu-sq-btn" id="btnSound">
+      <span style="font-size:15px;" id="soundIcon">🔊</span>
+      <span>음향</span>
+    </button>
+    <button class="menu-sq-btn" id="btnReset">
+      <span style="font-size:15px;">⛩️</span>
+      <span>문파</span>
+    </button>
+  </div>
+</div>
+
+<div id="charWindow" class="classic-frame">
+  <div class="win-header">
+    <span class="win-title">무협 · 인물 경지 및 비급·신병이기 행낭 (C / I)</span>
+    <button class="win-close" id="btnInvClose">✕</button>
+  </div>
+  <div class="win-body">
+    <div class="paperdoll-panel">
+      <div class="pd-top">
+        <div class="pd-stage">
+          <div class="pd-guild-tag" id="pdGuildTag">『무림맹 수련생』</div>
+          <canvas id="paperdollCanvas" width="140" height="165"></canvas>
+        </div>
+        <div class="pd-stats-table">
+          <div class="pd-stat-row"><span>현재 경지</span><span id="pdRealm" style="color:#ffd56b;">삼류 · 1성</span></div>
+          <div class="pd-stat-row"><span>수련도</span><span id="pdExp" style="color:#74c0fc;">0%</span></div>
+          <div class="pd-stat-row"><span>기혈 (HP)</span><span id="pdHp">130 / 130</span></div>
+          <div class="pd-stat-row"><span>공격 위력</span><span id="pdDc">24 - 58</span></div>
+          <div class="pd-stat-row"><span>호신 강기</span><span id="pdAc">4 - 8</span></div>
+          <div class="pd-stat-row"><span>회심 확률</span><span id="pdCrit">22%</span></div>
+          <div class="pd-stat-row"><span>흡기 회복</span><span id="pdLeech">+4 기혈</span></div>
+        </div>
+      </div>
+
+      <div class="eq-slots-row">
+        <div class="eq-box">
+          <div class="eq-box-lbl">신병 (무기)</div>
+          <div style="font-size:20px;margin:2px 0;">🗡️</div>
+          <div class="eq-box-name" id="eqWeaponName">수련용 철검</div>
+        </div>
+        <div class="eq-box">
+          <div class="eq-box-lbl">무복 (방어구)</div>
+          <div style="font-size:20px;margin:2px 0;">🥋</div>
+          <div class="eq-box-name" id="eqArmorName">삼베 무복</div>
+        </div>
+        <div class="eq-box">
+          <div class="eq-box-lbl">심법 비급서</div>
+          <div style="font-size:20px;margin:2px 0;">📜</div>
+          <div class="eq-box-name" id="eqRelicName">기초 토납법</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bag-panel">
+      <div class="bag-toolbar">
+        <span style="font-size:12px; font-weight:800; color:#e5c687;">전리품 행낭 (<span id="bagCount">0</span> / 24)</span>
+        <button class="auto-eq-btn" id="btnAutoEquip">⚡ 최상급 비급·신병 일괄 장착</button>
+      </div>
+      <div class="bag-grid" id="bagGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div id="joystick-zone"></div>
+
+<div id="modalOverlay">
+  <div class="modal-card classic-frame">
+    <div class="modal-title">기혈 소진 · 주화입마</div>
+    <div class="modal-desc" id="modalStats">도달 경지: 1성 · 토벌 수: 0마리</div>
+    <button class="primary-btn" id="btnModalRestart">문파 수련장에서 운기조식</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const miniCanvas = document.getElementById('minimapCanvas');
+  const miniCtx = miniCanvas.getContext('2d');
+  const pdCanvas = document.getElementById('paperdollCanvas');
+  const pdCtx = pdCanvas.getContext('2d');
+  const portCanvas = document.getElementById('portraitCanvas');
+  const portCtx = portCanvas.getContext('2d');
+
+  // ==========================================
+  // 0. 고밀도 2.5D 무사 & 야생 맹수 프리렌더링 텍스처 베이킹 엔진
+  // ==========================================
+  const customSheets = { hero: null, monster: null, prop: null };
+  const bakedWarriorCache = new Map();
+  const bakedCreatureCache = new Map();
+
+  const grainPatternCanvas = (() => {
+    const c = document.createElement('canvas');
+    c.width = 64; c.height = 64;
+    const gctx = c.getContext('2d');
+    for (let y = 0; y < 64; y++) {
+      for (let x = 0; x < 64; x++) {
+        const v = ((x * 73 + y * 139 + (x ^ y) * 31) % 255);
+        gctx.fillStyle = v > 128 ? 'rgba(255,255,255,0.055)' : 'rgba(0,0,0,0.085)';
+        gctx.fillRect(x, y, 1, 1);
+      }
+    }
+    return c;
+  })();
+
+  function removeBlackBackground(img) {
+    const off = document.createElement('canvas');
+    off.width = img.width; off.height = img.height;
+    const octx = off.getContext('2d');
+    octx.drawImage(img, 0, 0);
+    const imgData = octx.getImageData(0, 0, off.width, off.height);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const maxC = Math.max(d[i], d[i + 1], d[i + 2]);
+      if (maxC < 16) d[i + 3] = 0;
+      else if (maxC < 34) d[i + 3] = Math.round(((maxC - 16) / 18) * 255);
+    }
+    octx.putImageData(imgData, 0, 0);
+    return off;
+  }
+
+  window.loadCustomSheet = function(slot, input) {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        customSheets[slot] = removeBlackBackground(img);
+        document.getElementById('lbl_' + slot).classList.add('loaded');
+        document.getElementById('customAssetStatus').textContent = '(외부 시트 적용됨)';
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  };
+
+  // 범용 방향성 투영 그림자(Cast Shadow) & 접지 음영(Ambient Occlusion) 헬퍼
+  // 캐릭터·사물·건물·동산·난간·항아리·전리품 등 모든 입체 대상에 사용
+  function drawUniversalCastShadow(c, sx, sy, baseRadiusX, baseRadiusY, heightFactor = 1.0, alpha = 0.52) {
+    c.save();
+    // 좌상단 광원 -> 우하단 방향성 투영
+    const offsetX = 10 * heightFactor;
+    const offsetY = 4 * heightFactor;
+    c.translate(sx + offsetX, sy + offsetY);
+    c.transform(1, 0, 0.58 * heightFactor, 0.42, 0, 0);
+
+    const grad = c.createRadialGradient(0, 0, baseRadiusX * 0.12, 0, 0, baseRadiusX * 1.25);
+    grad.addColorStop(0, `rgba(6, 6, 5, ${alpha})`);
+    grad.addColorStop(0.65, `rgba(6, 6, 5, ${alpha * 0.55})`);
+    grad.addColorStop(1, 'rgba(6, 6, 5, 0)');
+    c.fillStyle = grad;
+    c.beginPath();
+    c.ellipse(0, 0, baseRadiusX * (0.95 + heightFactor * 0.25), baseRadiusY * (0.95 + heightFactor * 0.2), 0, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+
+    // 지면과 맞닿는 밀착 접지 음영(Ambient Occlusion)
+    c.save();
+    c.translate(sx, sy + 1);
+    c.scale(1, 0.36);
+    c.fillStyle = `rgba(0, 0, 0, ${Math.min(0.75, alpha * 1.15)})`;
+    c.beginPath();
+    c.ellipse(0, 0, baseRadiusX * 0.72, baseRadiusY * 0.72, 0, 0, Math.PI * 2);
+    c.fill();
+    c.restore();
+  }
+
+  function getBakedHDWarriorSprite(facingAngle, stridePhase, swingRatio, swingDir, gear, isWhirl) {
+    const dirBucket = Math.round((((facingAngle * 180 / Math.PI) % 360 + 360) % 360) / 15) * 15;
+    const strideBucket = Math.round(stridePhase * 12) / 12;
+    const swingBucket = swingRatio > 0 ? Math.round(swingRatio * 10) / 10 : 0;
+    const key = [
+      dirBucket, strideBucket, swingBucket, swingDir,
+      gear.armorColor, gear.trimColor, gear.bladeColor, gear.runeColor,
+      gear.isGrandmaster ? 'GM' : 'BASE', isWhirl ? 'W' : 'N'
+    ].join('|');
+
+    if (bakedWarriorCache.has(key)) return bakedWarriorCache.get(key);
+
+    const w = 136, h = 148;
+    const off = document.createElement('canvas');
+    off.width = w; off.height = h;
+    const bctx = off.getContext('2d');
+
+    const ox = 62, oy = 122;
+    const dirX = Math.cos(facingAngle);
+    const dirY = Math.sin(facingAngle);
+    const isBackView = dirY < -0.28;
+
+    drawUniversalCastShadow(bctx, ox, oy, 18, 12, 1.15, 0.56);
+
+    const walkBob = stridePhase > 0 ? Math.abs(Math.sin(stridePhase)) * 5.2 : 0;
+    const legA = stridePhase > 0 ? Math.sin(stridePhase) * 8.5 : 0;
+    const legB = -legA;
+
+    function drawLeg(lx, swing) {
+      bctx.save();
+      bctx.translate(ox + lx, oy - 22 + swing * 0.45);
+      const legGrad = bctx.createLinearGradient(-6, 0, 6, 0);
+      legGrad.addColorStop(0, '#1a1d21');
+      legGrad.addColorStop(0.35, '#4b5563');
+      legGrad.addColorStop(0.75, '#272c32');
+      legGrad.addColorStop(1, '#121417');
+      bctx.fillStyle = legGrad;
+      bctx.strokeStyle = '#0d0f11';
+      bctx.lineWidth = 1.6;
+      bctx.beginPath();
+      bctx.roundRect(-5.5, 0, 11, 21, 3);
+      bctx.fill(); bctx.stroke();
+      bctx.fillStyle = gear.trimColor;
+      bctx.fillRect(-5, 8, 10, 3);
+      bctx.restore();
+    }
+    drawLeg(-6.5, legA);
+    drawLeg( 6.5, legB);
+
+    if (gear.isGrandmaster || isBackView) {
+      const capeGrad = bctx.createLinearGradient(ox - 16, oy - 54, ox + 16, oy - 10);
+      capeGrad.addColorStop(0, gear.isGrandmaster ? '#8a1c24' : '#3b2818');
+      capeGrad.addColorStop(0.6, gear.isGrandmaster ? '#540e13' : '#26190e');
+      capeGrad.addColorStop(1, '#140c07');
+      bctx.fillStyle = capeGrad;
+      bctx.strokeStyle = 'rgba(0,0,0,0.65)';
+      bctx.lineWidth = 1.5;
+      bctx.beginPath();
+      bctx.moveTo(ox - 12, oy - 48 - walkBob);
+      bctx.lineTo(ox + 12, oy - 48 - walkBob);
+      bctx.quadraticCurveTo(ox + 18 - dirX * 8, oy - 26, ox + 15 - dirX * 6, oy - 11 - walkBob * 0.4);
+      bctx.lineTo(ox - 15 - dirX * 6, oy - 11 - walkBob * 0.4);
+      bctx.quadraticCurveTo(ox - 18 - dirX * 8, oy - 26, ox - 12, oy - 48 - walkBob);
+      bctx.closePath();
+      bctx.fill(); bctx.stroke();
+    }
+
+    const torsoGrad = bctx.createLinearGradient(ox - 13, oy - 52, ox + 13, oy - 20);
+    torsoGrad.addColorStop(0, '#8d99ae');
+    torsoGrad.addColorStop(0.28, gear.armorColor);
+    torsoGrad.addColorStop(0.75, '#1c2127');
+    torsoGrad.addColorStop(1, '#0e1114');
+
+    bctx.save();
+    bctx.fillStyle = torsoGrad;
+    bctx.strokeStyle = gear.trimColor;
+    bctx.lineWidth = 1.7;
+    bctx.beginPath();
+    bctx.roundRect(ox - 12, oy - 50 - walkBob, 24, 29, 4);
+    bctx.fill();
+    bctx.globalAlpha = 0.45;
+    bctx.drawImage(grainPatternCanvas, ox - 12, oy - 50 - walkBob, 24, 29);
+    bctx.globalAlpha = 1;
+    bctx.stroke();
+
+    if (!isBackView) {
+      bctx.strokeStyle = gear.trimColor;
+      bctx.lineWidth = 1.4;
+      bctx.beginPath();
+      bctx.moveTo(ox - 5 + dirX * 2, oy - 48 - walkBob);
+      bctx.lineTo(ox + 4 + dirX * 2, oy - 34 - walkBob);
+      bctx.stroke();
+    }
+    bctx.fillStyle = '#3b2611';
+    bctx.fillRect(ox - 12, oy - 34 - walkBob, 24, 4.5);
+    bctx.fillStyle = '#fcc419';
+    bctx.fillRect(ox + dirX * 3 - 3, oy - 34.5 - walkBob, 6, 5.5);
+
+    function drawPauldron(px, py) {
+      const pGrad = bctx.createRadialGradient(px - 2.5, py - 2.5, 1, px, py, 8);
+      pGrad.addColorStop(0, '#d8dee9');
+      pGrad.addColorStop(0.45, gear.armorColor);
+      pGrad.addColorStop(1, '#14171a');
+      bctx.fillStyle = pGrad;
+      bctx.strokeStyle = gear.trimColor;
+      bctx.lineWidth = 1.5;
+      bctx.beginPath(); bctx.arc(px, py, 7.2, 0, Math.PI * 2);
+      bctx.fill(); bctx.stroke();
+    }
+    drawPauldron(ox - 14, oy - 45 - walkBob);
+    drawPauldron(ox + 14, oy - 45 - walkBob);
+
+    const headX = ox + dirX * 2;
+    const headY = oy - 58 - walkBob;
+
+    const skinGrad = bctx.createRadialGradient(headX - 2.5, headY - 2.5, 1, headX, headY, 8.5);
+    skinGrad.addColorStop(0, '#f4d3b8');
+    skinGrad.addColorStop(0.7, '#d4a37f');
+    skinGrad.addColorStop(1, '#8c5e3c');
+
+    bctx.fillStyle = isBackView ? '#181a1f' : skinGrad;
+    bctx.beginPath(); bctx.arc(headX, headY, 7.6, 0, Math.PI * 2); bctx.fill();
+
+    const hairGrad = bctx.createLinearGradient(headX - 8, headY - 12, headX + 8, headY);
+    hairGrad.addColorStop(0, '#343a40');
+    hairGrad.addColorStop(0.5, '#181a1f');
+    hairGrad.addColorStop(1, '#090a0c');
+    bctx.fillStyle = hairGrad;
+    bctx.beginPath(); bctx.arc(headX, headY - 1.5, 8.2, isBackView ? 0 : Math.PI, Math.PI * 2); bctx.fill();
+    bctx.beginPath(); bctx.arc(headX, headY - 9.5, 3.8, 0, Math.PI * 2); bctx.fill();
+
+    bctx.fillStyle = gear.trimColor;
+    bctx.fillRect(headX - 8, headY - 3.5, 16, 2.6);
+
+    const swingOffset = swingRatio > 0 ? (swingRatio - 0.5) * 2.6 * swingDir : -0.55;
+    const weaponAng = isWhirl ? (stridePhase * 3.5) : (facingAngle + swingOffset);
+
+    bctx.save();
+    bctx.translate(ox + dirX * 9, oy - 36 - walkBob);
+    bctx.rotate(weaponAng);
+
+    bctx.fillStyle = '#4a3014'; bctx.fillRect(-9, -2.5, 10, 5);
+    bctx.fillStyle = gear.trimColor; bctx.fillRect(0, -8, 4.5, 16);
+
+    const bladeGrad = bctx.createLinearGradient(4, -4, 4, 4);
+    bladeGrad.addColorStop(0, '#ffffff');
+    bladeGrad.addColorStop(0.5, gear.bladeColor);
+    bladeGrad.addColorStop(1, '#6c757d');
+    bctx.fillStyle = bladeGrad;
+    bctx.beginPath();
+    bctx.moveTo(4, -4); bctx.lineTo(46, -2.2); bctx.lineTo(54, 0); bctx.lineTo(46, 2.2); bctx.lineTo(4, 4);
+    bctx.closePath(); bctx.fill();
+
+    bctx.shadowColor = gear.runeColor;
+    bctx.shadowBlur = 8;
+    bctx.fillStyle = gear.runeColor;
+    bctx.fillRect(7, -1.2, 36, 2.4);
+    bctx.restore();
+    bctx.restore();
+
+    const finalCanvas = document.createElement('canvas');
+    finalCanvas.width = w; finalCanvas.height = h;
+    const fctx = finalCanvas.getContext('2d');
+    fctx.filter = 'contrast(1.12) saturate(1.08)';
+    fctx.drawImage(off, 0, 0);
+
+    if (bakedWarriorCache.size > 260) bakedWarriorCache.clear();
+    bakedWarriorCache.set(key, finalCanvas);
+    return finalCanvas;
+  }
+
+  function getBakedHDCreatureSprite(type, facingAngle, stridePhase, aiState) {
+    const dirBucket = Math.round((((facingAngle * 180 / Math.PI) % 360 + 360) % 360) / 20) * 20;
+    const strideBucket = Math.round(stridePhase * 10) / 10;
+    const key = `${type}|${dirBucket}|${strideBucket}|${aiState}`;
+    if (bakedCreatureCache.has(key)) return bakedCreatureCache.get(key);
+
+    const w = 120, h = 112;
+    const off = document.createElement('canvas');
+    off.width = w; off.height = h;
+    const c = off.getContext('2d');
+
+    const ox = 60, oy = 88;
+    const flipX = Math.cos(facingAngle) < 0;
+    const walkBob = stridePhase > 0 ? Math.abs(Math.sin(stridePhase)) * 3.8 : Math.abs(Math.sin(stridePhase * 0.4)) * 1.2;
+    const legSwing = stridePhase > 0 ? Math.sin(stridePhase) * 6.5 : 0;
+
+    drawUniversalCastShadow(c, ox, oy, 17, 10, 0.95, 0.5);
+
+    c.save();
+    c.translate(ox, oy - walkBob);
+    if (flipX) c.scale(-1, 1);
+
+    if (type === 'RABBIT') {
+      c.fillStyle = '#5c4f44';
+      c.beginPath(); c.ellipse(-7 - legSwing * 0.4, -5, 6, 4.5, -0.3, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse( 7 + legSwing * 0.4, -4, 4, 4.5,  0.2, 0, Math.PI * 2); c.fill();
+      const rGrad = c.createRadialGradient(-3, -15, 2, 0, -12, 14);
+      rGrad.addColorStop(0, '#b5a394'); rGrad.addColorStop(0.65, '#8c7a6b'); rGrad.addColorStop(1, '#423830');
+      c.fillStyle = rGrad; c.strokeStyle = '#1f1a16'; c.lineWidth = 1.5;
+      c.beginPath(); c.ellipse(0, -12, 12, 8.5, -0.15, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.arc(9, -18, 6.5, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#a89585';
+      c.beginPath(); c.ellipse(6, -28, 2.4, 7.5, -0.25, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(10, -27, 2.2, 7.0,  0.05, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#ff6b6b'; c.fillRect(12, -20, 2.2, 2.2);
+    } else if (type === 'DEER') {
+      c.strokeStyle = '#3b2616'; c.lineWidth = 3.2; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-10, -13); c.lineTo(-12 - legSwing * 0.5, 0); c.stroke();
+      c.beginPath(); c.moveTo(-5,  -13); c.lineTo(-3  + legSwing * 0.5, 0); c.stroke();
+      c.beginPath(); c.moveTo( 7,  -13); c.lineTo( 5  - legSwing * 0.5, 0); c.stroke();
+      c.beginPath(); c.moveTo( 11, -13); c.lineTo(13  + legSwing * 0.5, 0); c.stroke();
+      const dGrad = c.createLinearGradient(0, -26, 0, -10);
+      dGrad.addColorStop(0, '#a67b5b'); dGrad.addColorStop(0.6, '#7a5436'); dGrad.addColorStop(1, '#3d2817');
+      c.fillStyle = dGrad; c.strokeStyle = '#24160b'; c.lineWidth = 1.6;
+      c.beginPath(); c.ellipse(0, -18, 16, 9.5, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.fillStyle = '#f3dfc1';
+      c.beginPath(); c.arc(-4, -20, 1.8, 0, Math.PI * 2); c.arc(2, -18, 1.6, 0, Math.PI * 2); c.fill();
+      c.fillStyle = dGrad;
+      c.beginPath(); c.ellipse(14, -25, 7.5, 6, -0.35, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.strokeStyle = '#e6ccb2'; c.lineWidth = 2.2;
+      c.beginPath();
+      c.moveTo(13, -30); c.lineTo(10, -42);
+      c.moveTo(11.5, -35); c.lineTo(16, -40);
+      c.moveTo(10.5, -39); c.lineTo(7, -43);
+      c.stroke();
+    } else {
+      const isAlpha = type === 'ALPHA_WOLF';
+      const furMain = isAlpha ? '#2a2e35' : '#6c757d';
+      const furHi   = isAlpha ? '#5c6370' : '#adb5bd';
+      const furDark = isAlpha ? '#0d0f12' : '#343a40';
+      const eyeGlow = aiState === 'CHASE' || isAlpha ? '#ff3b3b' : '#ffd43b';
+
+      c.strokeStyle = furDark; c.lineWidth = isAlpha ? 4.2 : 3.4; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-12, -14); c.lineTo(-14 - legSwing * 0.6, 0); c.stroke();
+      c.beginPath(); c.moveTo(-6,  -14); c.lineTo(-4  + legSwing * 0.6, 0); c.stroke();
+      c.beginPath(); c.moveTo( 8,  -14); c.lineTo( 6  - legSwing * 0.6, 0); c.stroke();
+      c.beginPath(); c.moveTo( 13, -14); c.lineTo(15  + legSwing * 0.6, 0); c.stroke();
+
+      c.fillStyle = furMain; c.strokeStyle = furDark; c.lineWidth = 1.5;
+      c.beginPath(); c.ellipse(-19, -20, 8, 4.2, -0.45, 0, Math.PI * 2); c.fill(); c.stroke();
+
+      const wGrad = c.createLinearGradient(0, -30, 0, -10);
+      wGrad.addColorStop(0, furHi); wGrad.addColorStop(0.5, furMain); wGrad.addColorStop(1, furDark);
+      c.fillStyle = wGrad;
+      c.beginPath(); c.ellipse(0, -20, 18, 10.5, 0, 0, Math.PI * 2); c.fill();
+      c.globalAlpha = 0.4;
+      c.drawImage(grainPatternCanvas, -18, -30, 36, 20);
+      c.globalAlpha = 1;
+      c.stroke();
+
+      c.fillStyle = wGrad;
+      c.beginPath(); c.ellipse(15, -26, 9, 7, -0.15, 0, Math.PI * 2); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(11, -31); c.lineTo(10, -40); c.lineTo(15, -32); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(16, -31); c.lineTo(16, -40); c.lineTo(20, -32); c.closePath(); c.fill(); c.stroke();
+
+      c.shadowColor = eyeGlow; c.shadowBlur = 7;
+      c.fillStyle = eyeGlow;
+      c.fillRect(17, -28, 3.2, 2.5);
+      c.shadowBlur = 0;
+
+      if (isAlpha) {
+        c.strokeStyle = 'rgba(255, 77, 77, 0.55)';
+        c.lineWidth = 1.5;
+        c.beginPath(); c.arc(0, -18, 22, 0, Math.PI * 2); c.stroke();
+      }
+    }
+    c.restore();
+
+    const finalC = document.createElement('canvas');
+    finalC.width = w; finalC.height = h;
+    const fctx = finalC.getContext('2d');
+    fctx.filter = 'contrast(1.14) saturate(1.1)';
+    fctx.drawImage(off, 0, 0);
+
+    if (bakedCreatureCache.size > 260) bakedCreatureCache.clear();
+    bakedCreatureCache.set(key, finalC);
+    return finalC;
+  }
+
+  // ==========================================
+  // 1. Web Audio API 신디사이저 효과음 엔진
+  // ==========================================
+  class SoundEngine {
+    constructor() { this.ctx = null; this.enabled = true; }
+    init() {
+      if (!this.ctx) {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) this.ctx = new AudioCtx();
+      }
+      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+    }
+    toggle() { this.enabled = !this.enabled; return this.enabled; }
+    playSlash(step) {
+      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+      osc.type = step === 3 ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(step === 1 ? 260 : step === 2 ? 320 : 185, now);
+      osc.frequency.exponentialRampToValueAtTime(60, now + 0.14);
+      gain.gain.setValueAtTime(step === 3 ? 0.24 : 0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.16);
+    }
+    playWhirlTick() {
+      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(300, now); osc.frequency.exponentialRampToValueAtTime(115, now + 0.11);
+      gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.13);
+    }
+    playSlamExplosion() {
+      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(145, now); osc.frequency.exponentialRampToValueAtTime(26, now + 0.42);
+      gain.gain.setValueAtTime(0.35, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.45);
+    }
+    playHit(isCrit) {
+      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+      osc.type = isCrit ? 'square' : 'sine';
+      osc.frequency.setValueAtTime(isCrit ? 165 : 120, now); osc.frequency.exponentialRampToValueAtTime(35, now + 0.12);
+      gain.gain.setValueAtTime(isCrit ? 0.28 : 0.19, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.14);
+    }
+    playBreakthrough() {
+      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      [440, 554, 659, 880].forEach((freq, idx) => {
+        const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+        gain.gain.setValueAtTime(0.22, now + idx * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.35);
+        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.start(now + idx * 0.08); osc.stop(now + idx * 0.08 + 0.36);
+      });
+    }
+    playLoot(high) {
+      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(high ? 587 : 440, now);
+      osc.frequency.setValueAtTime(high ? 880 : 659, now + 0.08);
+      gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.28);
+    }
+    playPotion() {
+      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(340, now); osc.frequency.exponentialRampToValueAtTime(720, now + 0.22);
+      gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.25);
+    }
+    playDash() {
+      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(390, now); osc.frequency.exponentialRampToValueAtTime(125, now + 0.18);
+      gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.2);
+    }
+    playPlayerHurt() {
+      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(130, now); osc.frequency.linearRampToValueAtTime(60, now + 0.22);
+      gain.gain.setValueAtTime(0.24, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
+      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.24);
+    }
+  }
+  const sound = new SoundEngine();
+
+  // ==========================================
+  // 2. 무협 세력 & 야생 맹수 데이터
+  // ==========================================
+  const FACTIONS = {
+    JEONGPA: {
+      key: 'JEONGPA', name: '정파 · 무림맹', shortName: '정파', guildTitle: '『무림맹 수련생』',
+      baseMapName: '무림맹 연무장', themeColor: '#74c0fc', auraColor: 'rgba(116, 192, 252, 0.55)',
+      robeColor: '#2b5876', trimColor: '#e5c687', bladeColor: '#e7f5ff', runeColor: '#4dabf7',
+      skills: ['기초태극검', '선풍검무', '오기배원참'],
+      realms: ['삼류 · 1성', '삼류 · 2성', '이류 · 3성', '이류 · 4성', '일류 · 5성', '일류 · 6성', '절정 · 7성', '초절정 · 8성', '화경 · 9성', '10성 · 무림맹주'],
+      quests: [
+        { title: '초입 수련: 회색안개숲의 발걸음', desc: '연무장 외곽 숲에서 들토끼와 산사슴을 사냥해 기초 기혈을 다지십시오.', targetKills: 5 },
+        { title: '내공 축적: 야성의 시험', desc: '숲 깊은 곳의 뿔사슴과 회색 늑대를 토벌하고 내공 심법을 익히십시오.', targetKills: 12 },
+        { title: '강호 출사: 흉수 토벌령', desc: '수련장을 위협하는 흉포한 흑늑대 우두머리를 격파해 일류 무사로 거듭나십시오.', targetKills: 20 }
+      ]
+    },
+    SAPA: {
+      key: 'SAPA', name: '사파 · 흑호채', shortName: '사파', guildTitle: '『흑호채 행동대』',
+      baseMapName: '흑호채 산채', themeColor: '#ffa94d', auraColor: 'rgba(255, 169, 77, 0.55)',
+      robeColor: '#5c3a21', trimColor: '#d97706', bladeColor: '#fff4e6', runeColor: '#fd7e14',
+      skills: ['흑호쾌검', '혈풍선풍참', '패왕열산격'],
+      realms: ['삼류 · 1성', '삼류 · 2성', '이류 · 3성', '이류 · 4성', '일류 · 5성', '일류 · 6성', '절정 · 7성', '초절정 · 8성', '화경 · 9성', '10성 · 흑도지존'],
+      quests: [
+        { title: '약육강식: 산채의 생존법', desc: '산채 아래 숲에서 들토끼와 사슴을 사냥해 굶주림과 기초 무공을 채우십시오.', targetKills: 5 },
+        { title: '혈기 단련: 늑대 무리 습격', desc: '회색 늑대 무리를 사냥하여 실전 살기와 비급서를 빼앗으십시오.', targetKills: 12 },
+        { title: '흑도 쟁패: 산채의 지배자', desc: '거대 흑늑대 우두머리를 쓰러뜨리고 흑호채의 실권을 장악하십시오.', targetKills: 20 }
+      ]
+    },
+    CHEONMA: {
+      key: 'CHEONMA', name: '천마신교', shortName: '마교', guildTitle: '『천마신교 신도』',
+      baseMapName: '혈풍 협곡', themeColor: '#ff8787', auraColor: 'rgba(255, 107, 107, 0.6)',
+      robeColor: '#4a1218', trimColor: '#fcc419', bladeColor: '#ffe3e3', runeColor: '#ff4d4d',
+      skills: ['기초마공검', '천마혈풍무', '천마강림격'],
+      realms: ['말단 신도', '삼류 마인', '이류 마인', '일류 호법', '절정 · 5성', '초절정 · 6성', '극마(極魔) · 7성', '탈마(脫魔) · 8성', '소교주 · 9성', '생사경 · 천마대성'],
+      quests: [
+        { title: '마도 입문: 혈기의 시초', desc: '혈풍 협곡 외곽 숲에서 들토끼와 사슴을 사냥해 기초 마공을 운용하십시오.', targetKills: 5 },
+        { title: '천마심법: 포식자의 본능', desc: '회색 늑대들을 도륙하고 내공과 마공 비급을 흡수하십시오.', targetKills: 12 },
+        { title: '소교주 시련: 생사경의 문턱', desc: '흉폭한 흑늑대 우두머리를 베어 천마검법의 진수를 깨우치십시오.', targetKills: 20 }
+      ]
+    }
+  };
+
+  const RARITIES = {
+    COMMON: { key: 'COMMON', label: '하급', color: '#e2e8f0', mult: 1.0, glow: 'rgba(226,232,240,0.4)' },
+    RARE:   { key: 'RARE',   label: '중급', color: '#4dabf7', mult: 1.45, glow: 'rgba(77,171,247,0.65)' },
+    EPIC:   { key: 'EPIC',   label: '상급', color: '#cc5de8', mult: 2.0, glow: 'rgba(204,93,232,0.75)' },
+    LEGEND: { key: 'LEGEND', label: '절세', color: '#fcc419', mult: 2.85, glow: 'rgba(252,196,25,0.9)' }
+  };
+
+  const WILD_CREATURES = {
+    RABBIT: { name: '회색 들토끼', tier: 1, hp: 38, speed: 95, radius: 14, dmg: 5, exp: 18, aggroRange: 110, leashRange: 320, attackRange: 42, windup: 0.45, recover: 0.85, scale: 0.82 },
+    DEER:   { name: '뿔 산사슴', tier: 2, hp: 74, speed: 125, radius: 20, dmg: 11, exp: 32, aggroRange: 165, leashRange: 380, attackRange: 56, windup: 0.52, recover: 0.78, scale: 1.05 },
+    WOLF:   { name: '회색 산늑대', tier: 3, hp: 125, speed: 152, radius: 22, dmg: 18, exp: 52, aggroRange: 220, leashRange: 430, attackRange: 64, windup: 0.48, recover: 0.68, scale: 1.15 },
+    ALPHA_WOLF: { name: '흉포한 흑늑대왕', tier: 4, hp: 260, speed: 132, radius: 30, dmg: 28, exp: 110, aggroRange: 250, leashRange: 480, attackRange: 84, windup: 0.68, recover: 0.85, scale: 1.42 }
+  };
+
+  const CONFIG = {
+    ARENA_RADIUS: 1150,
+    ISO_SCALE_Y: 0.66,
+    PLAYER: {
+      SPEED: 285, BASE_MAX_HP: 130, MAX_STAMINA: 100, STAMINA_REGEN: 32,
+      DASH_COST: 30, DASH_SPEED: 780, DASH_DURATION: 0.18, DASH_COOLDOWN: 0.65, INVULN_DASH: 0.24,
+      COMBO_RESET_TIME: 0.95,
+      ATTACKS: [
+        { step: 1, dmg: 24, range: 120, arc: Math.PI * 0.78, cd: 0.24, lunge: 110, shake: 4, hitstop: 0.025, color: '#f8f9fa' },
+        { step: 2, dmg: 32, range: 130, arc: Math.PI * 0.88, cd: 0.26, lunge: 140, shake: 6, hitstop: 0.032, color: '#ffd43b' },
+        { step: 3, dmg: 58, range: 158, arc: Math.PI * 1.35, cd: 0.42, lunge: 230, shake: 12, hitstop: 0.055, color: '#ff6b6b' }
+      ],
+      SKILLS: {
+        WHIRLWIND: { COST: 25, COOLDOWN: 4.5, DURATION: 1.45, TICK_INTERVAL: 0.16, RADIUS: 152, PULL_RADIUS: 225, PULL_FORCE: 240, DMG_PER_TICK: 19, MOVE_MULT: 1.15 },
+        RIFT_SLAM: { COST: 30, COOLDOWN: 6.0, CAST_DELAY: 0.26, LEAP_DIST: 135, RADIUS: 215, DMG: 98, STUN_DURATION: 1.25 }
+      }
+    }
+  };
+
+  let width = 0, height = 0;
+  function resize() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize); resize();
+
+  const state = {
+    started: false, running: true, invOpen: false, faction: FACTIONS.JEONGPA,
+    time: 0, hitstop: 0, shakeTime: 0, shakeIntensity: 0, kills: 0, combo: 0, comboTimer: 0,
+    camera: { x: 0, y: 0 }
+  };
+
+  const player = {
+    x: 0, y: 0, z: 0, vx: 0, vy: 0, angle: 0.6, radius: 20,
+    hp: CONFIG.PLAYER.BASE_MAX_HP, maxHp: CONFIG.PLAYER.BASE_MAX_HP, stamina: CONFIG.PLAYER.MAX_STAMINA,
+    realmIdx: 0, exp: 0, nextExp: 100, canBreakthrough: false, potions: 3, potionCooldown: 0,
+    comboStep: 0, comboWindow: 0, attackCooldown: 0, swingAnim: 0, swingDir: 1,
+    dashTimer: 0, dashCooldown: 0, dashAngle: 0, invulnTimer: 0, hitFlash: 0,
+    whirlTimer: 0, whirlTickTimer: 0, whirlCooldown: 0, whirlSpinAngle: 0,
+    slamCastTimer: 0, slamCooldown: 0, slamTargetX: 0, slamTargetY: 0,
+    equipped: { WEAPON: null, ARMOR: null, RELIC: null }, inventory: [], unseenLootCount: 0
+  };
+
+  let enemies = [], lootDrops = [], slashes = [], shockwaves = [], riftCracks = [];
+  let particles = [], floatingTexts = [], afterimages = [], groundDecals = [], worldProps = [];
+
+  const tileCache = {};
+  function getBakedIsoTile(typeKey) {
+    if (tileCache[typeKey]) return tileCache[typeKey];
+    const tw = 128, th = 64;
+    const off = document.createElement('canvas'); off.width = tw; off.height = th;
+    const octx = off.getContext('2d');
+    octx.beginPath();
+    octx.moveTo(tw / 2, 0); octx.lineTo(tw, th / 2);
+    octx.lineTo(tw / 2, th); octx.lineTo(0, th / 2);
+    octx.closePath(); octx.clip();
+
+    if (typeKey === 'JEONGPA_STONE') {
+      octx.fillStyle = '#3a4038'; octx.fillRect(0, 0, tw, th);
+      octx.strokeStyle = '#52594f'; octx.lineWidth = 1.5; octx.strokeRect(18, 12, 92, 40);
+    } else if (typeKey === 'CHEONMA_BASALT') {
+      octx.fillStyle = '#231c1e'; octx.fillRect(0, 0, tw, th);
+      octx.strokeStyle = '#8c1d24'; octx.lineWidth = 1.5;
+      octx.beginPath(); octx.moveTo(20, 32); octx.lineTo(64, 18); octx.lineTo(105, 36); octx.stroke();
+    } else if (typeKey === 'SAPA_GRAVEL') {
+      octx.fillStyle = '#332c24'; octx.fillRect(0, 0, tw, th);
+    } else {
+      octx.fillStyle = typeKey === 'FOREST_DIRT' ? '#363226' : '#263320'; octx.fillRect(0, 0, tw, th);
+    }
+    octx.drawImage(grainPatternCanvas, 0, 0, tw, th);
+    octx.strokeStyle = 'rgba(15, 18, 13, 0.55)'; octx.lineWidth = 1;
+    octx.beginPath();
+    octx.moveTo(tw / 2, 0); octx.lineTo(tw, th / 2);
+    octx.lineTo(tw / 2, th); octx.lineTo(0, th / 2);
+    octx.closePath(); octx.stroke();
+    tileCache[typeKey] = off;
+    return off;
+  }
+
+  function generateWorldProps() {
+    worldProps = [];
+    // 거점 건물·석조 난간·청동 항아리·동산/바위/수목 복합 배치
+    worldProps.push({ kind: 'SANCTUM', x: 0, y: -165, scale: 1.05, colR: 34 });
+    worldProps.push({ kind: 'RAILING', x: -64, y: -118, scale: 1.0, colR: 12 });
+    worldProps.push({ kind: 'RAILING', x:  64, y: -118, scale: 1.0, colR: 12 });
+    worldProps.push({ kind: 'BRAZIER_URN', x: -46, y: -135, scale: 1.0, colR: 12 });
+    worldProps.push({ kind: 'BRAZIER_URN', x:  46, y: -135, scale: 1.0, colR: 12 });
+    worldProps.push({ kind: 'DUMMY', x: -115, y: -75, scale: 1.0, colR: 16 });
+    worldProps.push({ kind: 'DUMMY', x: 115, y: -75, scale: 1.0, colR: 16 });
+
+    for (let i = 0; i < 52; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const d = 240 + Math.random() * (CONFIG.ARENA_RADIUS - 300);
+      const kindPool = ['PINE', 'BAMBOO', 'ROCK', 'MOUND', 'RAILING', 'BRAZIER_URN'];
+      const kind = kindPool[i % kindPool.length];
+      const colR = kind === 'MOUND' ? 28 : (kind === 'ROCK' ? 18 : 14);
+      worldProps.push({ kind, x: Math.cos(a) * d, y: Math.sin(a) * d, scale: 0.85 + Math.random() * 0.45, colR });
+    }
+  }
+
+  window.selectFaction = function(factionKey) {
+    sound.init();
+    state.faction = FACTIONS[factionKey] || FACTIONS.JEONGPA;
+    state.started = true;
+    document.getElementById('titleScreen').style.display = 'none';
+    resetGame();
+    spawnFloatingText(player.x, player.y - 36, `${state.faction.name} 입문 완료!`, state.faction.themeColor, 20);
+  };
+
+  function triggerBreakthrough() {
+    if (!player.canBreakthrough || player.realmIdx >= 9) return;
+    player.canBreakthrough = false; player.realmIdx += 1; player.exp = 0;
+    player.nextExp = Math.round(player.nextExp * 1.45);
+    recalcPlayerMaxHp(); player.hp = player.maxHp; player.stamina = CONFIG.PLAYER.MAX_STAMINA;
+    sound.playBreakthrough(); triggerShake(14, 0.3);
+    shockwaves.push({ x: player.x, y: player.y, maxR: 220, life: 0.45, maxLife: 0.45, color: '#ffe066' });
+    spawnParticles(player.x, player.y, '#ffe066', 32, 340);
+    spawnFloatingText(player.x, player.y - 42, `⚡ 경지 돌파! [${state.faction.realms[player.realmIdx]}] 달성!`, '#ffe066', 22);
+    document.getElementById('btnBreakthrough').style.display = 'none';
+    if (state.invOpen) renderInventoryUI();
+  }
+  document.getElementById('btnBreakthrough').addEventListener('click', triggerBreakthrough);
+
+  function getGearStats() {
+    const f = state.faction;
+    const w = player.equipped.WEAPON, a = player.equipped.ARMOR, r = player.equipped.RELIC;
+    const isGrandmaster = player.realmIdx >= 6;
+    return {
+      bonusAtk: (w ? w.atk : 0) + (r ? (r.atk || 0) : 0) + player.realmIdx * 7,
+      bonusHp: (a ? a.hp : 0) + player.realmIdx * 28,
+      defense: (a ? a.def : 0) + player.realmIdx * 2,
+      critChance: 0.22 + (r ? r.crit : 0) + player.realmIdx * 0.02,
+      leechHp: 4 + (r ? r.leech : 0),
+      bladeColor: w ? w.bladeColor : f.bladeColor,
+      runeColor: w ? w.runeColor : f.runeColor,
+      armorColor: a ? a.armorColor : (isGrandmaster ? '#7a1c1c' : f.robeColor),
+      trimColor: isGrandmaster ? '#fcc419' : f.trimColor,
+      isGrandmaster
+    };
+  }
+
+  function recalcPlayerMaxHp() {
+    const gear = getGearStats();
+    const prevMax = player.maxHp;
+    player.maxHp = CONFIG.PLAYER.BASE_MAX_HP + gear.bonusHp;
+    if (player.maxHp > prevMax) player.hp += (player.maxHp - prevMax);
+    player.hp = Math.min(player.maxHp, player.hp);
+  }
+
+  function generateLootItem(creatureTier) {
+    const roll = Math.random() + (creatureTier - 1) * 0.16;
+    let rarity = RARITIES.COMMON;
+    if (roll > 1.05) rarity = RARITIES.LEGEND;
+    else if (roll > 0.78) rarity = RARITIES.EPIC;
+    else if (roll > 0.44) rarity = RARITIES.RARE;
+    const types = ['WEAPON', 'ARMOR', 'RELIC'];
+    const type = types[Math.floor(Math.random() * types.length)];
+    const powerScale = rarity.mult * (1 + player.realmIdx * 0.24);
+    const id = 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+    const fKey = state.faction.key;
+    const weaponNames = { JEONGPA: ['청강장검', '태극보검', '자하신검', '천하제일검'], SAPA: ['흑철쾌도', '혈영마도', '패왕참마도', '멸세흑룡도'], CHEONMA: ['혈마철검', '천마신검', '극마혈검', '천마대성검'] };
+    const relicNames = { JEONGPA: ['기초토납비급', '화산검결서', '자하신공비급', '무극천하심법'], SAPA: ['흑호보법서', '혈독비급서', '패왕심법서', '흑도지존비록'], CHEONMA: ['기초마공서', '천마혈공비급', '극마대법서', '천마신공진결'] };
+    const rIdx = rarity.key === 'COMMON' ? 0 : rarity.key === 'RARE' ? 1 : rarity.key === 'EPIC' ? 2 : 3;
+
+    if (type === 'WEAPON') {
+      const atk = Math.round((8 + Math.random() * 5) * powerScale);
+      const bladeColors = { COMMON: '#dee2e6', RARE: '#74c0fc', EPIC: '#e599f7', LEGEND: '#ffe066' };
+      const runeColors = { COMMON: '#fcc419', RARE: '#1c7ed6', EPIC: '#ae3ec9', LEGEND: '#ff4d4d' };
+      return { id, type, rarity, icon: '🗡️', name: `[${rarity.label}] ${weaponNames[fKey][rIdx]}`, atk, score: atk * 10, statText: `무공 위력 +${atk}`, bladeColor: bladeColors[rarity.key], runeColor: runeColors[rarity.key] };
+    } else if (type === 'ARMOR') {
+      const hp = Math.round((25 + Math.random() * 15) * powerScale);
+      const def = Math.round((3 + Math.random() * 3) * powerScale);
+      const armorColors = { COMMON: '#4a5568', RARE: '#2b5876', EPIC: '#5a3269', LEGEND: '#8c2d19' };
+      return { id, type, rarity, icon: '🥋', name: `[${rarity.label}] ${['수련 무복', '철편 호신갑', '금사 비단전포', '천하무적 신갑'][rIdx]}`, hp, def, score: hp * 2 + def * 12, statText: `기혈 +${hp} · 호신 +${def}`, armorColor: armorColors[rarity.key] };
+    } else {
+      const crit = Number(((0.04 + Math.random() * 0.04) * rarity.mult).toFixed(2));
+      const leech = Math.round((2 + Math.random() * 2) * rarity.mult);
+      const atk = Math.round(5 * powerScale);
+      return { id, type, rarity, icon: '📜', name: `[${rarity.label}] ${relicNames[fKey][rIdx]}`, crit, leech, atk, score: Math.round(crit * 500 + leech * 15 + atk * 8), statText: `회심 +${Math.round(crit * 100)}% · 흡기 +${leech} · 위력 +${atk}` };
+    }
+  }
+
+  function spawnLootDrop(x, y, creatureTier) {
+    if (creatureTier === 1 && Math.random() > 0.45) return;
+    const item = generateLootItem(creatureTier);
+    const angle = Math.random() * Math.PI * 2, dist = 22 + Math.random() * 28;
+    lootDrops.push({ x, y, tx: x + Math.cos(angle) * dist, ty: y + Math.sin(angle) * dist, bobPhase: Math.random() * Math.PI * 2, item });
+  }
+
+  function showLootToast(item) {
+    const container = document.getElementById('lootToast');
+    const div = document.createElement('div');
+    div.className = 'toast-line'; div.style.color = item.rarity.color;
+    div.textContent = `${item.icon} ${item.name} 습득 (${item.statText})`;
+    container.appendChild(div);
+    setTimeout(() => div.remove(), 2800);
+  }
+
+  function equipItem(itemId) {
+    const idx = player.inventory.findIndex(it => it.id === itemId);
+    if (idx === -1) return;
+    const item = player.inventory[idx];
+    const prev = player.equipped[item.type];
+    player.inventory.splice(idx, 1);
+    if (prev) player.inventory.push(prev);
+    player.equipped[item.type] = item;
+    recalcPlayerMaxHp(); sound.playPotion();
+    spawnFloatingText(player.x, player.y - 26, `${item.name} 장착!`, item.rarity.color, 16);
+    renderInventoryUI();
+  }
+
+  function salvageItem(itemId) {
+    const idx = player.inventory.findIndex(it => it.id === itemId);
+    if (idx === -1) return;
+    const item = player.inventory[idx];
+    player.inventory.splice(idx, 1);
+    player.hp = Math.min(player.maxHp, player.hp + Math.round(20 * item.rarity.mult));
+    sound.playPotion(); renderInventoryUI();
+  }
+
+  function autoEquipBest() {
+    let changed = false;
+    for (const type of ['WEAPON', 'ARMOR', 'RELIC']) {
+      let bestItem = null;
+      for (const it of player.inventory) {
+        if (it.type === type) {
+          const curScore = player.equipped[type] ? player.equipped[type].score : -1;
+          if (it.score > curScore && (!bestItem || it.score > bestItem.score)) bestItem = it;
+        }
+      }
+      if (bestItem) { equipItem(bestItem.id); changed = true; }
+    }
+    if (changed) spawnFloatingText(player.x, player.y - 30, '최상급 비급·신병 일괄 장착!', '#fcc419', 17);
+  }
+
+  function toggleInventory(force) {
+    state.invOpen = typeof force === 'boolean' ? force : !state.invOpen;
+    document.getElementById('charWindow').style.display = state.invOpen ? 'flex' : 'none';
+    if (state.invOpen) { player.unseenLootCount = 0; renderInventoryUI(); }
+  }
+
+  function renderInventoryUI() {
+    const w = player.equipped.WEAPON, a = player.equipped.ARMOR, r = player.equipped.RELIC;
+    const gear = getGearStats();
+    document.getElementById('eqWeaponName').textContent = w ? w.name : '수련용 철검';
+    document.getElementById('eqWeaponName').style.color = w ? w.rarity.color : '#e2e8f0';
+    document.getElementById('eqArmorName').textContent = a ? a.name : '삼베 무복';
+    document.getElementById('eqArmorName').style.color = a ? a.rarity.color : '#e2e8f0';
+    document.getElementById('eqRelicName').textContent = r ? r.name : '기초 토납법';
+    document.getElementById('eqRelicName').style.color = r ? r.rarity.color : '#94a3b8';
+
+    const minDc = 24 + gear.bonusAtk, maxDc = 58 + Math.round(gear.bonusAtk * 1.5);
+    document.getElementById('pdGuildTag').textContent = state.faction.guildTitle;
+    document.getElementById('pdRealm').textContent = state.faction.realms[player.realmIdx];
+    document.getElementById('pdExp').textContent = `${Math.min(100, Math.floor((player.exp / player.nextExp) * 100))}%`;
+    document.getElementById('pdHp').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
+    document.getElementById('pdDc').textContent = `${minDc} - ${maxDc}`;
+    document.getElementById('pdAc').textContent = `${4 + gear.defense} - ${8 + gear.defense * 2}`;
+    document.getElementById('pdCrit').textContent = `${Math.round(gear.critChance * 100)}%`;
+    document.getElementById('pdLeech').textContent = `+${gear.leechHp} 기혈`;
+
+    pdCtx.clearRect(0, 0, 140, 165);
+    pdCtx.save(); pdCtx.translate(70, 145); pdCtx.scale(1, 0.38);
+    pdCtx.strokeStyle = state.faction.themeColor; pdCtx.lineWidth = 3;
+    pdCtx.beginPath(); pdCtx.arc(0, 0, 42, 0, Math.PI * 2); pdCtx.stroke();
+    pdCtx.restore();
+    const pdSprite = getBakedHDWarriorSprite(0.5, 0, 0, 1, gear, false);
+    pdCtx.drawImage(pdSprite, 70 - 62, 142 - 122, 136, 148);
+
+    document.getElementById('bagCount').textContent = player.inventory.length;
+    const grid = document.getElementById('bagGrid');
+    grid.innerHTML = '';
+    if (player.inventory.length === 0) {
+      grid.innerHTML = '<div style="color:#8c826b; font-size:12px; padding:10px;">행낭이 비어 있습니다. 야생 수련을 통해 비급과 신병을 습득하십시오.</div>';
+      return;
+    }
+    const sorted = [...player.inventory].sort((x, y) => y.score - x.score);
+    for (const item of sorted) {
+      const card = document.createElement('div');
+      card.className = 'loot-card'; card.style.borderColor = item.rarity.color;
+      card.innerHTML = `
+        <div class="loot-card-top">
+          <span style="font-size:20px;">${item.icon}</span>
+          <div>
+            <div class="loot-card-title" style="color:${item.rarity.color}">${item.name}</div>
+            <div class="loot-card-stat">${item.statText}</div>
+          </div>
+        </div>
+        <div class="loot-card-btns">
+          <button class="btn-wear">장착/수련</button>
+          <button class="btn-sell">기혈흡수</button>
+        </div>
+      `;
+      card.querySelector('.btn-wear').addEventListener('click', () => equipItem(item.id));
+      card.querySelector('.btn-sell').addEventListener('click', () => salvageItem(item.id));
+      grid.appendChild(card);
+    }
+  }
+
+  const keys = {};
+  const mouse = { x: width / 2, y: height / 2, active: false };
+  const joystick = { active: false, id: null, startX: 0, startY: 0, dx: 0, dy: 0 };
+
+  window.addEventListener('keydown', (e) => {
+    if (!state.started) return;
+    if (e.code === 'KeyI' || e.code === 'KeyC' || e.code === 'Tab') { e.preventDefault(); toggleInventory(); return; }
+    if (e.code === 'Escape' && state.invOpen) { toggleInventory(false); return; }
+    if (state.invOpen) return;
+    keys[e.code] = true;
+    if (e.code === 'Space' || e.code === 'ShiftLeft') { e.preventDefault(); tryDash(); }
+    if (e.code === 'KeyJ') tryAttack();
+    if (e.code === 'KeyQ') tryWhirlwind();
+    if (e.code === 'KeyE') tryRiftSlam();
+    if (e.code === 'Digit1') usePotion();
+    if (e.code === 'KeyR' && player.canBreakthrough) triggerBreakthrough();
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  window.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
+  canvas.addEventListener('mousedown', (e) => {
+    if (!state.started || state.invOpen) return;
+    if (e.button === 0) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; tryAttack(); }
+  });
+
+  const joyZone = document.getElementById('joystick-zone');
+  joyZone.addEventListener('touchstart', (e) => {
+    e.preventDefault(); sound.init();
+    const t = e.changedTouches[0];
+    joystick.active = true; joystick.id = t.identifier; joystick.startX = t.clientX; joystick.startY = t.clientY; joystick.dx = 0; joystick.dy = 0;
+  }, { passive: false });
+  joyZone.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (t.identifier === joystick.id) {
+        const rawX = t.clientX - joystick.startX, rawY = t.clientY - joystick.startY, dist = Math.hypot(rawX, rawY);
+        if (dist > 0) { const clamped = Math.min(dist, 46); joystick.dx = (rawX / dist) * (clamped / 46); joystick.dy = (rawY / dist) * (clamped / 46); }
+      }
+    }
+  }, { passive: false });
+  const endJoy = (e) => {
+    for (let i = 0; i < e.changedTouches.length; i++) { if (e.changedTouches[i].identifier === joystick.id) { joystick.active = false; joystick.dx = 0; joystick.dy = 0; } }
+  };
+  joyZone.addEventListener('touchend', endJoy); joyZone.addEventListener('touchcancel', endJoy);
+
+  document.getElementById('slotAttack').addEventListener('click', () => tryAttack());
+  document.getElementById('slotWhirl').addEventListener('click', () => tryWhirlwind());
+  document.getElementById('slotSlam').addEventListener('click', () => tryRiftSlam());
+  document.getElementById('slotDash').addEventListener('click', () => tryDash());
+  document.getElementById('slotPotion').addEventListener('click', usePotion);
+  document.getElementById('btnInv').addEventListener('click', () => toggleInventory());
+  document.getElementById('btnInvClose').addEventListener('click', () => toggleInventory(false));
+  document.getElementById('btnAutoEquip').addEventListener('click', autoEquipBest);
+  document.getElementById('btnSound').addEventListener('click', () => { const on = sound.toggle(); document.getElementById('soundIcon').textContent = on ? '🔊' : '🔇'; });
+  document.getElementById('btnReset').addEventListener('click', () => { state.started = false; document.getElementById('titleScreen').style.display = 'flex'; });
+  document.getElementById('btnModalRestart').addEventListener('click', resetGame);
+
+  function usePotion() {
+    if (!state.running || state.invOpen || player.potions <= 0 || player.potionCooldown > 0 || player.hp >= player.maxHp) return;
+    player.potions -= 1; player.potionCooldown = 3.0;
+    const heal = Math.round(player.maxHp * 0.48);
+    player.hp = Math.min(player.maxHp, player.hp + heal);
+    sound.playPotion();
+    spawnFloatingText(player.x, player.y - 26, `+${heal} 기혈 회복`, '#51cf66', 18);
+    spawnParticles(player.x, player.y, '#51cf66', 16, 180);
+  }
+
+  function triggerShake(intensity, duration = 0.16) {
+    state.shakeIntensity = Math.max(state.shakeIntensity, intensity);
+    state.shakeTime = Math.max(state.shakeTime, duration);
+  }
+
+  function spawnFloatingText(x, y, text, color = '#fff', size = 18) {
+    floatingTexts.push({ x: x + (Math.random() - 0.5) * 18, y: y - 34, vy: -72 - Math.random() * 20, text, color, size, life: 0.85, maxLife: 0.85 });
+  }
+
+  function spawnParticles(x, y, color, count = 10, speed = 220) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random() * 0.7) * speed;
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, size: 2.5 + Math.random() * 3.5, color, life: 0.28 + Math.random() * 0.22, maxLife: 0.5 });
+    }
+  }
+
+  function findNearestEnemy(maxRange = 300) {
+    let best = null, bestDist = maxRange;
+    for (const e of enemies) { if (e.hp <= 0) continue; const d = Math.hypot(e.x - player.x, e.y - player.y); if (d < bestDist) { bestDist = d; best = e; } }
+    return best;
+  }
+
+  function tryDash() {
+    if (!state.running || state.invOpen || player.dashTimer > 0 || player.dashCooldown > 0 || player.slamCastTimer > 0) return;
+    if (player.stamina < CONFIG.PLAYER.DASH_COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#fcc419', 14); return; }
+    player.stamina -= CONFIG.PLAYER.DASH_COST; player.dashTimer = CONFIG.PLAYER.DASH_DURATION; player.dashCooldown = CONFIG.PLAYER.DASH_COOLDOWN; player.invulnTimer = CONFIG.PLAYER.INVULN_DASH;
+    let mx = 0, my = 0;
+    if (keys['KeyW'] || keys['ArrowUp']) my -= 1; if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+    if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1; if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+    if (joystick.active) { mx = joystick.dx; my = joystick.dy; }
+    player.dashAngle = Math.hypot(mx, my) > 0.1 ? Math.atan2(my / CONFIG.ISO_SCALE_Y, mx) : player.angle;
+    player.angle = player.dashAngle;
+    sound.playDash(); triggerShake(4, 0.1); spawnParticles(player.x, player.y, state.faction.themeColor, 12, 180);
+  }
+
+  function tryWhirlwind() {
+    if (!state.running || state.invOpen || player.whirlTimer > 0 || player.whirlCooldown > 0 || player.slamCastTimer > 0) return;
+    const spec = CONFIG.PLAYER.SKILLS.WHIRLWIND;
+    if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#4dabf7', 14); return; }
+    player.stamina -= spec.COST; player.whirlTimer = spec.DURATION; player.whirlTickTimer = 0; player.whirlCooldown = spec.COOLDOWN; player.whirlSpinAngle = player.angle;
+    spawnFloatingText(player.x, player.y - 20, `${state.faction.skills[1]}!`, state.faction.themeColor, 17); triggerShake(6, 0.2);
+  }
+
+  function executeWhirlwindTick() {
+    const spec = CONFIG.PLAYER.SKILLS.WHIRLWIND, gear = getGearStats();
+    sound.playWhirlTick(); triggerShake(3.5, 0.08);
+    slashes.push({ x: player.x, y: player.y, angle: player.whirlSpinAngle, range: spec.RADIUS, arc: Math.PI * 1.85, step: 2, color: state.faction.themeColor, life: 0.16, maxLife: 0.16 });
+    for (const e of enemies) {
+      if (e.hp <= 0) continue;
+      const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
+      if (dist > 45 && dist <= spec.PULL_RADIUS + e.radius) { const pullAngle = Math.atan2(-dy, -dx); e.vx += Math.cos(pullAngle) * spec.PULL_FORCE; e.vy += Math.sin(pullAngle) * spec.PULL_FORCE; }
+      if (dist <= spec.RADIUS + e.radius) {
+        const isCrit = Math.random() < gear.critChance;
+        damageEnemy(e, Math.round((spec.DMG_PER_TICK + Math.round(gear.bonusAtk * 0.65)) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx) + Math.PI * 0.4, isCrit, 75, 0.08);
+      }
+    }
+  }
+
+  function tryRiftSlam(isMobileAutoAim = false) {
+    if (!state.running || state.invOpen || player.slamCastTimer > 0 || player.slamCooldown > 0) return;
+    const spec = CONFIG.PLAYER.SKILLS.RIFT_SLAM;
+    if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#cc5de8', 14); return; }
+    const nearEnemy = findNearestEnemy(340);
+    if (isMobileAutoAim || !mouse.active) { if (nearEnemy) player.angle = Math.atan2(nearEnemy.y - player.y, nearEnemy.x - player.x); }
+    else { player.angle = Math.atan2((mouse.y - height / 2 + state.camera.y) / CONFIG.ISO_SCALE_Y - player.y, mouse.x - width / 2 + state.camera.x - player.x); }
+    player.stamina -= spec.COST; player.whirlTimer = 0; player.slamCastTimer = spec.CAST_DELAY; player.slamCooldown = spec.COOLDOWN; player.invulnTimer = spec.CAST_DELAY + 0.18;
+    const tx = player.x + Math.cos(player.angle) * spec.LEAP_DIST, ty = player.y + Math.sin(player.angle) * spec.LEAP_DIST, d = Math.hypot(tx, ty);
+    if (d > CONFIG.ARENA_RADIUS - player.radius) { const a = Math.atan2(ty, tx); player.slamTargetX = Math.cos(a) * (CONFIG.ARENA_RADIUS - player.radius); player.slamTargetY = Math.sin(a) * (CONFIG.ARENA_RADIUS - player.radius); }
+    else { player.slamTargetX = tx; player.slamTargetY = ty; }
+    sound.playDash(); spawnFloatingText(player.x, player.y - 20, `${state.faction.skills[2]}!`, '#ffe066', 18);
+  }
+
+  function executeRiftSlamImpact() {
+    const spec = CONFIG.PLAYER.SKILLS.RIFT_SLAM, gear = getGearStats();
+    player.x = player.slamTargetX; player.y = player.slamTargetY; player.z = 0; player.vx = 0; player.vy = 0; player.swingAnim = 0.3; player.swingDir = 1;
+    sound.playSlamExplosion(); state.hitstop = 0.065; triggerShake(18, 0.28);
+    shockwaves.push({ x: player.x, y: player.y, maxR: spec.RADIUS, life: 0.38, maxLife: 0.38, color: state.faction.themeColor });
+    shockwaves.push({ x: player.x, y: player.y, maxR: spec.RADIUS * 0.72, life: 0.3, maxLife: 0.3, color: '#fcc419' });
+    const crackLines = [];
+    for (let i = 0; i < 7; i++) { const a = (Math.PI * 2 / 7) * i + (Math.random() - 0.5) * 0.3; crackLines.push({ angle: a, len: spec.RADIUS * (0.65 + Math.random() * 0.35) }); }
+    riftCracks.push({ x: player.x, y: player.y, lines: crackLines, life: 2.2, maxLife: 2.2 });
+    if (riftCracks.length > 8) riftCracks.shift();
+    spawnParticles(player.x, player.y, state.faction.themeColor, 24, 340); spawnParticles(player.x, player.y, '#fcc419', 16, 280);
+    for (const e of enemies) {
+      if (e.hp <= 0) continue;
+      const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
+      if (dist <= spec.RADIUS + e.radius) { damageEnemy(e, Math.round(spec.DMG + gear.bonusAtk * 2.2), dist > 1 ? Math.atan2(dy, dx) : player.angle, true, 340, spec.STUN_DURATION); spawnFloatingText(e.x, e.y - 26, '경맥 진동!', '#ffe066', 14); }
+    }
+  }
+
+  function tryAttack(isMobileAutoAim = false) {
+    if (!state.running || state.invOpen || player.attackCooldown > 0 || player.whirlTimer > 0 || player.slamCastTimer > 0) return;
+    const nearEnemy = findNearestEnemy(240);
+    if (isMobileAutoAim || !mouse.active) { if (nearEnemy) player.angle = Math.atan2(nearEnemy.y - player.y, nearEnemy.x - player.x); }
+    else { player.angle = Math.atan2((mouse.y - height / 2 + state.camera.y) / CONFIG.ISO_SCALE_Y - player.y, mouse.x - width / 2 + state.camera.x - player.x); }
+    player.comboStep = (player.comboWindow > 0 && player.comboStep < 3) ? player.comboStep + 1 : 1;
+    const atk = CONFIG.PLAYER.ATTACKS[player.comboStep - 1], gear = getGearStats();
+    player.attackCooldown = atk.cd; player.comboWindow = CONFIG.PLAYER.COMBO_RESET_TIME; player.swingAnim = 0.22; player.swingDir = player.comboStep === 2 ? -1 : 1;
+    player.vx += Math.cos(player.angle) * atk.lunge * 2.2; player.vy += Math.sin(player.angle) * atk.lunge * 2.2;
+    sound.playSlash(player.comboStep);
+    slashes.push({ x: player.x, y: player.y, angle: player.angle, range: atk.range, arc: atk.arc, step: player.comboStep, color: player.comboStep === 3 ? state.faction.themeColor : atk.color, life: 0.2, maxLife: 0.2 });
+
+    let hitAny = false, maxHitstop = 0;
+    const stepBonusMult = player.comboStep === 3 ? 1.5 : (player.comboStep === 2 ? 1.15 : 1.0);
+    for (const e of enemies) {
+      if (e.hp <= 0) continue;
+      const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
+      if (dist <= atk.range + e.radius) {
+        let diff = Math.atan2(dy, dx) - player.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2; while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) <= atk.arc * 0.55 || dist < 48) {
+          hitAny = true;
+          const isCrit = player.comboStep === 3 || Math.random() < gear.critChance;
+          damageEnemy(e, Math.round((atk.dmg + Math.round(gear.bonusAtk * stepBonusMult)) * (isCrit ? 1.5 : 1)), player.angle, isCrit, player.comboStep === 3 ? 280 : 140, 0.18);
+          maxHitstop = Math.max(maxHitstop, atk.hitstop);
+        }
+      }
+    }
+    if (hitAny) { state.hitstop = maxHitstop; triggerShake(atk.shake, 0.15); }
+  }
+
+  function damageEnemy(e, amount, knockAngle, isCrit, knockForce, stunDur = 0.18) {
+    e.hp -= amount; e.hitFlash = 0.12; e.stunTimer = Math.max(e.stunTimer, stunDur);
+    if (e.aiState === 'IDLE' || e.aiState === 'RETURN') e.aiState = 'CHASE';
+    if (stunDur > 0.3 && e.aiState === 'WINDUP') e.aiState = 'CHASE';
+    e.vx += Math.cos(knockAngle) * knockForce; e.vy += Math.sin(knockAngle) * knockForce;
+    state.combo += 1; state.comboTimer = 3.2; sound.playHit(isCrit);
+    spawnFloatingText(e.x, e.y, isCrit ? `회심 ${amount}!` : `${amount}`, isCrit ? '#fcc419' : '#fff', isCrit ? 22 : 16);
+    spawnParticles(e.x, e.y, isCrit ? '#fcc419' : '#ff6b6b', isCrit ? 14 : 8, 240);
+    if (e.hp <= 0) {
+      const gear = getGearStats(); state.kills += 1; player.exp += e.expReward;
+      player.hp = Math.min(player.maxHp, player.hp + gear.leechHp);
+      groundDecals.push({ x: e.x, y: e.y, r: e.radius * 0.95, alpha: 0.35 }); if (groundDecals.length > 40) groundDecals.shift();
+      spawnParticles(e.x, e.y, '#c92a2a', 14, 240); spawnLootDrop(e.x, e.y, e.tier);
+      if (Math.random() < 0.25 && player.potions < 5) player.potions += 1;
+      if (player.exp >= player.nextExp && player.realmIdx < 9 && !player.canBreakthrough) {
+        player.canBreakthrough = true; document.getElementById('btnBreakthrough').style.display = 'block';
+        spawnFloatingText(player.x, player.y - 34, '⚡ 내공 충만! 경지 돌파 가능!', '#ffe066', 19);
+      }
+    }
+  }
+
+  function spawnWildCreature(typeKey) {
+    const spec = WILD_CREATURES[typeKey], angle = Math.random() * Math.PI * 2, dist = 260 + Math.random() * (CONFIG.ARENA_RADIUS - 320);
+    const sx = Math.cos(angle) * dist, sy = Math.sin(angle) * dist;
+    enemies.push({ type: typeKey, name: spec.name, tier: spec.tier, x: sx, y: sy, homeX: sx, homeY: sy, vx: 0, vy: 0, angle: Math.random() * Math.PI * 2, radius: spec.radius, hp: spec.hp, maxHp: spec.hp, speed: spec.speed, dmg: spec.dmg, expReward: spec.exp, aggroRange: spec.aggroRange, leashRange: spec.leashRange, attackRange: spec.attackRange, aiState: 'IDLE', aiTimer: 1 + Math.random() * 2, attackAngle: 0, hitFlash: 0, stunTimer: 0, animPhase: Math.random() * 6 });
+  }
+
+  function updateLootDrops(dt) {
+    for (let i = lootDrops.length - 1; i >= 0; i--) {
+      const drop = lootDrops[i]; drop.bobPhase += dt * 4.5;
+      drop.x += (drop.tx - drop.x) * Math.min(1, dt * 8); drop.y += (drop.ty - drop.y) * Math.min(1, dt * 8);
+      const dx = player.x - drop.x, dy = player.y - drop.y, dist = Math.hypot(dx, dy);
+      if (dist < 190 && dist > 1) { const pull = 460 * (1 - dist / 190) + 180; drop.x += (dx / dist) * pull * dt; drop.y += (dy / dist) * pull * dt; drop.tx = drop.x; drop.ty = drop.y; }
+      if (dist <= 34) {
+        if (player.inventory.length < 24) { player.inventory.push(drop.item); player.unseenLootCount += 1; sound.playLoot(drop.item.rarity.key === 'EPIC' || drop.item.rarity.key === 'LEGEND'); showLootToast(drop.item); if (state.invOpen) renderInventoryUI(); }
+        else player.hp = Math.min(player.maxHp, player.hp + 15);
+        lootDrops.splice(i, 1);
+      }
+    }
+  }
+
+  function updateEnemies(dt) {
+    const targetCounts = { RABBIT: 6, DEER: 5, WOLF: 4, ALPHA_WOLF: 2 };
+    for (const [tKey, count] of Object.entries(targetCounts)) { if (enemies.filter(e => e.type === tKey && e.hp > 0).length < count && Math.random() < dt * 0.8) spawnWildCreature(tKey); }
+    const gear = getGearStats();
+    for (let i = enemies.length - 1; i >= 0; i--) {
+      const e = enemies[i]; if (e.hp <= 0) { enemies.splice(i, 1); continue; }
+      e.animPhase += dt * 7; if (e.hitFlash > 0) e.hitFlash -= dt;
+      if (e.stunTimer > 0) { e.stunTimer -= dt; e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= 0.85; e.vy *= 0.85; continue; }
+      const dx = player.x - e.x, dy = player.y - e.y, distToPlayer = Math.hypot(dx, dy), distFromHome = Math.hypot(e.x - e.homeX, e.y - e.homeY), spec = WILD_CREATURES[e.type];
+      if (e.aiState === 'IDLE') {
+        e.aiTimer -= dt;
+        if (e.aiTimer <= 0) { e.aiTimer = 1.4 + Math.random() * 2.2; e.angle += (Math.random() - 0.5) * 2.4; e.vx += Math.cos(e.angle) * e.speed * 0.45; e.vy += Math.sin(e.angle) * e.speed * 0.45; }
+        if (distFromHome > 55) { const backAng = Math.atan2(e.homeY - e.y, e.homeX - e.x); e.angle = backAng; e.vx += Math.cos(backAng) * e.speed * 0.4 * dt * 4; e.vy += Math.sin(backAng) * e.speed * 0.4 * dt * 4; }
+        if (distToPlayer <= e.aggroRange) e.aiState = 'CHASE';
+      } else if (e.aiState === 'CHASE') {
+        if (distFromHome > e.leashRange || distToPlayer > e.aggroRange * 1.95) e.aiState = 'RETURN';
+        else { e.angle = Math.atan2(dy, dx); if (distToPlayer > e.attackRange * 0.85) { e.vx += Math.cos(e.angle) * e.speed * 6 * dt; e.vy += Math.sin(e.angle) * e.speed * 6 * dt; } else { e.aiState = 'WINDUP'; e.aiTimer = spec.windup; e.attackAngle = e.angle; } }
+      } else if (e.aiState === 'RETURN') {
+        const hdx = e.homeX - e.x, hdy = e.homeY - e.y, hdist = Math.hypot(hdx, hdy);
+        e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.25 * dt);
+        if (hdist < 24) { e.aiState = 'IDLE'; e.hp = e.maxHp; } else { e.angle = Math.atan2(hdy, hdx); e.vx += Math.cos(e.angle) * e.speed * 1.15 * 6 * dt; e.vy += Math.sin(e.angle) * e.speed * 1.15 * 6 * dt; }
+      } else if (e.aiState === 'WINDUP') {
+        e.aiTimer -= dt;
+        if (e.aiTimer <= 0) {
+          e.vx += Math.cos(e.attackAngle) * 240; e.vy += Math.sin(e.attackAngle) * 240;
+          const hitDist = Math.hypot(player.x - e.x, player.y - e.y), angleDiff = Math.abs(Math.atan2(player.y - e.y, player.x - e.x) - e.attackAngle);
+          if (hitDist <= e.attackRange + player.radius && (angleDiff < 1.1 || hitDist < 45)) {
+            if (player.invulnTimer <= 0) { const mitigated = Math.max(1, e.dmg - gear.defense); player.hp = Math.max(0, player.hp - mitigated); player.invulnTimer = 0.45; player.hitFlash = 0.2; sound.playPlayerHurt(); triggerShake(8, 0.18); spawnFloatingText(player.x, player.y, `-${mitigated}`, '#ff6b6b', 19); if (player.hp <= 0) gameOver(); }
+            else spawnFloatingText(player.x, player.y, '신법 회피!', '#4dabf7', 15);
+          }
+          e.aiState = 'RECOVER'; e.aiTimer = spec.recover;
+        }
+      } else if (e.aiState === 'RECOVER') { e.aiTimer -= dt; if (e.aiTimer <= 0) e.aiState = 'CHASE'; }
+      for (let j = 0; j < enemies.length; j++) {
+        if (i === j) continue;
+        const other = enemies[j], odx = e.x - other.x, ody = e.y - other.y, odist = Math.hypot(odx, ody), minDist = e.radius + other.radius;
+        if (odist > 0 && odist < minDist) { const push = (minDist - odist) * 4; e.vx += (odx / odist) * push * dt * 15; e.vy += (ody / odist) * push * dt * 15; }
+      }
+      const curSpd = Math.hypot(e.vx, e.vy);
+      if ((e.aiState === 'CHASE' || e.aiState === 'RETURN') && curSpd > e.speed * 1.15) { e.vx = (e.vx / curSpd) * e.speed * 1.15; e.vy = (e.vy / curSpd) * e.speed * 1.15; }
+      e.x += e.vx * dt; e.y += e.vy * dt; e.vx *= 0.88; e.vy *= 0.88;
+    }
+  }
+
+  function update(dt) {
+    if (!state.started || !state.running || state.invOpen) return;
+    if (state.hitstop > 0) { state.hitstop -= dt; return; }
+    state.time += dt;
+    if (state.shakeTime > 0) state.shakeTime -= dt;
+    if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
+    if (player.attackCooldown > 0) player.attackCooldown -= dt; if (player.comboWindow > 0) { player.comboWindow -= dt; if (player.comboWindow <= 0) player.comboStep = 0; }
+    if (player.swingAnim > 0) player.swingAnim -= dt; if (player.dashCooldown > 0) player.dashCooldown -= dt; if (player.whirlCooldown > 0) player.whirlCooldown -= dt;
+    if (player.slamCooldown > 0) player.slamCooldown -= dt; if (player.potionCooldown > 0) player.potionCooldown -= dt; if (player.invulnTimer > 0) player.invulnTimer -= dt; if (player.hitFlash > 0) player.hitFlash -= dt;
+    player.stamina = Math.min(CONFIG.PLAYER.MAX_STAMINA, player.stamina + CONFIG.PLAYER.STAMINA_REGEN * dt);
+
+    if (player.slamCastTimer > 0) {
+      const spec = CONFIG.PLAYER.SKILLS.RIFT_SLAM; player.slamCastTimer -= dt; const progress = 1 - Math.max(0, player.slamCastTimer / spec.CAST_DELAY);
+      player.x += (player.slamTargetX - player.x) * Math.min(1, dt * 14); player.y += (player.slamTargetY - player.y) * Math.min(1, dt * 14); player.z = Math.sin(progress * Math.PI) * 58;
+      if (Math.random() < 0.7) afterimages.push({ x: player.x, y: player.y - player.z, alpha: 0.65, color: state.faction.themeColor });
+      if (player.slamCastTimer <= 0) executeRiftSlamImpact();
+    } else if (player.dashTimer > 0) {
+      player.dashTimer -= dt; player.vx = Math.cos(player.dashAngle) * CONFIG.PLAYER.DASH_SPEED; player.vy = Math.sin(player.dashAngle) * CONFIG.PLAYER.DASH_SPEED;
+      if (Math.random() < 0.65) afterimages.push({ x: player.x, y: player.y, alpha: 0.55, color: state.faction.themeColor });
+    } else {
+      let mx = 0, my = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) my -= 1; if (keys['KeyS'] || keys['ArrowDown']) my += 1; if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1; if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+      if (joystick.active) { mx = joystick.dx; my = joystick.dy; }
+      const speedMult = player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.MOVE_MULT : 1.0;
+      const mag = Math.hypot(mx, my);
+      if (mag > 0.05) {
+        const moveAng = Math.atan2((my / Math.max(1, mag)) / CONFIG.ISO_SCALE_Y, mx / Math.max(1, mag));
+        player.vx += (Math.cos(moveAng) * CONFIG.PLAYER.SPEED * speedMult * Math.min(1, mag) - player.vx) * 14 * dt;
+        player.vy += (Math.sin(moveAng) * CONFIG.PLAYER.SPEED * speedMult * Math.min(1, mag) - player.vy) * 14 * dt;
+        if (player.whirlTimer <= 0) player.angle = moveAng;
+      } else { player.vx *= 0.82; player.vy *= 0.82; }
+    }
+
+    if (player.whirlTimer > 0) {
+      const spec = CONFIG.PLAYER.SKILLS.WHIRLWIND; player.whirlTimer -= dt; player.whirlSpinAngle += dt * 26; player.whirlTickTimer -= dt;
+      if (player.whirlTickTimer <= 0) { player.whirlTickTimer = spec.TICK_INTERVAL; executeWhirlwindTick(); }
+    }
+    if (player.slamCastTimer <= 0) { player.x += player.vx * dt; player.y += player.vy * dt; }
+
+    for (const prop of worldProps) {
+      if (!prop.colR) continue;
+      const dx = player.x - prop.x, dy = player.y - prop.y, dist = Math.hypot(dx, dy), minDist = player.radius + prop.colR;
+      if (dist > 0 && dist < minDist) { player.x = prop.x + (dx / dist) * minDist; player.y = prop.y + (dy / dist) * minDist; }
+    }
+    const pDist = Math.hypot(player.x, player.y);
+    if (pDist > CONFIG.ARENA_RADIUS - player.radius) { const a = Math.atan2(player.y, player.x); player.x = Math.cos(a) * (CONFIG.ARENA_RADIUS - player.radius); player.y = Math.sin(a) * (CONFIG.ARENA_RADIUS - player.radius); }
+
+    updateEnemies(dt); updateLootDrops(dt);
+    for (let i = slashes.length - 1; i >= 0; i--) { slashes[i].life -= dt; if (slashes[i].life <= 0) slashes.splice(i, 1); }
+    for (let i = shockwaves.length - 1; i >= 0; i--) { shockwaves[i].life -= dt; if (shockwaves[i].life <= 0) shockwaves.splice(i, 1); }
+    for (let i = riftCracks.length - 1; i >= 0; i--) { riftCracks[i].life -= dt; if (riftCracks[i].life <= 0) riftCracks.splice(i, 1); }
+    for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.92; p.vy *= 0.92; p.life -= dt; if (p.life <= 0) particles.splice(i, 1); }
+    for (let i = floatingTexts.length - 1; i >= 0; i--) { const ft = floatingTexts[i]; ft.y += ft.vy * dt; ft.vy *= 0.94; ft.life -= dt; if (ft.life <= 0) floatingTexts.splice(i, 1); }
+    for (let i = afterimages.length - 1; i >= 0; i--) { afterimages[i].alpha -= dt * 2.5; if (afterimages[i].alpha <= 0) afterimages.splice(i, 1); }
+
+    state.camera.x += (player.x - state.camera.x) * 10 * dt;
+    state.camera.y += (player.y * CONFIG.ISO_SCALE_Y - state.camera.y) * 10 * dt;
+    updateHUD();
+  }
+
+  function toScreen(wx, wy) { return { x: width / 2 + (wx - state.camera.x), y: height / 2 + (wy * CONFIG.ISO_SCALE_Y - state.camera.y) }; }
+
+  function render() {
+    ctx.fillStyle = '#1b2417'; ctx.fillRect(0, 0, width, height);
+    ctx.save();
+    if (state.shakeTime > 0) { const mag = state.shakeIntensity * (state.shakeTime / 0.2); ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2); }
+
+    const tw = 128, th = 64;
+    const startCol = Math.floor((state.camera.x - width / 2) / tw) - 2, endCol = Math.floor((state.camera.x + width / 2) / tw) + 2;
+    const startRow = Math.floor((state.camera.y - height / 2) / (th / 2)) - 2, endRow = Math.floor((state.camera.y + height / 2) / (th / 2)) + 2;
+    const baseTileKey = state.faction.key === 'JEONGPA' ? 'JEONGPA_STONE' : (state.faction.key === 'CHEONMA' ? 'CHEONMA_BASALT' : 'SAPA_GRAVEL');
+
+    for (let r = startRow; r <= endRow; r++) {
+      for (let c = startCol; c <= endCol; c++) {
+        const offsetX = (r % 2 !== 0) ? tw / 2 : 0;
+        const sx = width / 2 + (c * tw + offsetX - state.camera.x), sy = height / 2 + (r * (th / 2) - state.camera.y);
+        const distCenter = Math.hypot(c * tw + offsetX, (r * (th / 2)) / CONFIG.ISO_SCALE_Y);
+        const hash = Math.abs((c * 73856093) ^ (r * 19349663)) % 10;
+        ctx.drawImage(getBakedIsoTile(distCenter < 245 ? baseTileKey : (hash < 3 ? 'FOREST_DIRT' : 'FOREST_GRASS')), sx - tw / 2, sy - th / 2);
+      }
+    }
+
+    const center = toScreen(0, 0);
+    ctx.save(); ctx.translate(center.x, center.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
+    ctx.strokeStyle = '#594b34'; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(0, 0, CONFIG.ARENA_RADIUS, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+
+    for (const d of groundDecals) { const p = toScreen(d.x, d.y); ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.fillStyle = `rgba(82, 18, 18, ${d.alpha})`; ctx.beginPath(); ctx.arc(0, 0, d.r, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+    for (const rc of riftCracks) {
+      const p = toScreen(rc.x, rc.y); const alpha = Math.min(1, rc.life / rc.maxLife);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = state.faction.themeColor; ctx.globalAlpha = alpha * 0.9; ctx.lineWidth = 3.5;
+      for (const ln of rc.lines) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(ln.angle + 0.15) * ln.len * 0.5, Math.sin(ln.angle + 0.15) * ln.len * 0.5); ctx.lineTo(Math.cos(ln.angle) * ln.len, Math.sin(ln.angle) * ln.len); ctx.stroke(); }
+      ctx.restore();
+    }
+
+    for (const drop of lootDrops) {
+      const dp = toScreen(drop.x, drop.y), rColor = drop.item.rarity.color, bob = Math.sin(drop.bobPhase) * 4;
+      drawUniversalCastShadow(ctx, dp.x, dp.y, 11, 7, 0.5, 0.45);
+      ctx.save(); ctx.translate(dp.x, dp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.fillStyle = drop.item.rarity.glow; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+      if (drop.item.rarity.key !== 'COMMON') {
+        const beamH = drop.item.rarity.key === 'LEGEND' ? 72 : 48, grad = ctx.createLinearGradient(dp.x, dp.y, dp.x, dp.y - beamH);
+        grad.addColorStop(0, rColor); grad.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = grad; ctx.fillRect(dp.x - 3, dp.y - beamH, 6, beamH);
+      }
+      ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(drop.item.icon, dp.x, dp.y - 8 + bob);
+      ctx.font = '700 11px sans-serif'; ctx.fillStyle = '#000'; ctx.fillText(drop.item.name, dp.x + 1, dp.y - 24 + bob); ctx.fillStyle = rColor; ctx.fillText(drop.item.name, dp.x, dp.y - 25 + bob);
+    }
+
+    if (player.slamCastTimer > 0) { const tp = toScreen(player.slamTargetX, player.slamTargetY); ctx.save(); ctx.translate(tp.x, tp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = state.faction.themeColor; ctx.fillStyle = state.faction.auraColor; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, CONFIG.PLAYER.SKILLS.RIFT_SLAM.RADIUS, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); }
+    for (const e of enemies) {
+      if (e.aiState === 'WINDUP') {
+        const ep = toScreen(e.x, e.y), progress = 1 - (e.aiTimer / WILD_CREATURES[e.type].windup);
+        ctx.save(); ctx.translate(ep.x, ep.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.fillStyle = `rgba(224, 49, 49, ${0.18 + progress * 0.3})`; ctx.strokeStyle = 'rgba(255, 107, 107, 0.85)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, e.attackRange, e.attackAngle - 0.9, e.attackAngle + 0.9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+      }
+    }
+    for (const sw of shockwaves) { const sp = toScreen(sw.x, sw.y), progress = 1 - (sw.life / sw.maxLife); ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = sw.color; ctx.globalAlpha = 1 - progress; ctx.lineWidth = 9 * (1 - progress); ctx.beginPath(); ctx.arc(0, 0, sw.maxR * (0.2 + progress * 0.85), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+
+    const renderList = [{ kind: 'player', y: player.y, obj: player }, ...enemies.map(e => ({ kind: 'enemy', y: e.y, obj: e })), ...worldProps.map(p => ({ kind: 'prop', y: p.y, obj: p }))];
+    renderList.sort((a, b) => a.y - b.y);
+
+    for (const ai of afterimages) { const sp = toScreen(ai.x, ai.y); ctx.fillStyle = ai.color || '#adb5bd'; ctx.globalAlpha = ai.alpha * 0.4; ctx.beginPath(); ctx.arc(sp.x, sp.y - 24, 15, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+
+    for (const item of renderList) {
+      if (item.kind === 'prop') drawWorldProp(item.obj);
+      else if (item.kind === 'player') drawPlayerEntity();
+      else drawWildCreatureEntity(item.obj);
+    }
+
+    for (const s of slashes) {
+      const sp = toScreen(s.x, s.y), ratio = s.life / s.maxLife;
+      ctx.save(); ctx.translate(sp.x, sp.y - 20); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = s.color; ctx.globalAlpha = ratio; ctx.lineWidth = s.step === 3 ? 20 * ratio : 13 * ratio; ctx.lineCap = 'round'; ctx.shadowColor = s.color; ctx.shadowBlur = 14;
+      ctx.beginPath(); ctx.arc(0, 0, s.range * (1.05 - ratio * 0.15), s.angle - s.arc * 0.5, s.angle + s.arc * 0.5); ctx.stroke(); ctx.restore();
+    }
+    for (const p of particles) { const sp = toScreen(p.x, p.y); ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.beginPath(); ctx.arc(sp.x, sp.y - 16, p.size, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalAlpha = 1;
+    for (const ft of floatingTexts) { const sp = toScreen(ft.x, ft.y); ctx.font = `900 ${ft.size}px 'Noto Serif KR', sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, ft.life * 2); ctx.fillStyle = '#000'; ctx.fillText(ft.text, sp.x + 2, sp.y + 2); ctx.fillStyle = ft.color; ctx.fillText(ft.text, sp.x, sp.y); }
+    ctx.globalAlpha = 1;
+
+    if (joystick.active) { ctx.strokeStyle = 'rgba(229, 198, 135, 0.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(joystick.startX, joystick.startY, 46, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = 'rgba(229, 198, 135, 0.8)'; ctx.beginPath(); ctx.arc(joystick.startX + joystick.dx * 46, joystick.startY + joystick.dy * 46, 18, 0, Math.PI * 2); ctx.fill(); }
+    ctx.restore();
+    renderMinimap();
+  }
+
+  function drawWorldProp(p) {
+    const sp = toScreen(p.x, p.y);
+    if (sp.x < -180 || sp.x > width + 180 || sp.y < -180 || sp.y > height + 150) return;
+    ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(p.scale, p.scale);
+
+    // 모든 사물·건물·동산·난간·항아리에 방향성 투영 그림자 & 접지 음영 적용
+    const shadowRadX = p.kind === 'SANCTUM' ? 48 : (p.kind === 'MOUND' ? 34 : (p.kind === 'RAILING' ? 24 : 18));
+    const shadowRadY = p.kind === 'SANCTUM' ? 22 : (p.kind === 'MOUND' ? 18 : (p.kind === 'RAILING' ? 10 : 10));
+    const shadowHeight = p.kind === 'SANCTUM' ? 1.45 : (p.kind === 'PINE' || p.kind === 'BAMBOO' ? 1.25 : 0.85);
+    drawUniversalCastShadow(ctx, 0, 0, shadowRadX, shadowRadY, shadowHeight, 0.5);
+
+    if (p.kind === 'SANCTUM') {
+      const fKey = state.faction.key;
+      if (fKey === 'JEONGPA') {
+        ctx.fillStyle = '#5c3a21'; ctx.fillRect(-38, -56, 8, 56); ctx.fillRect(30, -56, 8, 56);
+        ctx.fillStyle = '#2b3035'; ctx.strokeStyle = '#74c0fc'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(-54, -52); ctx.lineTo(0, -86); ctx.lineTo(54, -52); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if (fKey === 'CHEONMA') {
+        ctx.fillStyle = '#252124'; ctx.strokeStyle = '#ff6b6b'; ctx.lineWidth = 1.5;
+        ctx.fillRect(-36, -42, 72, 42); ctx.strokeRect(-36, -42, 72, 42);
+        ctx.fillStyle = '#ff4d4d'; ctx.beginPath(); ctx.arc(-28, -48, 7, 0, Math.PI * 2); ctx.arc(28, -48, 7, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.fillStyle = '#4a3219'; ctx.strokeStyle = '#ffa94d'; ctx.lineWidth = 1.5;
+        ctx.fillRect(-32, -62, 6, 62); ctx.fillRect(26, -62, 6, 62);
+        ctx.fillRect(-36, -54, 72, 16); ctx.strokeRect(-36, -54, 72, 16);
+      }
+    } else if (p.kind === 'MOUND') {
+      // 입체 동산/언덕 & 식생
+      const moundGrad = ctx.createRadialGradient(-8, -14, 4, 0, -6, 36);
+      moundGrad.addColorStop(0, '#4c6137'); moundGrad.addColorStop(0.65, '#334224'); moundGrad.addColorStop(1, '#1c2414');
+      ctx.fillStyle = moundGrad; ctx.strokeStyle = '#141910'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(0, -5, 34, 17, 0, Math.PI, Math.PI * 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if (p.kind === 'RAILING') {
+      // 석조 난간
+      ctx.fillStyle = '#5c6158'; ctx.strokeStyle = '#262924'; ctx.lineWidth = 1.4;
+      ctx.fillRect(-20, -20, 40, 6); ctx.strokeRect(-20, -20, 40, 6);
+      ctx.fillRect(-18, -14, 6, 14); ctx.strokeRect(-18, -14, 6, 14);
+      ctx.fillRect(12, -14, 6, 14); ctx.strokeRect(12, -14, 6, 14);
+    } else if (p.kind === 'BRAZIER_URN') {
+      // 청동 항아리 / 화로
+      const urnGrad = ctx.createLinearGradient(-10, -24, 10, 0);
+      urnGrad.addColorStop(0, '#8c6d3f'); urnGrad.addColorStop(0.5, '#5c4627'); urnGrad.addColorStop(1, '#2b2011');
+      ctx.fillStyle = urnGrad; ctx.strokeStyle = '#1c150b'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(0, -11, 10, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffd43b';
+      ctx.beginPath(); ctx.arc(0, -24, 3.2, 0, Math.PI * 2); ctx.fill();
+    } else if (p.kind === 'DUMMY') {
+      ctx.fillStyle = '#6e4c2a'; ctx.strokeStyle = '#2b1d0e'; ctx.lineWidth = 1.5;
+      ctx.fillRect(-5, -48, 10, 48); ctx.strokeRect(-5, -48, 10, 48);
+      ctx.fillRect(-18, -36, 36, 6); ctx.fillRect(-15, -22, 30, 5);
+    } else if (p.kind === 'PINE') {
+      ctx.fillStyle = '#4a3520'; ctx.fillRect(-5, -46, 10, 46);
+      ctx.fillStyle = '#233d1e';
+      ctx.beginPath(); ctx.ellipse(0, -52, 28, 15, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#32542b';
+      ctx.beginPath(); ctx.ellipse(-6, -62, 20, 12, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (p.kind === 'BAMBOO') {
+      ctx.strokeStyle = '#3d6b2c'; ctx.lineWidth = 3.5;
+      [-8, 0, 7].forEach((bx, idx) => {
+        ctx.beginPath(); ctx.moveTo(bx, 0); ctx.lineTo(bx + idx - 1, -58 - idx * 6); ctx.stroke();
+      });
+    } else {
+      ctx.fillStyle = '#4d5449'; ctx.strokeStyle = '#252923'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0, -8, 14, Math.PI, Math.PI * 2); ctx.lineTo(15, 0); ctx.lineTo(-15, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawPlayerEntity() {
+    const sp = toScreen(player.x, player.y);
+    const gear = getGearStats();
+    const shadowScale = Math.max(0.55, 1 - player.z / 120);
+
+    drawUniversalCastShadow(ctx, sp.x, sp.y, 18 * shadowScale, 11 * shadowScale, 1.15, 0.56);
+
+    ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
+    ctx.strokeStyle = state.faction.auraColor; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, 0, player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.85 : 24, 0, Math.PI * 2);
+    ctx.stroke(); ctx.restore();
+
+    const walkSpd = Math.hypot(player.vx, player.vy);
+    const stridePhase = walkSpd > 20 ? state.time * 15 : 0;
+    const swingRatio = player.swingAnim > 0 ? (player.swingAnim / 0.22) : 0;
+    const sprite = getBakedHDWarriorSprite(player.angle, stridePhase, swingRatio, player.swingDir, gear, player.whirlTimer > 0);
+    ctx.save();
+    if (player.hitFlash > 0) ctx.filter = 'brightness(2.2)';
+    ctx.drawImage(sprite, sp.x - 62, sp.y - player.z - 122);
+    ctx.restore();
+
+    const headY = sp.y - player.z - 80;
+    ctx.font = '700 11px "Noto Serif KR", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#000'; ctx.fillText(state.faction.guildTitle, sp.x + 1, headY - 12);
+    ctx.fillStyle = state.faction.themeColor; ctx.fillText(state.faction.guildTitle, sp.x, headY - 13);
+
+    const rName = state.faction.realms[player.realmIdx];
+    ctx.font = '800 12px "Noto Serif KR", sans-serif';
+    ctx.fillStyle = '#000'; ctx.fillText(rName, sp.x + 1, headY + 1);
+    ctx.fillStyle = '#ffffff'; ctx.fillText(rName, sp.x, headY);
+  }
+
+  function drawWildCreatureEntity(e) {
+    const sp = toScreen(e.x, e.y), spec = WILD_CREATURES[e.type], sc = spec.scale;
+    const isMoving = Math.hypot(e.vx, e.vy) > 12;
+    const stridePhase = isMoving ? e.animPhase * 1.4 : e.animPhase * 0.4;
+    const sprite = getBakedHDCreatureSprite(e.type, e.angle, stridePhase, e.aiState);
+
+    drawUniversalCastShadow(ctx, sp.x, sp.y, 17 * sc, 10 * sc, 0.95, 0.5);
+
+    ctx.save();
+    ctx.translate(sp.x, sp.y);
+    ctx.scale(sc, sc);
+    if (e.hitFlash > 0) ctx.filter = 'brightness(2.3)';
+    ctx.drawImage(sprite, -60, -88);
+    ctx.restore();
+
+    const topY = sp.y - 46 * sc;
+    ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center';
+    const stateMark = e.aiState === 'CHASE' ? ' [경계]' : (e.aiState === 'RETURN' ? ' [복귀]' : '');
+    ctx.fillStyle = '#000'; ctx.fillText(e.name + stateMark, sp.x + 1, topY - 6);
+    ctx.fillStyle = e.tier >= 3 ? '#ffa94d' : '#d8cfa8'; ctx.fillText(e.name + stateMark, sp.x, topY - 7);
+
+    const bw = 34 * sc;
+    ctx.fillStyle = '#111'; ctx.fillRect(sp.x - bw / 2, topY - 3, bw, 4);
+    ctx.fillStyle = e.tier >= 3 ? '#e03131' : '#51cf66';
+    ctx.fillRect(sp.x - bw / 2, topY - 3, bw * Math.max(0, e.hp / e.maxHp), 4);
+  }
+
+  function renderMinimap() {
+    miniCtx.fillStyle = '#171c14';
+    miniCtx.fillRect(0, 0, 156, 116);
+
+    const cx = 78, cy = 58, scale = 0.05;
+    miniCtx.fillStyle = '#4e5c47';
+    for (const p of worldProps) miniCtx.fillRect(cx + p.x * scale - 1, cy + p.y * scale - 1, 2, 2);
+    miniCtx.fillStyle = '#fcc419';
+    for (const d of lootDrops) miniCtx.fillRect(cx + d.x * scale - 1.5, cy + d.y * scale - 1.5, 3, 3);
+    for (const e of enemies) {
+      miniCtx.fillStyle = e.tier >= 3 ? '#ff4d4d' : '#74c0fc';
+      miniCtx.beginPath(); miniCtx.arc(cx + e.x * scale, cy + e.y * scale, e.tier === 4 ? 3 : 2, 0, Math.PI * 2); miniCtx.fill();
+    }
+    miniCtx.fillStyle = '#ffffff';
+    miniCtx.beginPath(); miniCtx.arc(cx + player.x * scale, cy + player.y * scale, 3, 0, Math.PI * 2); miniCtx.fill();
+  }
+
+  function renderPortrait() {
+    portCtx.clearRect(0, 0, 62, 62);
+    portCtx.fillStyle = '#e0b899';
+    portCtx.beginPath(); portCtx.arc(31, 35, 16, 0, Math.PI * 2); portCtx.fill();
+    portCtx.fillStyle = '#18181b';
+    portCtx.beginPath(); portCtx.arc(31, 31, 17, Math.PI * 0.95, Math.PI * 2.05); portCtx.fill();
+    portCtx.fillStyle = state.faction.themeColor; portCtx.fillRect(14, 24, 34, 4);
+    portCtx.fillStyle = '#1e2226'; portCtx.fillRect(23, 33, 5, 3); portCtx.fillRect(34, 33, 5, 3);
+    portCtx.fillStyle = state.faction.robeColor; portCtx.fillRect(14, 48, 34, 14);
+  }
+
+  function updateSkillSlot(cd, maxCd, maskId, txtId) {
+    const ratio = Math.max(0, cd / maxCd);
+    document.getElementById(maskId).style.height = `${ratio * 100}%`;
+    const txt = document.getElementById(txtId);
+    if (txt) txt.textContent = cd > 0.05 ? cd.toFixed(1) : '';
+  }
+
+  function updateHUD() {
+    const gear = getGearStats(), f = state.faction, realmName = f.realms[player.realmIdx];
+    document.getElementById('uiFactionTag').textContent = f.name; document.getElementById('uiFactionTag').style.color = f.themeColor;
+    document.getElementById('uiMapName').textContent = f.baseMapName; document.getElementById('uiRealmShort').textContent = realmName;
+    document.getElementById('uiPortraitRealm').textContent = realmName.split('·').pop().trim();
+    document.getElementById('uiCoords').textContent = `<${Math.round(player.x / 10)}, ${Math.round(player.y / 10)}> · 토벌 ${state.kills}`;
+    const qData = f.quests[player.realmIdx < 2 ? 0 : (player.realmIdx < 5 ? 1 : 2)];
+    document.getElementById('uiQuestTitle').textContent = `📜 ${qData.title}`; document.getElementById('uiQuestDesc').textContent = qData.desc;
+    document.getElementById('uiQuestProg').textContent = `토벌: ${state.kills} / ${qData.targetKills} 마리 · 수련도: ${Math.min(100, Math.floor((player.exp / player.nextExp) * 100))}%`;
+    document.getElementById('uiHpText').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`; document.getElementById('uiHpBar').style.width = `${(player.hp / player.maxHp) * 100}%`;
+    document.getElementById('uiMpText').textContent = `내공 ${Math.floor(player.stamina)} / ${CONFIG.PLAYER.MAX_STAMINA}`; document.getElementById('uiStaminaBar').style.width = `${(player.stamina / CONFIG.PLAYER.MAX_STAMINA) * 100}%`;
+    const expPct = Math.min(100, (player.exp / player.nextExp) * 100);
+    document.getElementById('uiExpBar').style.width = `${expPct}%`;
+    document.getElementById('uiExpText').textContent = player.canBreakthrough ? '⚡ 돌파 가능 (R키 또는 좌상단 버튼)' : `경지 수련 ${Math.floor(expPct)}%`;
+    const minDc = 24 + gear.bonusAtk, maxDc = 58 + Math.round(gear.bonusAtk * 1.5);
+    document.getElementById('uiStatFaction').textContent = f.shortName; document.getElementById('uiStatAtk').textContent = `${minDc}-${maxDc}`;
+    document.getElementById('uiStatDef').textContent = `${4 + gear.defense}-${8 + gear.defense * 2}`; document.getElementById('uiStatCrit').textContent = `${Math.round(gear.critChance * 100)}%`;
+    document.getElementById('potionCount').textContent = `단약 ${player.potions}`;
+    document.getElementById('skName1').textContent = f.skills[0]; document.getElementById('skName2').textContent = f.skills[1]; document.getElementById('skName3').textContent = f.skills[2];
+    const badge = document.getElementById('bagBadge'); if (player.unseenLootCount > 0) { badge.style.display = 'inline-block'; badge.textContent = player.unseenLootCount; } else badge.style.display = 'none';
+    const comboBox = document.getElementById('comboBox'); if (state.combo >= 2) { comboBox.classList.add('active'); document.getElementById('comboNum').textContent = state.combo; } else comboBox.classList.remove('active');
+    const slotWhirl = document.getElementById('slotWhirl'); if (player.whirlTimer > 0) slotWhirl.classList.add('active-glow'); else slotWhirl.classList.remove('active-glow');
+    updateSkillSlot(player.whirlCooldown, CONFIG.PLAYER.SKILLS.WHIRLWIND.COOLDOWN, 'cdWhirl', 'txtWhirl');
+    updateSkillSlot(player.slamCooldown, CONFIG.PLAYER.SKILLS.RIFT_SLAM.COOLDOWN, 'cdSlam', 'txtSlam');
+    updateSkillSlot(player.dashCooldown, CONFIG.PLAYER.DASH_COOLDOWN, 'cdDash', 'txtDash');
+    document.getElementById('cdPotion').style.height = `${Math.max(0, player.potionCooldown / 3.0) * 100}%`;
+  }
+
+  function gameOver() { state.running = false; toggleInventory(false); document.getElementById('modalStats').textContent = `도달 경지: ${state.faction.realms[player.realmIdx]} · 토벌 수: ${state.kills}마리`; document.getElementById('modalOverlay').style.display = 'flex'; }
+
+  function resetGame() {
+    state.running = true; state.invOpen = false; state.kills = 0; state.combo = 0; state.comboTimer = 0;
+    player.x = 0; player.y = 0; player.z = 0; player.vx = 0; player.vy = 0; player.realmIdx = 0; player.exp = 0; player.nextExp = 100; player.canBreakthrough = false;
+    player.potions = 3; player.potionCooldown = 0; player.equipped = { WEAPON: null, ARMOR: null, RELIC: null }; player.inventory = []; player.unseenLootCount = 0;
+    recalcPlayerMaxHp(); player.hp = player.maxHp; player.stamina = CONFIG.PLAYER.MAX_STAMINA; player.comboStep = 0; player.invulnTimer = 0;
+    player.whirlTimer = 0; player.whirlCooldown = 0; player.slamCastTimer = 0; player.slamCooldown = 0;
+    enemies = []; lootDrops = []; slashes = []; shockwaves = []; riftCracks = []; particles = []; floatingTexts = []; afterimages = []; groundDecals = [];
+    generateWorldProps(); renderPortrait();
+    document.getElementById('btnBreakthrough').style.display = 'none'; document.getElementById('charWindow').style.display = 'none'; document.getElementById('modalOverlay').style.display = 'none';
+    for (let i = 0; i < 6; i++) spawnWildCreature('RABBIT'); for (let i = 0; i < 5; i++) spawnWildCreature('DEER'); for (let i = 0; i < 4; i++) spawnWildCreature('WOLF'); for (let i = 0; i < 2; i++) spawnWildCreature('ALPHA_WOLF');
+  }
+
+  let lastTime = performance.now();
+  function loop(now) { const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now; update(dt); render(); requestAnimationFrame(loop); }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
