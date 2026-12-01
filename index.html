@@ -1148,8 +1148,8 @@
     ARENA_RADIUS: 1150,
     ISO_SCALE_Y: 0.66,
     PLAYER: {
-      SPEED: 285, BASE_MAX_HP: 130, MAX_STAMINA: 100, STAMINA_REGEN: 32,
-      DASH_COST: 30, DASH_SPEED: 780, DASH_DURATION: 0.18, DASH_COOLDOWN: 0.65, INVULN_DASH: 0.24,
+      SPEED: 192, BASE_MAX_HP: 130, MAX_STAMINA: 100, STAMINA_REGEN: 32,
+      DASH_COST: 30, DASH_SPEED: 580, DASH_DURATION: 0.18, DASH_COOLDOWN: 0.65, INVULN_DASH: 0.24,
       COMBO_RESET_TIME: 0.95,
       ATTACKS: [
         { step: 1, dmg: 24, range: 120, arc: Math.PI * 0.78, cd: 0.24, lunge: 110, shake: 4, hitstop: 0.025, color: '#f8f9fa' },
@@ -1179,7 +1179,7 @@
     x: 0, y: 0, z: 0, vx: 0, vy: 0, angle: 0.6, radius: 20,
     hp: CONFIG.PLAYER.BASE_MAX_HP, maxHp: CONFIG.PLAYER.BASE_MAX_HP, stamina: CONFIG.PLAYER.MAX_STAMINA, maxStamina: CONFIG.PLAYER.MAX_STAMINA,
     realmIdx: 0, questIdx: 0, exp: 0, nextExp: 100, canBreakthrough: false, potions: 3, potionCooldown: 0,
-    comboStep: 0, comboWindow: 0, attackCooldown: 0, swingAnim: 0, swingMax: 0.28, swingDir: 1, walkAnimTime: 0,
+    comboStep: 0, comboWindow: 0, attackCooldown: 0, swingAnim: 0, swingMax: 0.28, swingDir: 1, walkAnimTime: 0, facingLeft: false,
     dashTimer: 0, dashCooldown: 0, dashAngle: 0, invulnTimer: 0, hitFlash: 0,
     whirlTimer: 0, whirlTickTimer: 0, whirlCooldown: 0, whirlSpinAngle: 0,
     slamCastTimer: 0, slamCooldown: 0, slamTargetX: 0, slamTargetY: 0,
@@ -1356,7 +1356,7 @@
       const crit = Number(((0.03 + Math.random() * 0.02) * rarity.mult).toFixed(2));
       return { id, type, rarity, icon: '💍', name: `[${rarity.label}] ${['구리 지환', '비취 반지', '혈옥 지환', '지존 신환'][rIdx]}`, leech, crit, score: leech * 18 + Math.round(crit * 500), statText: `흡기 +${leech} · 회심 +${Math.round(crit * 100)}%` };
     } else {
-      const speed = Math.round((16 + Math.random() * 8) * rarity.mult);
+      const speed = Math.round((10 + Math.random() * 5) * rarity.mult);
       const def = Math.round(2 * powerScale);
       return { id, type, rarity, icon: '🥾', name: `[${rarity.label}] ${['삼베 짚신', '가죽 쾌화', '운보 비단화', '축지 신화'][rIdx]}`, speed, def, score: speed * 4 + def * 12, statText: `이속 +${speed} · 호신 +${def}` };
     }
@@ -2088,8 +2088,8 @@
     }
 
     const curMoveSpd = Math.hypot(player.vx, player.vy);
-    if (curMoveSpd > 30 && player.swingAnim <= 0.05 && player.slamCastTimer <= 0 && player.dashTimer <= 0) {
-      player.walkAnimTime += dt * (curMoveSpd / 260);
+    if (curMoveSpd > 24 && player.swingAnim <= 0.05 && player.slamCastTimer <= 0 && player.dashTimer <= 0) {
+      player.walkAnimTime += dt * (curMoveSpd / 192);
     }
 
     if (player.whirlTimer > 0) {
@@ -2129,8 +2129,8 @@
     for (let i = floatingTexts.length - 1; i >= 0; i--) { const ft = floatingTexts[i]; ft.y += ft.vy * dt; ft.vy *= 0.94; ft.life -= dt; if (ft.life <= 0) floatingTexts.splice(i, 1); }
     for (let i = afterimages.length - 1; i >= 0; i--) { afterimages[i].alpha -= dt * 2.5; if (afterimages[i].alpha <= 0) afterimages.splice(i, 1); }
 
-    state.camera.x += (player.x - state.camera.x) * 10 * dt;
-    state.camera.y += (player.y * CONFIG.ISO_SCALE_Y - state.camera.y) * 10 * dt;
+    state.camera.x += (player.x - state.camera.x) * 6.2 * dt;
+    state.camera.y += (player.y * CONFIG.ISO_SCALE_Y - state.camera.y) * 6.2 * dt;
     updateHUD();
   }
 
@@ -2429,25 +2429,42 @@
       ctx.drawImage(customSheets.hero, col * fw, row * fh, fw, fh, sp.x - 42, sp.y - player.z - 84, 84, 84);
     } else if (assetFrames && assetFrames.length > 0) {
       let frameIdx = 0;
-      const isBack = Math.sin(player.angle) < -0.45;
+      const sinA = Math.sin(player.angle);
+      const cosA = Math.cos(player.angle);
+      if (Math.abs(cosA) > 0.18) player.facingLeft = cosA < 0;
+      const isBack = sinA < -0.55;
+      const isDown = sinA > 0.65;
       const isPureRunSheet = heroKey === 'hero_mid' || heroKey === 'hero_jade' || heroKey === 'hero_abyss';
+      let overrideFrames = null;
 
       if (animKey === 'idle') {
         if (!isPureRunSheet) {
           frameIdx = (isBack && assetFrames.length > 4) ? 4 : 1;
         } else {
-          frameIdx = Math.floor((state.time * 2.2) % Math.min(2, assetFrames.length));
+          frameIdx = Math.floor((state.time * 2.0) % Math.min(2, assetFrames.length));
         }
       } else if (animKey === 'walk') {
-        if (isPureRunSheet || heroKey === 'hero_high') {
-          frameIdx = Math.floor((player.walkAnimTime * 11) % assetFrames.length);
-        } else {
-          // hero_low: 정면 하향(walk_0~1)과 측면 달리기(walk_4~6)를 구분해 회전 현상 방지
-          if (Math.sin(player.angle) > 0.78 && Math.abs(Math.cos(player.angle)) < 0.55) {
-            frameIdx = Math.floor((player.walkAnimTime * 8) % 2);
+        if (isPureRunSheet) {
+          frameIdx = Math.floor((player.walkAnimTime * 7.2) % assetFrames.length);
+        } else if (heroKey === 'hero_high') {
+          if (isBack && spriteAssets.hero_high.idle.length >= 7) {
+            overrideFrames = spriteAssets.hero_high.idle;
+            const backSeq = [4, 5, 6];
+            frameIdx = backSeq[Math.floor((player.walkAnimTime * 6.0) % backSeq.length)];
           } else {
-            const runIndices = assetFrames.length >= 7 ? [4, 5, 6] : [2, 3];
-            frameIdx = runIndices[Math.floor((player.walkAnimTime * 9) % runIndices.length)];
+            const runSeq = assetFrames.length >= 6 ? [1, 2, 3, 4, 5] : [0, 1, 2];
+            frameIdx = runSeq[Math.floor((player.walkAnimTime * 7.0) % runSeq.length)];
+          }
+        } else {
+          // hero_low: 하향 정면(walk_0~1), 상향 후면(walk_5~6), 좌우 측면(walk_3~4)
+          if (isDown) {
+            frameIdx = Math.floor((player.walkAnimTime * 6.5) % 2);
+          } else if (isBack && assetFrames.length >= 7) {
+            const upSeq = [5, 6];
+            frameIdx = upSeq[Math.floor((player.walkAnimTime * 6.5) % upSeq.length)];
+          } else {
+            const sideSeq = assetFrames.length >= 5 ? [3, 4] : [2, 3];
+            frameIdx = sideSeq[Math.floor((player.walkAnimTime * 6.8) % sideSeq.length)];
           }
         }
       } else if (animKey === 'slash') {
@@ -2462,24 +2479,23 @@
         frameIdx = Math.min(assetFrames.length - 1, Math.floor(slamProg * assetFrames.length));
       }
 
-      const img = assetFrames[frameIdx] || assetFrames[0];
+      const activeList = overrideFrames || assetFrames;
+      const img = activeList[frameIdx] || activeList[0];
       if (img) {
         const baseScale = 0.62;
-        const breathY = animKey === 'idle' ? (1 + Math.sin(state.time * 3.0) * 0.012) : 1;
-        const walkBob = animKey === 'walk' ? Math.abs(Math.sin(player.walkAnimTime * 11)) * 1.8 : 0;
+        const breathY = animKey === 'idle' ? (1 + Math.sin(state.time * 2.8) * 0.01) : 1;
         const stepFwd = (animKey === 'slash' && player.whirlTimer <= 0) ? Math.sin(Math.min(1, 1 - swingRatio) * Math.PI) * 5 : 0;
         const dw = img.width * baseScale;
         const dh = img.height * baseScale * breathY;
         const ax = img._ax !== undefined ? img._ax : 0.5;
-        const ay = img._ay !== undefined ? img._ay : 0.94;
+        const ay = img._ay !== undefined ? img._ay : 0.95;
 
-        ctx.translate(sp.x + Math.cos(player.angle) * stepFwd, sp.y - player.z - walkBob);
-        if (animKey === 'walk') ctx.rotate(Math.cos(player.angle) * 0.025);
-        else if (animKey === 'slash' && player.whirlTimer <= 0 && player.comboStep === 2) {
-          ctx.rotate(Math.cos(player.angle) >= 0 ? -0.04 : 0.04);
+        ctx.translate(sp.x + cosA * stepFwd, sp.y - player.z);
+        if (animKey === 'slash' && player.whirlTimer <= 0 && player.comboStep === 2) {
+          ctx.rotate(cosA >= 0 ? -0.04 : 0.04);
         }
         const whirlFlip = player.whirlTimer > 0 && (Math.floor(state.time * 8) % 2 === 1);
-        const faceLeft = whirlFlip ? (Math.cos(player.angle) >= 0) : (Math.cos(player.angle) < 0);
+        const faceLeft = whirlFlip ? !player.facingLeft : player.facingLeft;
         if (faceLeft) ctx.scale(-1, 1);
         ctx.drawImage(img, -dw * ax, -dh * ay + 4, dw, dh);
       }
@@ -2631,7 +2647,7 @@
     player.equipped = { WEAPON: null, ARMOR: null, RELIC: null, HEADBAND: null, BRACELET: null, RING: null, BOOTS: null };
     player.inventory = []; player.unseenLootCount = 0;
     recalcPlayerMaxHp(); player.hp = player.maxHp; player.stamina = player.maxStamina;
-    player.comboStep = 0; player.comboWindow = 0; player.attackCooldown = 0; player.swingAnim = 0; player.swingMax = 0.28; player.walkAnimTime = 0;
+    player.comboStep = 0; player.comboWindow = 0; player.attackCooldown = 0; player.swingAnim = 0; player.swingMax = 0.28; player.walkAnimTime = 0; player.facingLeft = false;
     player.dashTimer = 0; player.dashCooldown = 0; player.invulnTimer = 0; player.hitFlash = 0;
     player.whirlTimer = 0; player.whirlTickTimer = 0; player.whirlCooldown = 0;
     player.slamCastTimer = 0; player.slamCooldown = 0;
