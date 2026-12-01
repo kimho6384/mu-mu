@@ -983,5 +983,59 @@
     "sword_awakened": "assets/sprites/weapon_sword_awakened.webp",
     "blade_dark": "assets/sprites/weapon_blade_dark.webp",
     "blade_dragon": "assets/sprites/weapon_blade_dragon.webp"
+  },
+  "hero_blade_jeongpa": {
+    "idle": [
+      "assets/sprites/hero_blade_jeongpa_idle_0.webp",
+      "assets/sprites/hero_blade_jeongpa_idle_1.webp"
+    ],
+    "walk": [
+      "assets/sprites/hero_blade_jeongpa_walk_0.webp",
+      "assets/sprites/hero_blade_jeongpa_walk_1.webp",
+      "assets/sprites/hero_blade_jeongpa_walk_2.webp"
+    ],
+    "slash": [
+      "assets/sprites/hero_blade_jeongpa_slash_0.webp",
+      "assets/sprites/hero_blade_jeongpa_slash_1.webp"
+    ],
+    "slam": [
+      "assets/sprites/hero_blade_jeongpa_slam_0.webp"
+    ]
+  },
+  "hero_blade_sapa": {
+    "idle": [
+      "assets/sprites/hero_blade_sapa_idle_0.webp",
+      "assets/sprites/hero_blade_sapa_idle_1.webp"
+    ],
+    "walk": [
+      "assets/sprites/hero_blade_sapa_walk_0.webp",
+      "assets/sprites/hero_blade_sapa_walk_1.webp",
+      "assets/sprites/hero_blade_sapa_walk_2.webp"
+    ],
+    "slash": [
+      "assets/sprites/hero_blade_sapa_slash_0.webp",
+      "assets/sprites/hero_blade_sapa_slash_1.webp"
+    ],
+    "slam": [
+      "assets/sprites/hero_blade_sapa_slam_0.webp"
+    ]
+  },
+  "hero_blade_cheonma": {
+    "idle": [
+      "assets/sprites/hero_blade_cheonma_idle_0.webp",
+      "assets/sprites/hero_blade_cheonma_idle_1.webp"
+    ],
+    "walk": [
+      "assets/sprites/hero_blade_cheonma_walk_0.webp",
+      "assets/sprites/hero_blade_cheonma_walk_1.webp",
+      "assets/sprites/hero_blade_cheonma_walk_2.webp"
+    ],
+    "slash": [
+      "assets/sprites/hero_blade_cheonma_slash_0.webp",
+      "assets/sprites/hero_blade_cheonma_slash_1.webp"
+    ],
+    "slam": [
+      "assets/sprites/hero_blade_cheonma_slam_0.webp"
+    ]
   }
 }
