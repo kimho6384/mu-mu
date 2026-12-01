@@ -1191,10 +1191,10 @@
   };
 
   const WILD_CREATURES = {
-    RABBIT: { name: '회색 들토끼', tier: 1, hp: 38, speed: 95, radius: 14, dmg: 5, exp: 18, aggroRange: 110, leashRange: 320, attackRange: 42, windup: 0.45, recover: 0.85, scale: 0.82 },
-    DEER:   { name: '뿔 산사슴', tier: 2, hp: 74, speed: 125, radius: 20, dmg: 11, exp: 32, aggroRange: 165, leashRange: 380, attackRange: 56, windup: 0.52, recover: 0.78, scale: 1.05 },
-    WOLF:   { name: '회색 산늑대', tier: 3, hp: 125, speed: 152, radius: 22, dmg: 18, exp: 52, aggroRange: 220, leashRange: 430, attackRange: 64, windup: 0.48, recover: 0.68, scale: 1.15 },
-    ALPHA_WOLF: { name: '흉포한 흑늑대왕', tier: 4, hp: 260, speed: 132, radius: 30, dmg: 28, exp: 110, aggroRange: 250, leashRange: 480, attackRange: 84, windup: 0.68, recover: 0.85, scale: 1.42 }
+    RABBIT: { name: '회색 들토끼', tier: 1, hp: 38, speed: 95, radius: 11, dmg: 5, exp: 18, aggroRange: 110, leashRange: 320, attackRange: 42, windup: 0.45, recover: 0.85, scale: 0.44 },
+    DEER:   { name: '뿔 산사슴', tier: 2, hp: 74, speed: 125, radius: 17, dmg: 11, exp: 32, aggroRange: 165, leashRange: 380, attackRange: 56, windup: 0.52, recover: 0.78, scale: 0.72 },
+    WOLF:   { name: '회색 산늑대', tier: 3, hp: 125, speed: 152, radius: 18, dmg: 18, exp: 52, aggroRange: 220, leashRange: 430, attackRange: 64, windup: 0.48, recover: 0.68, scale: 0.74 },
+    ALPHA_WOLF: { name: '흉포한 흑늑대왕', tier: 4, hp: 260, speed: 132, radius: 25, dmg: 28, exp: 110, aggroRange: 250, leashRange: 480, attackRange: 84, windup: 0.68, recover: 0.85, scale: 0.96 }
   };
 
   const CONFIG = {
@@ -2219,27 +2219,69 @@
     ctx.save();
     if (state.shakeTime > 0) { const mag = state.shakeIntensity * (state.shakeTime / 0.2); ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2); }
 
-    const tw = 128, th = 64;
-    const startCol = Math.floor((state.camera.x - width / 2) / tw) - 2, endCol = Math.floor((state.camera.x + width / 2) / tw) + 2;
-    const startRow = Math.floor((state.camera.y - height / 2) / (th / 2)) - 2, endRow = Math.floor((state.camera.y + height / 2) / (th / 2)) + 2;
     const baseTileKey = state.faction.key === 'JEONGPA' ? 'JEONGPA_STONE' : (state.faction.key === 'CHEONMA' ? 'CHEONMA_BASALT' : 'SAPA_GRAVEL');
+    const grassTile = getBakedIsoTile('FOREST_GRASS');
+    const dirtTile = getBakedIsoTile('FOREST_DIRT');
+    const courtTile = getBakedIsoTile(baseTileKey);
 
-    for (let r = startRow; r <= endRow; r++) {
-      for (let c = startCol; c <= endCol; c++) {
-        const offsetX = (r % 2 !== 0) ? tw / 2 : 0;
-        const wx = c * tw + offsetX, wy = (r * (th / 2)) / CONFIG.ISO_SCALE_Y;
-        const sx = width / 2 + (wx - state.camera.x), sy = height / 2 + (r * (th / 2) - state.camera.y);
-        const distCenter = Math.hypot(wx, wy);
-        const patchHash = Math.abs((Math.floor(c / 2) * 73856093) ^ (Math.floor(r / 3) * 19349663)) % 10;
-        const fineHash = Math.abs((c * 83492791) ^ (r * 2971215073)) % 10;
-        const tKey = distCenter < 235 ? baseTileKey : ((patchHash < 3 || (distCenter < 310 && fineHash < 5)) ? 'FOREST_DIRT' : 'FOREST_GRASS');
-        // 4px 오버랩으로 타일 사이 바둑판 틈새 제거
-        ctx.drawImage(getBakedIsoTile(tKey), sx - 68, sy - 34, 136, 68);
+    ctx.save();
+    ctx.translate(width / 2 - state.camera.x, height / 2 - state.camera.y);
+    ctx.scale(1, CONFIG.ISO_SCALE_Y);
+
+    const viewHalfW = width * 0.6 + 64;
+    const viewHalfH = (height * 0.6) / CONFIG.ISO_SCALE_Y + 64;
+    const vx0 = state.camera.x - viewHalfW, vy0 = (state.camera.y / CONFIG.ISO_SCALE_Y) - viewHalfH;
+
+    // 1. 전체 숲 바닥: 512x512 심리스 패턴으로 격자 이음새 완전 제거
+    if (grassTile && grassTile.width > 0) {
+      if (!tileCache._patGrass || tileCache._patGrassSrc !== grassTile) {
+        tileCache._patGrass = ctx.createPattern(grassTile, 'repeat');
+        tileCache._patGrassSrc = grassTile;
+      }
+      ctx.fillStyle = tileCache._patGrass;
+      ctx.fillRect(vx0, vy0, viewHalfW * 2, viewHalfH * 2);
+    }
+
+    // 2. 자연스러운 흙길/공터 패치 (고정 좌표)
+    if (dirtTile && dirtTile.width > 0) {
+      if (!tileCache._patDirt || tileCache._patDirtSrc !== dirtTile) {
+        tileCache._patDirt = ctx.createPattern(dirtTile, 'repeat');
+        tileCache._patDirtSrc = dirtTile;
+      }
+      const dirtSpots = [
+        [0, 320, 145], [340, 110, 130], [-360, -140, 135], [220, -340, 120],
+        [-240, 420, 140], [560, -280, 150], [-580, 260, 145], [480, 460, 160]
+      ];
+      for (const [dx, dy, dr] of dirtSpots) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.clip();
+        ctx.globalAlpha = 0.72;
+        ctx.fillStyle = tileCache._patDirt;
+        ctx.fillRect(dx - dr, dy - dr, dr * 2, dr * 2);
+        ctx.restore();
       }
     }
 
-    const center = toScreen(0, 0);
-    ctx.save(); ctx.translate(center.x, center.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
+    // 3. 거점 연무장 석판: 부드러운 가장자리 전환
+    if (courtTile && courtTile.width > 0) {
+      if (!tileCache._patCourt || tileCache._patCourtSrc !== courtTile || tileCache._patCourtKey !== baseTileKey) {
+        tileCache._patCourt = ctx.createPattern(courtTile, 'repeat');
+        tileCache._patCourtSrc = courtTile;
+        tileCache._patCourtKey = baseTileKey;
+      }
+      ctx.save();
+      ctx.beginPath(); ctx.arc(0, 0, 275, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = tileCache._patCourt;
+      ctx.fillRect(-280, -280, 560, 560);
+      const edgeGrad = ctx.createRadialGradient(0, 0, 205, 0, 0, 275);
+      edgeGrad.addColorStop(0, 'rgba(18, 22, 14, 0)');
+      edgeGrad.addColorStop(1, 'rgba(18, 22, 14, 0.75)');
+      ctx.fillStyle = edgeGrad;
+      ctx.fillRect(-280, -280, 560, 560);
+      ctx.restore();
+    }
+
+    // 4. 아레나 외곽 안개 경계
     const borderGrad = ctx.createRadialGradient(0, 0, CONFIG.ARENA_RADIUS - 70, 0, 0, CONFIG.ARENA_RADIUS + 40);
     borderGrad.addColorStop(0, 'rgba(12, 16, 10, 0)');
     borderGrad.addColorStop(0.7, 'rgba(12, 16, 10, 0.55)');
@@ -2392,8 +2434,9 @@
 
   function drawWorldProp(p) {
     const sp = toScreen(p.x, p.y);
-    if (sp.x < -280 || sp.x > width + 280 || sp.y < -280 || sp.y > height + 220) return;
-    ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(p.scale, p.scale);
+    if (sp.x < -320 || sp.x > width + 320 || sp.y < -320 || sp.y > height + 260) return;
+    const kindScale = p.kind === 'SANCTUM' ? 1.28 : (p.kind === 'PINE' ? 1.25 : (p.kind === 'BAMBOO' ? 1.18 : (p.kind === 'DUMMY' ? 0.82 : 1.0)));
+    ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(p.scale * kindScale, p.scale * kindScale);
 
     // 모든 사물·건물·동산·난간·항아리에 방향성 투영 그림자 & 접지 음영 적용
     const shadowRadX = p.kind === 'SANCTUM' ? 62 : (p.kind === 'MOUND' ? 34 : (p.kind === 'RAILING' ? 24 : 22));
@@ -2482,13 +2525,13 @@
     const w = player.equipped.WEAPON;
     const shadowScale = Math.max(0.55, 1 - player.z / 120);
 
-    drawUniversalCastShadow(ctx, sp.x, sp.y, 18 * shadowScale, 11 * shadowScale, 1.15, 0.56);
+    drawUniversalCastShadow(ctx, sp.x, sp.y, 14 * shadowScale, 8.5 * shadowScale, 1.1, 0.62);
 
     ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
     ctx.strokeStyle = w ? w.runeColor : state.faction.auraColor;
-    ctx.lineWidth = w && w.rarity.key !== 'COMMON' ? 2.6 : 2;
+    ctx.lineWidth = w && w.rarity.key !== 'COMMON' ? 2.2 : 1.7;
     ctx.beginPath();
-    ctx.arc(0, 0, player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.85 : 24, 0, Math.PI * 2);
+    ctx.arc(0, 0, player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.85 : 17, 0, Math.PI * 2);
     ctx.stroke(); ctx.restore();
 
     const walkSpd = Math.hypot(player.vx, player.vy);
@@ -2570,7 +2613,7 @@
       const activeList = overrideFrames || assetFrames;
       const img = activeList[frameIdx] || activeList[0];
       if (img) {
-        const baseScale = 0.62;
+        const baseScale = 0.46;
         const breathY = animKey === 'idle' ? (1 + Math.sin(state.time * 2.8) * 0.01) : 1;
         const stepFwd = (animKey === 'slash' && player.whirlTimer <= 0) ? Math.sin(Math.min(1, 1 - swingRatio) * Math.PI) * 5 : 0;
         const dw = img.width * baseScale;
@@ -2585,7 +2628,7 @@
         const whirlFlip = player.whirlTimer > 0 && (Math.floor(state.time * 8) % 2 === 1);
         const faceLeft = whirlFlip ? !player.facingLeft : player.facingLeft;
         if (faceLeft) ctx.scale(-1, 1);
-        ctx.drawImage(img, -dw * ax, -dh * ay + 4, dw, dh);
+        ctx.drawImage(img, -dw * ax, -dh * ay + 3, dw, dh);
       }
     } else {
       const sprite = getBakedHDWarriorSprite(player.angle, stridePhase, swingRatio, player.swingDir, gear, player.whirlTimer > 0);
@@ -2593,7 +2636,7 @@
     }
     ctx.restore();
 
-    const headY = sp.y - player.z - 94;
+    const headY = sp.y - player.z - 72;
     ctx.font = '700 11px "Noto Serif KR", sans-serif'; ctx.textAlign = 'center';
     ctx.fillStyle = '#000'; ctx.fillText(state.faction.guildTitle, sp.x + 1, headY - 12);
     ctx.fillStyle = state.faction.themeColor; ctx.fillText(state.faction.guildTitle, sp.x, headY - 13);
@@ -2609,7 +2652,7 @@
     const isMoving = Math.hypot(e.vx, e.vy) > 12;
     const stridePhase = isMoving ? e.animPhase * 1.4 : e.animPhase * 0.4;
 
-    drawUniversalCastShadow(ctx, sp.x, sp.y, 17 * sc, 10 * sc, 0.95, 0.5);
+    drawUniversalCastShadow(ctx, sp.x, sp.y, 15 * sc, 9 * sc, 0.95, 0.58);
 
     const mKey = e.type === 'ALPHA_WOLF' ? 'WOLF' : e.type;
     const mobFrames = spriteAssets.loaded ? spriteAssets.monsters[mKey] : null;
