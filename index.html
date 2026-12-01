@@ -3018,13 +3018,14 @@
 
     ctx.save();
     const isBladeHero = heroKey.startsWith('hero_blade_');
+    const bladeTone = player.realmIdx < 2 ? 'brightness(0.84) saturate(0.86)' : 'brightness(0.94) saturate(0.92)';
     if (player.hitFlash > 0) {
       ctx.filter = 'brightness(2.2)';
     } else if (w && w.rarity.key !== 'COMMON') {
       const glowPx = w.rarity.key === 'LEGEND' ? 10 : (w.rarity.key === 'EPIC' ? 7 : 5);
-      ctx.filter = `drop-shadow(0 0 ${glowPx}px ${w.runeColor})${isBladeHero ? ' brightness(0.95) saturate(0.92)' : ''}`;
+      ctx.filter = `drop-shadow(0 0 ${glowPx}px ${w.runeColor})${isBladeHero ? ' ' + bladeTone : ''}`;
     } else if (isBladeHero) {
-      ctx.filter = 'brightness(0.95) saturate(0.92)';
+      ctx.filter = bladeTone;
     }
 
     if (customSheets.hero) {
@@ -3090,7 +3091,7 @@
       const activeList = overrideFrames || assetFrames;
       const img = activeList[frameIdx] || activeList[0];
       if (img) {
-        const baseScale = 0.46;
+        const baseScale = isBladeHero ? 0.41 : 0.46;
         const breathY = animKey === 'idle' ? (1 + Math.sin(state.time * 2.8) * 0.01) : 1;
         const stepFwd = (animKey === 'slash' && player.whirlTimer <= 0) ? Math.sin(Math.min(1, 1 - swingRatio) * Math.PI) * 5 : 0;
         const dw = img.width * baseScale;
