@@ -882,7 +882,20 @@
     "wave_cheonma": "assets/sprites/fx_wave_cheonma.webp",
     "domain_jeongpa": "assets/sprites/fx_domain_jeongpa.webp",
     "domain_sapa": "assets/sprites/fx_domain_sapa.webp",
-    "domain_cheonma": "assets/sprites/fx_domain_cheonma.webp"
+    "domain_cheonma": "assets/sprites/fx_domain_cheonma.webp",
+    "slash_jp_yukap": "assets/sprites/slash_jp_yukap.webp",
+    "slash_jp_palgwae": "assets/sprites/slash_jp_palgwae.webp",
+    "slash_jp_maehwa": "assets/sprites/slash_jp_maehwa.webp",
+    "slash_jp_taegeuk": "assets/sprites/slash_jp_taegeuk.webp",
+    "slash_jp_cheongryong": "assets/sprites/slash_jp_cheongryong.webp",
+    "slash_sp_heukho": "assets/sprites/slash_sp_heukho.webp",
+    "slash_sp_gwangpung": "assets/sprites/slash_sp_gwangpung.webp",
+    "slash_sp_mukhyang": "assets/sprites/slash_sp_mukhyang.webp",
+    "slash_sp_sura": "assets/sprites/slash_sp_sura.webp",
+    "slash_cm_mahyeol": "assets/sprites/slash_cm_mahyeol.webp",
+    "slash_cm_sura": "assets/sprites/slash_cm_sura.webp",
+    "slash_cm_hyulryong": "assets/sprites/slash_cm_hyulryong.webp",
+    "slash_cm_noejon": "assets/sprites/slash_cm_noejon.webp"
   },
   "hero_jeongpa_high": {
     "idle": [
@@ -947,5 +960,28 @@
       "assets/sprites/hero_sapa_high_slam_1.webp",
       "assets/sprites/hero_sapa_high_slam_2.webp"
     ]
+  },
+  "martialIcons": {
+    "jp_yukap": "assets/sprites/icon_jp_yukap.webp",
+    "jp_palgwae": "assets/sprites/icon_jp_palgwae.webp",
+    "jp_maehwa": "assets/sprites/icon_jp_maehwa.webp",
+    "jp_taegeuk": "assets/sprites/icon_jp_taegeuk.webp",
+    "jp_cheongryong": "assets/sprites/icon_jp_cheongryong.webp",
+    "sp_heukho": "assets/sprites/icon_sp_heukho.webp",
+    "sp_gwangpung": "assets/sprites/icon_sp_gwangpung.webp",
+    "sp_mukhyang": "assets/sprites/icon_sp_mukhyang.webp",
+    "sp_sura": "assets/sprites/icon_sp_sura.webp",
+    "cm_mahyeol": "assets/sprites/icon_cm_mahyeol.webp",
+    "cm_sura": "assets/sprites/icon_cm_sura.webp",
+    "cm_hyulryong": "assets/sprites/icon_cm_hyulryong.webp",
+    "cm_noejon": "assets/sprites/icon_cm_noejon.webp"
+  },
+  "weapons": {
+    "sword_jeongpa": "assets/sprites/weapon_sword_jeongpa.webp",
+    "sword_sapa": "assets/sprites/weapon_sword_sapa.webp",
+    "sword_cheonma": "assets/sprites/weapon_sword_cheonma.webp",
+    "sword_awakened": "assets/sprites/weapon_sword_awakened.webp",
+    "blade_dark": "assets/sprites/weapon_blade_dark.webp",
+    "blade_dragon": "assets/sprites/weapon_blade_dragon.webp"
   }
 }

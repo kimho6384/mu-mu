@@ -292,7 +292,8 @@
   .martial-card { background: #191611; border: 1px solid #4a3f2d; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
   .martial-card.active { border-color: #f5b942; box-shadow: 0 0 12px rgba(245, 185, 66, 0.35); background: #211c14; }
   .martial-card.awakened { border-color: #ffe066; box-shadow: 0 0 16px rgba(255, 224, 102, 0.5); background: linear-gradient(180deg, #2b2212, #1a150c); }
-  .mc-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .mc-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .mc-icon { width: 42px; height: 42px; border-radius: 6px; border: 1px solid rgba(245, 185, 66, 0.45); background: #0d0b08; object-fit: contain; flex-shrink: 0; }
   .mc-title { font-family: 'Noto Serif KR', serif; font-size: 13.5px; font-weight: 900; color: #f2dfa7; }
   .mc-tag { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 3px; background: #2d261c; color: #e5c687; border: 1px solid #5c4d35; }
   .mc-desc { font-size: 11px; color: #b9ae95; line-height: 1.4; }
@@ -628,7 +629,9 @@
     tiles: {},
     sanctum: {},
     props: {},
-    vfx: {}
+    vfx: {},
+    martialIcons: {},
+    weapons: {}
   };
 
   function loadImg(src) {
@@ -680,7 +683,7 @@
           }
         }
       }
-      for (const cat of ['tiles', 'sanctum', 'props', 'vfx']) {
+      for (const cat of ['tiles', 'sanctum', 'props', 'vfx', 'martialIcons', 'weapons']) {
         if (!manifest[cat]) continue;
         for (const [k, src] of Object.entries(manifest[cat])) {
           tasks.push(loadImg(src).then(img => { spriteAssets[cat][k] = img; }));
@@ -695,6 +698,7 @@
         const potIcon = document.querySelector('#slotPotion .q-icon');
         if (potIcon) potIcon.innerHTML = `<img src="${manifest.items.POTION.COMMON}" style="width:22px;height:22px;object-fit:contain;vertical-align:middle;">`;
       }
+      if (typeof updateHUD === 'function') updateHUD();
     } catch (err) {
       console.warn('Sprite manifest load skipped, using procedural fallback:', err);
     }
@@ -1455,10 +1459,13 @@
       card.innerHTML = `
         <div>
           <div class="mc-head">
-            <span class="mc-title">${dName}</span>
+            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+              <img class="mc-icon" src="assets/sprites/icon_${item.id}.webp" alt="${dName}">
+              <span class="mc-title">${dName}</span>
+            </div>
             <span class="mc-tag">${item.kind} · ${item.tier}</span>
           </div>
-          <div class="mc-meta" style="margin:4px 0;">짝 심법: ${dSim} · 숙련: ${iStar}/10성 · ${item.maxLabel}</div>
+          <div class="mc-meta" style="margin:6px 0 4px;">짝 심법: ${dSim} · 숙련: ${iStar}/10성 · ${item.maxLabel}</div>
           <div class="mc-desc">${item.desc}</div>
         </div>
         <button class="mc-btn" ${(!unlocked || isCur) ? 'disabled' : ''}>${!unlocked ? `🔒 ${reqName} 해금` : (isCur ? '✓ 현재 운용 중' : '이 무공·심법 수련하기')}</button>
@@ -2160,7 +2167,7 @@
     player.attackCooldown = atk.cd; player.comboWindow = CONFIG.PLAYER.COMBO_RESET_TIME; player.swingAnim = swingDur; player.swingMax = swingDur; player.swingDir = player.comboStep === 2 ? -1 : 1;
     player.vx += Math.cos(player.angle) * atk.lunge * 1.45; player.vy += Math.sin(player.angle) * atk.lunge * 1.45;
     sound.playSlash(player.comboStep);
-    slashes.push({ x: player.x, y: player.y, angle: player.angle, range: effRange, arc: effArc, step: player.comboStep, isHigh: isHighSlash, fxStyle: m.fxStyle, isAwk, color: (isAwk && m.trueColor) ? m.trueColor : (isHighSlash ? state.faction.themeColor : atk.color), life: 0.24, maxLife: 0.24 });
+    slashes.push({ x: player.x, y: player.y, angle: player.angle, range: effRange, arc: effArc, step: player.comboStep, isHigh: isHighSlash, martialId: m.id, fxStyle: m.fxStyle, isAwk, color: (isAwk && m.trueColor) ? m.trueColor : (isHighSlash ? state.faction.themeColor : atk.color), life: 0.24, maxLife: 0.24 });
 
     if (isAwk || m.tier === '상승') {
       const fxCol = m.trueColor || state.faction.themeColor;
@@ -2725,7 +2732,7 @@
     for (const s of slashes) {
       const sp = toScreen(s.x, s.y), ratio = s.life / s.maxLife;
       const fLower = state.faction.key.toLowerCase();
-      const sImg = s.isHigh ? spriteAssets.vfx[`slash_high_${fLower}`] : spriteAssets.vfx.slash_low;
+      const sImg = (s.martialId && spriteAssets.vfx['slash_' + s.martialId]) || (s.isHigh ? spriteAssets.vfx[`slash_high_${fLower}`] : spriteAssets.vfx.slash_low);
       if (sImg) {
         ctx.save(); ctx.translate(sp.x, sp.y - 22); ctx.scale(1, CONFIG.ISO_SCALE_Y);
         ctx.rotate(s.angle);
@@ -2888,27 +2895,42 @@
     }
   }
 
+  function getActiveWeaponSprite() {
+    if (!spriteAssets.loaded || !spriteAssets.weapons) return null;
+    const m = getCurrentMartial();
+    const isBlade = m.kind === '도법';
+    const isAwk = player.awakened && m.tier === '상승';
+    if (isAwk) return isBlade ? spriteAssets.weapons.blade_dragon : spriteAssets.weapons.sword_awakened;
+    if (isBlade) return m.id === 'jp_cheongryong' ? spriteAssets.weapons.blade_dragon : spriteAssets.weapons.blade_dark;
+    const fKey = state.faction.key;
+    if (fKey === 'SAPA') return spriteAssets.weapons.sword_sapa;
+    if (fKey === 'CHEONMA') return spriteAssets.weapons.sword_cheonma;
+    return spriteAssets.weapons.sword_jeongpa;
+  }
+
   function drawPlayerEntity() {
     const sp = toScreen(player.x, player.y);
     const gear = getGearStats();
     const w = player.equipped.WEAPON;
+    const curM = getCurrentMartial();
+    const isBlade = curM.kind === '도법';
+    const isAwk = player.awakened && curM.tier === '상승';
     const shadowScale = Math.max(0.55, 1 - player.z / 120);
 
-    drawUniversalCastShadow(ctx, sp.x, sp.y, 14 * shadowScale, 8.5 * shadowScale, 1.1, 0.62);
+    drawUniversalCastShadow(ctx, sp.x, sp.y, (isBlade ? 16 : 14) * shadowScale, (isBlade ? 9.5 : 8.5) * shadowScale, 1.1, 0.62);
 
     ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
-    ctx.strokeStyle = w ? w.runeColor : state.faction.auraColor;
-    ctx.lineWidth = w && w.rarity.key !== 'COMMON' ? 2.2 : 1.7;
+    ctx.strokeStyle = isBlade ? (curM.trueColor || '#ffa94d') : (w ? w.runeColor : state.faction.auraColor);
+    ctx.lineWidth = (w && w.rarity.key !== 'COMMON') || isBlade ? 2.3 : 1.7;
     ctx.beginPath();
-    ctx.arc(0, 0, player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.85 : 17, 0, Math.PI * 2);
+    ctx.arc(0, 0, player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.85 : (isBlade ? 19 : 17), 0, Math.PI * 2);
     ctx.stroke();
     if (player.awakened) {
-      const m = getCurrentMartial();
-      ctx.strokeStyle = m.trueColor || '#ffe066';
+      ctx.strokeStyle = curM.trueColor || '#ffe066';
       ctx.lineWidth = 2.0;
       ctx.setLineDash([7, 5]);
       ctx.rotate(state.time * 1.4);
-      ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, 0, isBlade ? 28 : 26, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
     }
     ctx.restore();
@@ -2920,13 +2942,33 @@
     const heroKey = getHeroSkinKey();
     const animKey = player.slamCastTimer > 0 ? 'slam' : ((player.swingAnim > 0 || player.whirlTimer > 0) ? 'slash' : (isMoving ? 'walk' : 'idle'));
     const assetFrames = spriteAssets.loaded && spriteAssets[heroKey] ? spriteAssets[heroKey][animKey] : null;
+    const wImg = getActiveWeaponSprite();
+
+    // 검법 운용 시 등 뒤 호신검기(어검) 연출
+    if (!isBlade && wImg) {
+      const spiritCount = isAwk ? 3 : (curM.tier === '상승' ? 2 : 1);
+      for (let si = 0; si < spiritCount; si++) {
+        const orbitA = state.time * 2.2 + (si * Math.PI * 2) / spiritCount;
+        const ox = sp.x + Math.cos(orbitA) * 24;
+        const oy = sp.y - player.z - 42 + Math.sin(orbitA) * 7;
+        ctx.save();
+        ctx.globalAlpha = isAwk ? 0.78 : 0.45;
+        if (isAwk && curM.trueColor) ctx.filter = `drop-shadow(0 0 6px ${curM.trueColor})`;
+        ctx.translate(ox, oy);
+        ctx.rotate(Math.PI * 0.25 + Math.sin(orbitA) * 0.18);
+        ctx.drawImage(wImg, -11, -11, 22, 22);
+        ctx.restore();
+      }
+    }
 
     ctx.save();
     if (player.hitFlash > 0) {
       ctx.filter = 'brightness(2.2)';
     } else if (w && w.rarity.key !== 'COMMON') {
       const glowPx = w.rarity.key === 'LEGEND' ? 10 : (w.rarity.key === 'EPIC' ? 7 : 5);
-      ctx.filter = `drop-shadow(0 0 ${glowPx}px ${w.runeColor})`;
+      ctx.filter = `drop-shadow(0 0 ${glowPx}px ${w.runeColor})${isBlade ? ' contrast(1.08) saturate(1.15)' : ''}`;
+    } else if (isBlade) {
+      ctx.filter = 'contrast(1.08) saturate(1.14)';
     }
 
     if (customSheets.hero) {
@@ -2995,8 +3037,8 @@
         const baseScale = 0.46;
         const breathY = animKey === 'idle' ? (1 + Math.sin(state.time * 2.8) * 0.01) : 1;
         const stepFwd = (animKey === 'slash' && player.whirlTimer <= 0) ? Math.sin(Math.min(1, 1 - swingRatio) * Math.PI) * 5 : 0;
-        const dw = img.width * baseScale;
-        const dh = img.height * baseScale * breathY;
+        const dw = img.width * baseScale * (isBlade ? 1.07 : 0.97);
+        const dh = img.height * baseScale * breathY * (isBlade ? 0.97 : 1.02);
         const ax = img._ax !== undefined ? img._ax : 0.5;
         const ay = img._ay !== undefined ? img._ay : 0.95;
 
@@ -3008,6 +3050,29 @@
         const faceLeft = whirlFlip ? !player.facingLeft : player.facingLeft;
         if (faceLeft) ctx.scale(-1, 1);
         ctx.drawImage(img, -dw * ax, -dh * ay + 3, dw, dh);
+
+        // 착용 무기(검/도) 렌더링: 무공 계열에 맞춰 손 위치에 동적 표시
+        if (wImg) {
+          ctx.save();
+          const wSize = isBlade ? 48 : 42;
+          const handX = isBlade ? 14 : 13;
+          const handY = -dh * 0.48;
+          ctx.translate(handX, handY);
+          if (player.whirlTimer > 0) {
+            ctx.rotate(state.time * 18);
+          } else if (animKey === 'slash') {
+            const swProg = 1 - swingRatio;
+            const swAng = (player.swingDir >= 0 ? -1.1 + swProg * 2.4 : 1.2 - swProg * 2.4);
+            ctx.rotate(swAng);
+          } else {
+            const bob = isMoving ? Math.sin(stridePhase) * 0.12 : Math.sin(state.time * 2.4) * 0.04;
+            ctx.rotate((isBlade ? -0.55 : 0.28) + bob);
+          }
+          if (isAwk && curM.trueColor) ctx.filter = `drop-shadow(0 0 8px ${curM.trueColor})`;
+          else if (w && w.rarity.key !== 'COMMON') ctx.filter = `drop-shadow(0 0 6px ${w.runeColor})`;
+          ctx.drawImage(wImg, -wSize * 0.22, -wSize * 0.78, wSize, wSize);
+          ctx.restore();
+        }
       }
     } else {
       const sprite = getBakedHDWarriorSprite(player.angle, stridePhase, swingRatio, player.swingDir, gear, player.whirlTimer > 0);
@@ -3141,6 +3206,12 @@
     document.getElementById('potionCount').textContent = `단약 ${player.potions}`;
     document.getElementById('skName1').textContent = getActiveSkillName(0); document.getElementById('skName2').textContent = getActiveSkillName(1); document.getElementById('skName3').textContent = getActiveSkillName(2);
     document.getElementById('skName4').textContent = getActiveSkillName(3); document.getElementById('skName5').textContent = getActiveSkillName(4);
+    const curM = getCurrentMartial();
+    const atkIconEl = document.querySelector('#slotAttack .q-icon');
+    if (atkIconEl && curM && atkIconEl.dataset.mid !== curM.id) {
+      atkIconEl.dataset.mid = curM.id;
+      atkIconEl.innerHTML = `<img src="assets/sprites/icon_${curM.id}.webp" style="width:24px;height:24px;object-fit:contain;border-radius:4px;vertical-align:middle;">`;
+    }
     const badge = document.getElementById('bagBadge'); if (player.unseenLootCount > 0) { badge.style.display = 'inline-block'; badge.textContent = player.unseenLootCount; } else badge.style.display = 'none';
     const comboBox = document.getElementById('comboBox'); if (state.combo >= 2) { comboBox.classList.add('active'); document.getElementById('comboNum').textContent = state.combo; } else comboBox.classList.remove('active');
     const slotWhirl = document.getElementById('slotWhirl'); if (player.whirlTimer > 0) slotWhirl.classList.add('active-glow'); else slotWhirl.classList.remove('active-glow');
