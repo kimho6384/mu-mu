@@ -3017,13 +3017,14 @@
     }
 
     ctx.save();
+    const isBladeHero = heroKey.startsWith('hero_blade_');
     if (player.hitFlash > 0) {
       ctx.filter = 'brightness(2.2)';
     } else if (w && w.rarity.key !== 'COMMON') {
       const glowPx = w.rarity.key === 'LEGEND' ? 10 : (w.rarity.key === 'EPIC' ? 7 : 5);
-      ctx.filter = `drop-shadow(0 0 ${glowPx}px ${w.runeColor})${isBlade ? ' contrast(1.08) saturate(1.15)' : ''}`;
-    } else if (isBlade) {
-      ctx.filter = 'contrast(1.08) saturate(1.14)';
+      ctx.filter = `drop-shadow(0 0 ${glowPx}px ${w.runeColor})${isBladeHero ? ' brightness(0.95) saturate(0.92)' : ''}`;
+    } else if (isBladeHero) {
+      ctx.filter = 'brightness(0.95) saturate(0.92)';
     }
 
     if (customSheets.hero) {
@@ -3089,14 +3090,13 @@
       const activeList = overrideFrames || assetFrames;
       const img = activeList[frameIdx] || activeList[0];
       if (img) {
-        const isBladeHero = heroKey.startsWith('hero_blade_');
-        const baseScale = isBladeHero ? 0.56 : 0.46;
+        const baseScale = 0.46;
         const breathY = animKey === 'idle' ? (1 + Math.sin(state.time * 2.8) * 0.01) : 1;
         const stepFwd = (animKey === 'slash' && player.whirlTimer <= 0) ? Math.sin(Math.min(1, 1 - swingRatio) * Math.PI) * 5 : 0;
-        const dw = img.width * baseScale * (isBladeHero ? 1.0 : (isBlade ? 1.07 : 0.97));
-        const dh = img.height * baseScale * breathY * (isBladeHero ? 1.0 : (isBlade ? 0.97 : 1.02));
+        const dw = img.width * baseScale;
+        const dh = img.height * baseScale * breathY;
         const ax = img._ax !== undefined ? img._ax : 0.5;
-        const ay = img._ay !== undefined ? img._ay : 0.95;
+        const ay = img._ay !== undefined ? img._ay : (isBladeHero ? 0.96 : 0.95);
 
         ctx.translate(sp.x + cosA * stepFwd, sp.y - player.z);
         if (animKey === 'slash' && player.whirlTimer <= 0 && player.comboStep === 2) {
