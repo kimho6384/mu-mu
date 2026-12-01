@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>무협 (武俠) · 강호초출 - 2.5D 통합 빌드</title>
 <style>
   @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;700;900&family=Pretendard:wght@500;700;800&display=swap');
@@ -179,25 +179,79 @@
   .win-body { display: grid; grid-template-columns: 385px 1fr; gap: 12px; padding: 12px; overflow-y: auto; background: rgba(16, 14, 11, 0.97); }
   @media (max-width: 860px) {
     .win-body { grid-template-columns: 1fr; }
+    #topLeftPanel {
+      top: calc(10px + env(safe-area-inset-top));
+      left: 10px;
+      max-width: calc(100vw - 168px);
+    }
+    #minimapBox {
+      top: calc(10px + env(safe-area-inset-top));
+      right: 10px;
+      width: 142px;
+    }
+    #minimapCanvas { width: 138px; height: 100px; }
+    .combo-box { top: calc(146px + env(safe-area-inset-top)); right: 12px; }
     #bottomHud {
-      grid-template-columns: 52px 1fr auto;
+      bottom: calc(8px + env(safe-area-inset-bottom));
+      width: min(710px, 96vw);
+      grid-template-columns: 54px 1fr auto;
       grid-template-rows: auto auto;
       height: auto;
-      gap: 5px 6px;
-      padding: 6px 8px;
+      gap: 6px;
+      padding: 7px 9px;
     }
-    .portrait-frame { width: 50px; height: 52px; }
-    .vital-row { height: 15px; }
+    .portrait-frame { width: 52px; height: 54px; }
+    .vital-row { height: 16px; }
     .vital-text { font-size: 10px; }
     .stat-grid-mini { display: none; }
     .center-cluster { grid-column: 1 / -1; grid-row: 2; width: 100%; justify-content: center; }
-    .quick-slots { width: 100%; justify-content: space-between; gap: 3px; }
-    .q-slot { flex: 1; max-width: 52px; height: 46px; }
-    .q-icon { font-size: 15px; }
-    .q-name { font-size: 8px; }
-    .hud-menu-btns { gap: 3px; }
-    .menu-sq-btn { width: 38px; height: 50px; font-size: 8.5px; }
-    #joystick-zone { bottom: 124px; left: 14px; }
+    .quick-slots { width: 100%; justify-content: space-between; gap: 4px; }
+    .q-slot { flex: 1; max-width: 64px; height: 48px; }
+    .q-icon { font-size: 16px; }
+    .q-name { font-size: 8.5px; }
+    .hud-menu-btns { gap: 4px; }
+    .menu-sq-btn { width: 40px; height: 52px; font-size: 9px; }
+  }
+  @media (max-width: 480px) {
+    #topLeftPanel {
+      top: calc(8px + env(safe-area-inset-top));
+      left: 8px;
+      max-width: calc(100vw - 130px);
+    }
+    .quest-box { padding: 6px 8px; }
+    .q-header { font-size: 11px; padding-bottom: 3px; margin-bottom: 3px; }
+    .q-body {
+      font-size: 11px; line-height: 1.3;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+    .q-prog { font-size: 10px; margin-top: 3px; }
+    #minimapBox {
+      top: calc(8px + env(safe-area-inset-top));
+      right: 8px;
+      width: 112px;
+    }
+    .minimap-header { font-size: 10px; padding: 3px 6px; }
+    #minimapCanvas { width: 108px; height: 76px; }
+    .minimap-coords { font-size: 10px; padding: 2px 0; }
+    .combo-box { top: calc(118px + env(safe-area-inset-top)); right: 10px; }
+    .combo-num { font-size: 28px; }
+    #bottomHud {
+      bottom: calc(6px + env(safe-area-inset-bottom));
+      width: 97vw;
+      grid-template-columns: 46px 1fr auto;
+      gap: 4px 5px;
+      padding: 5px 6px;
+    }
+    .portrait-frame { width: 44px; height: 46px; }
+    .portrait-realm { font-size: 9px; }
+    .vital-bars { gap: 3px; }
+    .vital-row { height: 14px; }
+    .vital-text { font-size: 9.5px; }
+    .menu-sq-btn { width: 34px; height: 46px; font-size: 8px; }
+    .q-slot { height: 44px; max-width: none; }
+    .q-icon { font-size: 14px; margin-top: 2px; }
+    .q-name { font-size: 7.5px; }
+    .q-key { font-size: 8px; }
   }
 
   .paperdoll-panel { background: #14120e; border: 1px solid #594b34; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
@@ -229,8 +283,7 @@
   .btn-wear { flex: 1; background: #24472b; border: 1px solid #4c9a5a; color: #c3f7cc; padding: 3px 0; border-radius: 3px; font-size: 11px; font-weight: 700; cursor: pointer; }
   .btn-sell { background: #4a2323; border: 1px solid #9e4747; color: #ffc9c9; padding: 3px 7px; border-radius: 3px; font-size: 11px; font-weight: 700; cursor: pointer; }
 
-  #joystick-zone { position: fixed; bottom: 98px; left: 18px; width: 120px; height: 120px; z-index: 25; display: none; }
-  @media (pointer: coarse) { #joystick-zone { display: block; } }
+  #joystick-zone { display: none; pointer-events: none; }
 
   #modalOverlay { position: fixed; inset: 0; background: rgba(10, 9, 8, 0.86); display: none; align-items: center; justify-content: center; z-index: 60; }
   .modal-card { padding: 28px 36px; border-radius: 6px; text-align: center; max-width: 380px; }
@@ -1533,7 +1586,7 @@
 
   const keys = {};
   const mouse = { x: width / 2, y: height / 2, active: false };
-  const joystick = { active: false, id: null, startX: 0, startY: 0, dx: 0, dy: 0 };
+  const joystick = { active: false, id: null, startX: 0, startY: 0, dx: 0, dy: 0, maxR: 48, startTime: 0, moved: false };
 
   window.addEventListener('keydown', (e) => {
     if (!state.started) return;
@@ -1558,26 +1611,51 @@
     if (e.button === 0) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; tryAttack(false); }
   });
 
-  const joyZone = document.getElementById('joystick-zone');
-  joyZone.addEventListener('touchstart', (e) => {
+  // 플로팅 터치 조이스틱 (화면 플레이 영역 어디서든 터치 시 생성, 짧은 탭은 공격)
+  canvas.addEventListener('touchstart', (e) => {
+    if (!state.started || state.invOpen) return;
     e.preventDefault(); sound.init();
-    const t = e.changedTouches[0];
-    joystick.active = true; joystick.id = t.identifier; joystick.startX = t.clientX; joystick.startY = t.clientY; joystick.dx = 0; joystick.dy = 0;
+    if (!joystick.active && e.changedTouches.length > 0) {
+      const t = e.changedTouches[0];
+      joystick.active = true;
+      joystick.id = t.identifier;
+      joystick.startX = t.clientX;
+      joystick.startY = t.clientY;
+      joystick.dx = 0;
+      joystick.dy = 0;
+      joystick.maxR = width <= 480 ? 44 : 52;
+      joystick.startTime = performance.now();
+      joystick.moved = false;
+    }
   }, { passive: false });
-  joyZone.addEventListener('touchmove', (e) => {
+  canvas.addEventListener('touchmove', (e) => {
+    if (!joystick.active) return;
     e.preventDefault();
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
       if (t.identifier === joystick.id) {
         const rawX = t.clientX - joystick.startX, rawY = t.clientY - joystick.startY, dist = Math.hypot(rawX, rawY);
-        if (dist > 0) { const clamped = Math.min(dist, 46); joystick.dx = (rawX / dist) * (clamped / 46); joystick.dy = (rawY / dist) * (clamped / 46); }
+        if (dist > 8) joystick.moved = true;
+        if (dist > 0) {
+          const clamped = Math.min(dist, joystick.maxR);
+          joystick.dx = (rawX / dist) * (clamped / joystick.maxR);
+          joystick.dy = (rawY / dist) * (clamped / joystick.maxR);
+        }
       }
     }
   }, { passive: false });
   const endJoy = (e) => {
-    for (let i = 0; i < e.changedTouches.length; i++) { if (e.changedTouches[i].identifier === joystick.id) { joystick.active = false; joystick.dx = 0; joystick.dy = 0; } }
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === joystick.id) {
+        const elapsed = performance.now() - joystick.startTime;
+        if (!joystick.moved && elapsed < 240 && state.started && !state.invOpen) {
+          tryAttack(true);
+        }
+        joystick.active = false; joystick.dx = 0; joystick.dy = 0;
+      }
+    }
   };
-  joyZone.addEventListener('touchend', endJoy); joyZone.addEventListener('touchcancel', endJoy);
+  canvas.addEventListener('touchend', endJoy); canvas.addEventListener('touchcancel', endJoy);
 
   function toggleAutoHunt(force) {
     state.autoHunt = typeof force === 'boolean' ? force : !state.autoHunt;
@@ -2297,7 +2375,17 @@
     for (const ft of floatingTexts) { const sp = toScreen(ft.x, ft.y); ctx.font = `900 ${ft.size}px 'Noto Serif KR', sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, ft.life * 2); ctx.fillStyle = '#000'; ctx.fillText(ft.text, sp.x + 2, sp.y + 2); ctx.fillStyle = ft.color; ctx.fillText(ft.text, sp.x, ft.y); }
     ctx.globalAlpha = 1;
 
-    if (joystick.active) { ctx.strokeStyle = 'rgba(229, 198, 135, 0.55)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(joystick.startX, joystick.startY, 46, 0, Math.PI * 2); ctx.stroke(); ctx.fillStyle = 'rgba(229, 198, 135, 0.8)'; ctx.beginPath(); ctx.arc(joystick.startX + joystick.dx * 46, joystick.startY + joystick.dy * 46, 18, 0, Math.PI * 2); ctx.fill(); }
+    if (joystick.active) {
+      const jr = joystick.maxR || 48;
+      ctx.save();
+      ctx.fillStyle = 'rgba(18, 16, 12, 0.35)';
+      ctx.strokeStyle = 'rgba(229, 198, 135, 0.65)';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(joystick.startX, joystick.startY, jr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(229, 198, 135, 0.85)';
+      ctx.beginPath(); ctx.arc(joystick.startX + joystick.dx * jr, joystick.startY + joystick.dy * jr, 18, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
     ctx.restore();
     renderMinimap();
   }
