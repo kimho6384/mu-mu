@@ -2317,20 +2317,75 @@
     }
 
     for (const drop of lootDrops) {
-      const dp = toScreen(drop.x, drop.y), rColor = drop.item.rarity.color, bob = Math.sin(drop.bobPhase) * 4;
-      drawUniversalCastShadow(ctx, dp.x, dp.y, 11, 7, 0.5, 0.45);
-      ctx.save(); ctx.translate(dp.x, dp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.fillStyle = drop.item.rarity.glow; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-      if (drop.item.rarity.key !== 'COMMON') {
-        const beamH = drop.item.rarity.key === 'LEGEND' ? 72 : 48, grad = ctx.createLinearGradient(dp.x, dp.y, dp.x, dp.y - beamH);
-        grad.addColorStop(0, rColor); grad.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = grad; ctx.fillRect(dp.x - 3, dp.y - beamH, 6, beamH);
+      const dp = toScreen(drop.x, drop.y), rKey = drop.item.rarity.key, rColor = drop.item.rarity.color, bob = Math.sin(drop.bobPhase) * 3.5;
+      const isLeg = rKey === 'LEGEND', isEpic = rKey === 'EPIC', isRare = rKey === 'RARE';
+      drawUniversalCastShadow(ctx, dp.x, dp.y, isLeg ? 15 : 10, isLeg ? 9 : 6, 0.5, 0.45);
+
+      // 바닥 등급 오라 링
+      ctx.save(); ctx.translate(dp.x, dp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
+      ctx.fillStyle = drop.item.rarity.glow;
+      const baseR = isLeg ? 24 : (isEpic ? 19 : (isRare ? 15 : 11));
+      ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.fill();
+      if (isRare || isEpic || isLeg) {
+        const pulse = 1 + Math.sin(state.time * (isLeg ? 6 : 4) + drop.bobPhase) * 0.14;
+        ctx.strokeStyle = rColor; ctx.lineWidth = isLeg ? 2.4 : 1.6;
+        ctx.beginPath(); ctx.arc(0, 0, baseR * 1.15 * pulse, 0, Math.PI * 2); ctx.stroke();
       }
-      const dropImg = spriteAssets.items[drop.item.type] && spriteAssets.items[drop.item.type][drop.item.rarity.key];
+      ctx.restore();
+
+      // 등급별 수직 빛기둥
+      if (rKey !== 'COMMON') {
+        const beamH = isLeg ? 125 : (isEpic ? 84 : 54);
+        const beamW = isLeg ? 18 : (isEpic ? 11 : 6);
+        const grad = ctx.createLinearGradient(dp.x, dp.y, dp.x, dp.y - beamH);
+        grad.addColorStop(0, rColor);
+        grad.addColorStop(0.4, drop.item.rarity.glow);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(dp.x - beamW / 2, dp.y - beamH, beamW, beamH);
+        if (isLeg) {
+          const coreGrad = ctx.createLinearGradient(dp.x, dp.y, dp.x, dp.y - beamH * 0.85);
+          coreGrad.addColorStop(0, '#ffffff'); coreGrad.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = coreGrad; ctx.fillRect(dp.x - 1.5, dp.y - beamH * 0.85, 3, beamH * 0.85);
+        }
+      }
+
+      // 절세/상급 회전 성광
+      if (isLeg || isEpic) {
+        ctx.save(); ctx.translate(dp.x, dp.y - 16 + bob); ctx.rotate(state.time * (isLeg ? 2.4 : 1.5));
+        ctx.strokeStyle = isLeg ? '#fff3bf' : rColor; ctx.lineWidth = isLeg ? 2.2 : 1.4;
+        const sr = isLeg ? 24 : 18;
+        ctx.beginPath();
+        ctx.moveTo(-sr, 0); ctx.lineTo(sr, 0);
+        ctx.moveTo(0, -sr); ctx.lineTo(0, sr);
+        ctx.stroke(); ctx.restore();
+      }
+
+      const iconSz = isLeg ? 38 : (isEpic ? 34 : (isRare ? 31 : 27));
+      const dropImg = spriteAssets.items[drop.item.type] && spriteAssets.items[drop.item.type][rKey];
       if (dropImg) {
-        ctx.drawImage(dropImg, dp.x - 16, dp.y - 30 + bob, 32, 32);
+        ctx.save();
+        if (isLeg || isEpic) ctx.filter = `drop-shadow(0 0 ${isLeg ? 8 : 5}px ${rColor})`;
+        ctx.drawImage(dropImg, dp.x - iconSz / 2, dp.y - iconSz + 2 + bob, iconSz, iconSz);
+        ctx.restore();
       } else {
-        ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(drop.item.icon, dp.x, dp.y - 8 + bob);
+        ctx.font = `${isLeg ? 21 : 17}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(drop.item.icon, dp.x, dp.y - 8 + bob);
       }
-      ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#000'; ctx.fillText(drop.item.name, dp.x + 1, dp.y - 34 + bob); ctx.fillStyle = rColor; ctx.fillText(drop.item.name, dp.x, dp.y - 35 + bob);
+
+      // 직관적 등급 배너 이름표
+      const label = isLeg ? `★ ${drop.item.name}` : drop.item.name;
+      ctx.font = `${isLeg || isEpic ? '800' : '700'} ${isLeg ? 12 : 11}px sans-serif`;
+      ctx.textAlign = 'center';
+      const tw = ctx.measureText(label).width + 12;
+      const ly = dp.y - iconSz - 6 + bob;
+      ctx.fillStyle = isLeg ? 'rgba(32, 22, 6, 0.88)' : 'rgba(12, 13, 11, 0.76)';
+      ctx.fillRect(dp.x - tw / 2, ly - 11, tw, 15);
+      if (rKey !== 'COMMON') {
+        ctx.strokeStyle = rColor; ctx.lineWidth = isLeg ? 1.5 : 1;
+        ctx.strokeRect(dp.x - tw / 2, ly - 11, tw, 15);
+      }
+      ctx.fillStyle = rColor;
+      ctx.fillText(label, dp.x, ly);
     }
 
     if (player.slamCastTimer > 0) { const tp = toScreen(player.slamTargetX, player.slamTargetY); ctx.save(); ctx.translate(tp.x, tp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = state.faction.themeColor; ctx.fillStyle = state.faction.auraColor; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, CONFIG.PLAYER.SKILLS.RIFT_SLAM.RADIUS, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); }
@@ -2703,8 +2758,16 @@
     const cx = 78, cy = 58, scale = 0.05;
     miniCtx.fillStyle = '#4e5c47';
     for (const p of worldProps) miniCtx.fillRect(cx + p.x * scale - 1, cy + p.y * scale - 1, 2, 2);
-    miniCtx.fillStyle = '#fcc419';
-    for (const d of lootDrops) miniCtx.fillRect(cx + d.x * scale - 1.5, cy + d.y * scale - 1.5, 3, 3);
+    for (const d of lootDrops) {
+      const rk = d.item.rarity.key;
+      miniCtx.fillStyle = d.item.rarity.color;
+      if (rk === 'LEGEND') {
+        miniCtx.beginPath(); miniCtx.arc(cx + d.x * scale, cy + d.y * scale, 3.2, 0, Math.PI * 2); miniCtx.fill();
+      } else {
+        const sz = rk === 'EPIC' ? 3 : 2;
+        miniCtx.fillRect(cx + d.x * scale - sz / 2, cy + d.y * scale - sz / 2, sz, sz);
+      }
+    }
     for (const e of enemies) {
       miniCtx.fillStyle = e.tier >= 3 ? '#ff4d4d' : '#74c0fc';
       miniCtx.beginPath(); miniCtx.arc(cx + e.x * scale, cy + e.y * scale, e.tier === 4 ? 3 : 2, 0, Math.PI * 2); miniCtx.fill();
