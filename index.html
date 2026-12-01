@@ -1233,6 +1233,7 @@
     hp: CONFIG.PLAYER.BASE_MAX_HP, maxHp: CONFIG.PLAYER.BASE_MAX_HP, stamina: CONFIG.PLAYER.MAX_STAMINA, maxStamina: CONFIG.PLAYER.MAX_STAMINA,
     realmIdx: 0, questIdx: 0, exp: 0, nextExp: 100, canBreakthrough: false, potions: 3, potionCooldown: 0,
     comboStep: 0, comboWindow: 0, attackCooldown: 0, swingAnim: 0, swingMax: 0.28, swingDir: 1, walkAnimTime: 0, facingLeft: false,
+    skillCastLock: 0, queuedSkill: null,
     dashTimer: 0, dashCooldown: 0, dashAngle: 0, invulnTimer: 0, hitFlash: 0,
     whirlTimer: 0, whirlTickTimer: 0, whirlCooldown: 0, whirlSpinAngle: 0,
     slamCastTimer: 0, slamCooldown: 0, slamTargetX: 0, slamTargetY: 0,
@@ -1585,8 +1586,9 @@
   }
 
   const keys = {};
-  const mouse = { x: width / 2, y: height / 2, active: false };
+  const mouse = { x: width / 2, y: height / 2, active: false, down: false };
   const joystick = { active: false, id: null, startX: 0, startY: 0, dx: 0, dy: 0, maxR: 48, startTime: 0, moved: false };
+  const touchAttack = { active: false, id: null };
 
   window.addEventListener('keydown', (e) => {
     if (!state.started) return;
@@ -1605,27 +1607,35 @@
     if (e.code === 'KeyR' && player.canBreakthrough) triggerBreakthrough();
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  window.addEventListener('blur', () => { Object.keys(keys).forEach(k => { keys[k] = false; }); mouse.down = false; touchAttack.active = false; });
   canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
   canvas.addEventListener('mousedown', (e) => {
     if (!state.started || state.invOpen) return;
-    if (e.button === 0) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; tryAttack(false); }
+    if (e.button === 0) { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; mouse.down = true; tryAttack(false); }
   });
+  window.addEventListener('mouseup', (e) => { if (e.button === 0) mouse.down = false; });
 
-  // 플로팅 터치 조이스틱 (화면 플레이 영역 어디서든 터치 시 생성, 짧은 탭은 공격)
+  // 멀티터치 복합 입력: 첫 손가락은 플로팅 조이스틱, 두 번째 손가락은 동시 공격
   canvas.addEventListener('touchstart', (e) => {
     if (!state.started || state.invOpen) return;
     e.preventDefault(); sound.init();
-    if (!joystick.active && e.changedTouches.length > 0) {
-      const t = e.changedTouches[0];
-      joystick.active = true;
-      joystick.id = t.identifier;
-      joystick.startX = t.clientX;
-      joystick.startY = t.clientY;
-      joystick.dx = 0;
-      joystick.dy = 0;
-      joystick.maxR = width <= 480 ? 44 : 52;
-      joystick.startTime = performance.now();
-      joystick.moved = false;
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      if (!joystick.active) {
+        joystick.active = true;
+        joystick.id = t.identifier;
+        joystick.startX = t.clientX;
+        joystick.startY = t.clientY;
+        joystick.dx = 0;
+        joystick.dy = 0;
+        joystick.maxR = width <= 480 ? 44 : 52;
+        joystick.startTime = performance.now();
+        joystick.moved = false;
+      } else if (!touchAttack.active && t.identifier !== joystick.id) {
+        touchAttack.active = true;
+        touchAttack.id = t.identifier;
+        tryAttack(true);
+      }
     }
   }, { passive: false });
   canvas.addEventListener('touchmove', (e) => {
@@ -1646,12 +1656,15 @@
   }, { passive: false });
   const endJoy = (e) => {
     for (let i = 0; i < e.changedTouches.length; i++) {
-      if (e.changedTouches[i].identifier === joystick.id) {
+      const t = e.changedTouches[i];
+      if (t.identifier === joystick.id) {
         const elapsed = performance.now() - joystick.startTime;
         if (!joystick.moved && elapsed < 240 && state.started && !state.invOpen) {
           tryAttack(true);
         }
         joystick.active = false; joystick.dx = 0; joystick.dy = 0;
+      } else if (t.identifier === touchAttack.id) {
+        touchAttack.active = false;
       }
     }
   };
@@ -1672,13 +1685,19 @@
     }
   }
 
-  document.getElementById('slotAttack').addEventListener('click', () => { if (state.started) tryAttack(true); });
-  document.getElementById('slotWhirl').addEventListener('click', () => { if (state.started) tryWhirlwind(); });
-  document.getElementById('slotSlam').addEventListener('click', () => { if (state.started) tryRiftSlam(true); });
-  document.getElementById('slotWave').addEventListener('click', () => { if (state.started) trySwordWave(true); });
-  document.getElementById('slotDomain').addEventListener('click', () => { if (state.started) trySwordDomain(); });
-  document.getElementById('slotDash').addEventListener('click', () => { if (state.started) tryDash(); });
-  document.getElementById('slotPotion').addEventListener('click', () => { if (state.started) usePotion(); });
+  function bindSlotAction(id, fn) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); sound.init(); if (state.started) fn(); }, { passive: false });
+    el.addEventListener('click', () => { if (state.started) fn(); });
+  }
+  bindSlotAction('slotAttack', () => tryAttack(true));
+  bindSlotAction('slotWhirl', () => tryWhirlwind());
+  bindSlotAction('slotSlam', () => tryRiftSlam(true));
+  bindSlotAction('slotWave', () => trySwordWave(true));
+  bindSlotAction('slotDomain', () => trySwordDomain());
+  bindSlotAction('slotDash', () => tryDash());
+  bindSlotAction('slotPotion', () => usePotion());
   document.getElementById('btnAutoHunt').addEventListener('click', () => { if (state.started) toggleAutoHunt(); });
   document.getElementById('btnInv').addEventListener('click', () => { if (state.started) toggleInventory(); });
   document.getElementById('btnInvClose').addEventListener('click', () => toggleInventory(false));
@@ -1739,12 +1758,28 @@
     sound.playDash(); triggerShake(4, 0.1); spawnParticles(player.x, player.y, state.faction.themeColor, 12, 180);
   }
 
+  function isSkillBusy() {
+    return player.slamCastTimer > 0 || player.whirlTimer > 0 || player.skillCastLock > 0;
+  }
+
+  function queueSkill(type, arg = false) {
+    player.queuedSkill = { type, arg, expiresAt: state.time + 0.75 };
+  }
+
+  function runQueuedSkill(q) {
+    if (q.type === 'WHIRL') tryWhirlwind();
+    else if (q.type === 'SLAM') tryRiftSlam(q.arg);
+    else if (q.type === 'WAVE') trySwordWave(q.arg);
+    else if (q.type === 'DOMAIN') trySwordDomain();
+  }
+
   function tryWhirlwind() {
-    if (!state.running || state.invOpen || player.whirlTimer > 0 || player.whirlCooldown > 0 || player.slamCastTimer > 0) return;
+    if (!state.running || state.invOpen || player.whirlCooldown > 0) return;
+    if (isSkillBusy()) { queueSkill('WHIRL'); return; }
     const spec = CONFIG.PLAYER.SKILLS.WHIRLWIND;
     if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#4dabf7', 14); return; }
     player.stamina -= spec.COST; player.whirlTimer = spec.DURATION; player.whirlTickTimer = 0; player.whirlCooldown = spec.COOLDOWN; player.whirlSpinAngle = player.angle;
-    spawnFloatingText(player.x, player.y - 20, `${state.faction.skills[1]}!`, state.faction.themeColor, 17); triggerShake(6, 0.2);
+    spawnFloatingText(player.x, player.y - 20, `${getActiveSkillName(1)}!`, state.faction.themeColor, 17); triggerShake(6, 0.2);
   }
 
   function resolvePropAndArenaCollision(entity) {
@@ -1784,13 +1819,14 @@
   }
 
   function tryRiftSlam(isMobileAutoAim = false) {
-    if (!state.running || state.invOpen || player.slamCastTimer > 0 || player.slamCooldown > 0) return;
+    if (!state.running || state.invOpen || player.slamCooldown > 0) return;
+    if (isSkillBusy()) { queueSkill('SLAM', isMobileAutoAim); return; }
     const spec = CONFIG.PLAYER.SKILLS.RIFT_SLAM;
     if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#cc5de8', 14); return; }
     const nearEnemy = findNearestEnemy(340);
     if (isMobileAutoAim || !mouse.active) { if (nearEnemy) player.angle = Math.atan2(nearEnemy.y - player.y, nearEnemy.x - player.x); }
     else { player.angle = Math.atan2((mouse.y - height / 2 + state.camera.y) / CONFIG.ISO_SCALE_Y - player.y, mouse.x - width / 2 + state.camera.x - player.x); }
-    player.stamina -= spec.COST; player.whirlTimer = 0; player.slamCastTimer = spec.CAST_DELAY; player.slamCooldown = spec.COOLDOWN; player.invulnTimer = spec.CAST_DELAY + 0.18;
+    player.stamina -= spec.COST; player.slamCastTimer = spec.CAST_DELAY; player.slamCooldown = spec.COOLDOWN; player.invulnTimer = spec.CAST_DELAY + 0.18;
     const tx = player.x + Math.cos(player.angle) * spec.LEAP_DIST, ty = player.y + Math.sin(player.angle) * spec.LEAP_DIST, d = Math.hypot(tx, ty);
     if (d > CONFIG.ARENA_RADIUS - player.radius) { const a = Math.atan2(ty, tx); player.slamTargetX = Math.cos(a) * (CONFIG.ARENA_RADIUS - player.radius); player.slamTargetY = Math.sin(a) * (CONFIG.ARENA_RADIUS - player.radius); }
     else { player.slamTargetX = tx; player.slamTargetY = ty; }
@@ -1801,7 +1837,7 @@
     const spec = CONFIG.PLAYER.SKILLS.RIFT_SLAM, gear = getGearStats(), mTier = getMartialTier();
     const effRadius = spec.RADIUS * (mTier >= 2 ? 1.24 : 1.0);
     const fLower = state.faction.key.toLowerCase();
-    player.x = player.slamTargetX; player.y = player.slamTargetY; player.z = 0; player.vx = 0; player.vy = 0; player.swingAnim = 0.28; player.swingMax = 0.28; player.swingDir = 1;
+    player.x = player.slamTargetX; player.y = player.slamTargetY; player.z = 0; player.vx = 0; player.vy = 0; player.swingAnim = 0.28; player.swingMax = 0.28; player.swingDir = 1; player.skillCastLock = 0.28;
     resolvePropAndArenaCollision(player);
     sound.playSlamExplosion(); state.hitstop = 0.065; triggerShake(mTier >= 2 ? 22 : 18, 0.28);
     groundBursts.push({ x: player.x, y: player.y, vfxKey: `slam_${fLower}`, scale: mTier >= 2 ? 1.35 : 1.05, life: 0.45, maxLife: 0.45 });
@@ -1829,7 +1865,8 @@
   }
 
   function trySwordWave(isMobileAutoAim = false) {
-    if (!state.running || state.invOpen || player.waveCooldown > 0 || player.slamCastTimer > 0) return;
+    if (!state.running || state.invOpen || player.waveCooldown > 0) return;
+    if (isSkillBusy()) { queueSkill('WAVE', isMobileAutoAim); return; }
     const spec = CONFIG.PLAYER.SKILLS.SWORD_WAVE, mTier = getMartialTier();
     if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#74c0fc', 14); return; }
     const nearEnemy = findNearestEnemy(380);
@@ -1839,6 +1876,7 @@
     player.waveCooldown = spec.COOLDOWN;
     player.swingAnim = 0.30;
     player.swingMax = 0.30;
+    player.skillCastLock = 0.28;
     sound.playSlash(3);
     triggerShake(mTier >= 2 ? 8 : 6, 0.14);
     spawnFloatingText(player.x, player.y - 22, `${getActiveSkillName(3)}!`, state.faction.themeColor, 17);
@@ -1864,13 +1902,15 @@
   }
 
   function trySwordDomain() {
-    if (!state.running || state.invOpen || player.domainCooldown > 0 || player.slamCastTimer > 0) return;
+    if (!state.running || state.invOpen || player.domainCooldown > 0) return;
+    if (isSkillBusy()) { queueSkill('DOMAIN'); return; }
     const spec = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN, mTier = getMartialTier();
     if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#fcc419', 14); return; }
     player.stamina -= spec.COST;
     player.domainTimer = spec.DURATION + (mTier >= 3 ? 0.8 : 0);
     player.domainTickTimer = 0;
     player.domainCooldown = spec.COOLDOWN;
+    player.skillCastLock = 0.30;
     player.invulnTimer = Math.max(player.invulnTimer, 0.9);
     sound.playBreakthrough();
     triggerShake(10, 0.25);
@@ -2133,10 +2173,25 @@
     if (player.swingAnim > 0) player.swingAnim -= dt; if (player.dashCooldown > 0) player.dashCooldown -= dt; if (player.whirlCooldown > 0) player.whirlCooldown -= dt;
     if (player.slamCooldown > 0) player.slamCooldown -= dt; if (player.waveCooldown > 0) player.waveCooldown -= dt; if (player.domainCooldown > 0) player.domainCooldown -= dt;
     if (player.potionCooldown > 0) player.potionCooldown -= dt; if (player.invulnTimer > 0) player.invulnTimer -= dt; if (player.hitFlash > 0) player.hitFlash -= dt;
+    if (player.skillCastLock > 0) player.skillCastLock -= dt;
     player.stamina = Math.min(player.maxStamina, player.stamina + CONFIG.PLAYER.STAMINA_REGEN * dt);
 
     const gear = getGearStats();
     updateAutoHunt(dt, gear);
+
+    if (player.queuedSkill) {
+      if (state.time > player.queuedSkill.expiresAt) {
+        player.queuedSkill = null;
+      } else if (!isSkillBusy()) {
+        const nextSkill = player.queuedSkill;
+        player.queuedSkill = null;
+        runQueuedSkill(nextSkill);
+      }
+    }
+
+    if ((keys['KeyJ'] || mouse.down || touchAttack.active) && !isSkillBusy()) {
+      tryAttack(mouse.down ? false : true);
+    }
 
     if (player.slamCastTimer > 0) {
       const spec = CONFIG.PLAYER.SKILLS.RIFT_SLAM; player.slamCastTimer -= dt; const progress = 1 - Math.max(0, player.slamCastTimer / spec.CAST_DELAY);
@@ -2151,7 +2206,7 @@
       if (keys['KeyW'] || keys['ArrowUp']) my -= 1; if (keys['KeyS'] || keys['ArrowDown']) my += 1; if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1; if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
       if (joystick.active) { mx = joystick.dx; my = joystick.dy; }
       const isSwinging = player.swingAnim > 0.08 && player.whirlTimer <= 0;
-      const speedMult = (player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.MOVE_MULT : 1.0) * (isSwinging ? 0.38 : 1.0);
+      const speedMult = (player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.MOVE_MULT : 1.0) * (isSwinging ? 0.84 : 1.0);
       const moveSpeed = CONFIG.PLAYER.SPEED + gear.moveSpeedBonus;
       const mag = Math.hypot(mx, my);
       if (mag > 0.05) {
@@ -2159,14 +2214,14 @@
         player.vx += (Math.cos(moveAng) * moveSpeed * speedMult * Math.min(1, mag) - player.vx) * 14 * dt;
         player.vy += (Math.sin(moveAng) * moveSpeed * speedMult * Math.min(1, mag) - player.vy) * 14 * dt;
         if (player.whirlTimer <= 0 && !isSwinging) player.angle = moveAng;
-      } else if (!state.autoHunt || isSwinging) {
+      } else if (!state.autoHunt) {
         const pDamp = Math.pow(0.82, dt * 60);
         player.vx *= pDamp; player.vy *= pDamp;
       }
     }
 
     const curMoveSpd = Math.hypot(player.vx, player.vy);
-    if (curMoveSpd > 24 && player.swingAnim <= 0.05 && player.slamCastTimer <= 0 && player.dashTimer <= 0) {
+    if (curMoveSpd > 24 && player.slamCastTimer <= 0 && player.dashTimer <= 0) {
       player.walkAnimTime += dt * (curMoveSpd / 192);
     }
 
@@ -2841,7 +2896,7 @@
     player.equipped = { WEAPON: null, ARMOR: null, RELIC: null, HEADBAND: null, BRACELET: null, RING: null, BOOTS: null };
     player.inventory = []; player.unseenLootCount = 0;
     recalcPlayerMaxHp(); player.hp = player.maxHp; player.stamina = player.maxStamina;
-    player.comboStep = 0; player.comboWindow = 0; player.attackCooldown = 0; player.swingAnim = 0; player.swingMax = 0.28; player.walkAnimTime = 0; player.facingLeft = false;
+    player.comboStep = 0; player.comboWindow = 0; player.attackCooldown = 0; player.swingAnim = 0; player.swingMax = 0.28; player.walkAnimTime = 0; player.facingLeft = false; player.skillCastLock = 0; player.queuedSkill = null;
     player.dashTimer = 0; player.dashCooldown = 0; player.invulnTimer = 0; player.hitFlash = 0;
     player.whirlTimer = 0; player.whirlTickTimer = 0; player.whirlCooldown = 0;
     player.slamCastTimer = 0; player.slamCooldown = 0;
