@@ -587,6 +587,8 @@
     hero_jade: { idle: [], walk: [], slash: [], slam: [] },
     hero_abyss: { idle: [], walk: [], slash: [], slam: [] },
     hero_high: { idle: [], walk: [], slash: [], slam: [] },
+    hero_jeongpa_high: { idle: [], walk: [], slash: [], slam: [] },
+    hero_sapa_high: { idle: [], walk: [], slash: [], slam: [] },
     heroAnchors: {},
     monsters: { RABBIT: [], DEER: [], WOLF: [] },
     items: {},
@@ -614,7 +616,7 @@
       const anchors = manifest.heroAnchors || {};
       spriteAssets.heroAnchors = anchors;
 
-      for (const hKey of ['hero_low', 'hero_mid', 'hero_jade', 'hero_abyss', 'hero_high']) {
+      for (const hKey of ['hero_low', 'hero_mid', 'hero_jade', 'hero_abyss', 'hero_high', 'hero_jeongpa_high', 'hero_sapa_high']) {
         if (!manifest[hKey]) continue;
         for (const [anim, list] of Object.entries(manifest[hKey])) {
           spriteAssets[hKey][anim] = new Array(list.length);
@@ -2621,12 +2623,23 @@
     const w = player.equipped.WEAPON;
     const aRar = a ? a.rarity.key : null;
     const wRar = w ? w.rarity.key : null;
+    const fKey = state.faction.key;
+    const isHigh = aRar === 'LEGEND' || wRar === 'LEGEND' || aRar === 'EPIC' || player.realmIdx >= 6;
+    const isMid = aRar === 'RARE' || wRar === 'RARE' || wRar === 'EPIC' || aRar === 'COMMON' || player.realmIdx >= 2;
 
-    if (aRar === 'LEGEND' || player.realmIdx >= 7) return 'hero_high';
-    if (aRar === 'EPIC' || wRar === 'LEGEND' || player.realmIdx >= 5) return 'hero_abyss';
-    if (aRar === 'RARE' || wRar === 'EPIC' || (state.faction.key === 'JEONGPA' && (wRar === 'RARE' || player.realmIdx >= 3))) return 'hero_jade';
-    if (aRar === 'COMMON' || wRar === 'RARE' || player.realmIdx >= 1) return 'hero_mid';
-    return 'hero_low';
+    if (fKey === 'JEONGPA') {
+      if (isHigh) return 'hero_jeongpa_high';
+      if (isMid) return 'hero_jade';
+      return 'hero_low';
+    } else if (fKey === 'SAPA') {
+      if (isHigh) return 'hero_sapa_high';
+      if (isMid) return 'hero_mid';
+      return 'hero_low';
+    } else {
+      if (isHigh) return 'hero_high';
+      if (isMid) return 'hero_abyss';
+      return 'hero_low';
+    }
   }
 
   function drawPlayerEntity() {
@@ -2675,7 +2688,7 @@
       if (Math.abs(cosA) > 0.18) player.facingLeft = cosA < 0;
       const isBack = sinA < -0.55;
       const isDown = sinA > 0.65;
-      const isPureRunSheet = heroKey === 'hero_mid' || heroKey === 'hero_jade' || heroKey === 'hero_abyss';
+      const isPureRunSheet = heroKey === 'hero_mid' || heroKey === 'hero_jade' || heroKey === 'hero_abyss' || heroKey === 'hero_sapa_high';
       let overrideFrames = null;
 
       if (animKey === 'idle') {
@@ -2687,9 +2700,9 @@
       } else if (animKey === 'walk') {
         if (isPureRunSheet) {
           frameIdx = Math.floor((player.walkAnimTime * 7.2) % assetFrames.length);
-        } else if (heroKey === 'hero_high') {
-          if (isBack && spriteAssets.hero_high.idle.length >= 7) {
-            overrideFrames = spriteAssets.hero_high.idle;
+        } else if (heroKey === 'hero_high' || heroKey === 'hero_jeongpa_high') {
+          if (isBack && spriteAssets[heroKey].idle.length >= 7) {
+            overrideFrames = spriteAssets[heroKey].idle;
             const backSeq = [4, 5, 6];
             frameIdx = backSeq[Math.floor((player.walkAnimTime * 6.0) % backSeq.length)];
           } else {

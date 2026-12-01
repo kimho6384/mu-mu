@@ -688,6 +688,182 @@
     "assets/sprites/hero_high_slam_3.webp": [
       0.4913,
       0.9824
+    ],
+    "assets/sprites/hero_jeongpa_high_idle_0.webp": [
+      0.3964,
+      0.9353
+    ],
+    "assets/sprites/hero_jeongpa_high_idle_1.webp": [
+      0.4614,
+      0.9294
+    ],
+    "assets/sprites/hero_jeongpa_high_idle_2.webp": [
+      0.3665,
+      0.9353
+    ],
+    "assets/sprites/hero_jeongpa_high_idle_3.webp": [
+      0.4922,
+      0.9647
+    ],
+    "assets/sprites/hero_jeongpa_high_idle_4.webp": [
+      0.4051,
+      0.9529
+    ],
+    "assets/sprites/hero_jeongpa_high_idle_5.webp": [
+      0.5212,
+      0.9588
+    ],
+    "assets/sprites/hero_jeongpa_high_idle_6.webp": [
+      0.3456,
+      0.9529
+    ],
+    "assets/sprites/hero_jeongpa_high_walk_0.webp": [
+      0.4464,
+      0.9118
+    ],
+    "assets/sprites/hero_jeongpa_high_walk_1.webp": [
+      0.517,
+      0.9471
+    ],
+    "assets/sprites/hero_jeongpa_high_walk_2.webp": [
+      0.5856,
+      0.9176
+    ],
+    "assets/sprites/hero_jeongpa_high_walk_3.webp": [
+      0.5975,
+      0.9471
+    ],
+    "assets/sprites/hero_jeongpa_high_walk_4.webp": [
+      0.5989,
+      0.9471
+    ],
+    "assets/sprites/hero_jeongpa_high_walk_5.webp": [
+      0.5502,
+      0.9412
+    ],
+    "assets/sprites/hero_jeongpa_high_slash_0.webp": [
+      0.4461,
+      0.9353
+    ],
+    "assets/sprites/hero_jeongpa_high_slash_1.webp": [
+      0.4616,
+      0.9412
+    ],
+    "assets/sprites/hero_jeongpa_high_slash_2.webp": [
+      0.4384,
+      0.9706
+    ],
+    "assets/sprites/hero_jeongpa_high_slash_3.webp": [
+      0.4177,
+      0.9765
+    ],
+    "assets/sprites/hero_jeongpa_high_slam_0.webp": [
+      0.6505,
+      0.9294
+    ],
+    "assets/sprites/hero_jeongpa_high_slam_1.webp": [
+      0.4366,
+      0.9706
+    ],
+    "assets/sprites/hero_jeongpa_high_slam_2.webp": [
+      0.4455,
+      0.9588
+    ],
+    "assets/sprites/hero_jeongpa_high_slam_3.webp": [
+      0.4913,
+      0.9824
+    ],
+    "assets/sprites/hero_sapa_high_idle_0.webp": [
+      0.6087,
+      0.9412
+    ],
+    "assets/sprites/hero_sapa_high_idle_1.webp": [
+      0.5359,
+      0.9353
+    ],
+    "assets/sprites/hero_sapa_high_idle_2.webp": [
+      0.5617,
+      0.9353
+    ],
+    "assets/sprites/hero_sapa_high_idle_3.webp": [
+      0.5484,
+      0.9412
+    ],
+    "assets/sprites/hero_sapa_high_idle_4.webp": [
+      0.5106,
+      0.9412
+    ],
+    "assets/sprites/hero_sapa_high_idle_5.webp": [
+      0.5684,
+      0.9412
+    ],
+    "assets/sprites/hero_sapa_high_idle_6.webp": [
+      0.5085,
+      0.9353
+    ],
+    "assets/sprites/hero_sapa_high_idle_7.webp": [
+      0.5667,
+      0.9412
+    ],
+    "assets/sprites/hero_sapa_high_walk_0.webp": [
+      0.5451,
+      0.9695
+    ],
+    "assets/sprites/hero_sapa_high_walk_1.webp": [
+      0.5588,
+      0.9565
+    ],
+    "assets/sprites/hero_sapa_high_walk_2.webp": [
+      0.5592,
+      0.9563
+    ],
+    "assets/sprites/hero_sapa_high_walk_3.webp": [
+      0.5306,
+      0.9565
+    ],
+    "assets/sprites/hero_sapa_high_walk_4.webp": [
+      0.5422,
+      0.9565
+    ],
+    "assets/sprites/hero_sapa_high_walk_5.webp": [
+      0.5466,
+      0.9563
+    ],
+    "assets/sprites/hero_sapa_high_walk_6.webp": [
+      0.5545,
+      0.9623
+    ],
+    "assets/sprites/hero_sapa_high_walk_7.webp": [
+      0.5375,
+      0.975
+    ],
+    "assets/sprites/hero_sapa_high_slash_0.webp": [
+      0.4057,
+      0.9529
+    ],
+    "assets/sprites/hero_sapa_high_slash_1.webp": [
+      0.3902,
+      0.9588
+    ],
+    "assets/sprites/hero_sapa_high_slash_2.webp": [
+      0.5794,
+      0.9529
+    ],
+    "assets/sprites/hero_sapa_high_slash_3.webp": [
+      0.6171,
+      0.9588
+    ],
+    "assets/sprites/hero_sapa_high_slam_0.webp": [
+      0.3928,
+      0.9235
+    ],
+    "assets/sprites/hero_sapa_high_slam_1.webp": [
+      0.4875,
+      0.9294
+    ],
+    "assets/sprites/hero_sapa_high_slam_2.webp": [
+      0.5005,
+      0.9294
     ]
   },
   "vfx": {
@@ -707,5 +883,69 @@
     "domain_jeongpa": "assets/sprites/fx_domain_jeongpa.webp",
     "domain_sapa": "assets/sprites/fx_domain_sapa.webp",
     "domain_cheonma": "assets/sprites/fx_domain_cheonma.webp"
+  },
+  "hero_jeongpa_high": {
+    "idle": [
+      "assets/sprites/hero_jeongpa_high_idle_0.webp",
+      "assets/sprites/hero_jeongpa_high_idle_1.webp",
+      "assets/sprites/hero_jeongpa_high_idle_2.webp",
+      "assets/sprites/hero_jeongpa_high_idle_3.webp",
+      "assets/sprites/hero_jeongpa_high_idle_4.webp",
+      "assets/sprites/hero_jeongpa_high_idle_5.webp",
+      "assets/sprites/hero_jeongpa_high_idle_6.webp"
+    ],
+    "walk": [
+      "assets/sprites/hero_jeongpa_high_walk_0.webp",
+      "assets/sprites/hero_jeongpa_high_walk_1.webp",
+      "assets/sprites/hero_jeongpa_high_walk_2.webp",
+      "assets/sprites/hero_jeongpa_high_walk_3.webp",
+      "assets/sprites/hero_jeongpa_high_walk_4.webp",
+      "assets/sprites/hero_jeongpa_high_walk_5.webp"
+    ],
+    "slash": [
+      "assets/sprites/hero_jeongpa_high_slash_0.webp",
+      "assets/sprites/hero_jeongpa_high_slash_1.webp",
+      "assets/sprites/hero_jeongpa_high_slash_2.webp",
+      "assets/sprites/hero_jeongpa_high_slash_3.webp"
+    ],
+    "slam": [
+      "assets/sprites/hero_jeongpa_high_slam_0.webp",
+      "assets/sprites/hero_jeongpa_high_slam_1.webp",
+      "assets/sprites/hero_jeongpa_high_slam_2.webp",
+      "assets/sprites/hero_jeongpa_high_slam_3.webp"
+    ]
+  },
+  "hero_sapa_high": {
+    "idle": [
+      "assets/sprites/hero_sapa_high_idle_0.webp",
+      "assets/sprites/hero_sapa_high_idle_1.webp",
+      "assets/sprites/hero_sapa_high_idle_2.webp",
+      "assets/sprites/hero_sapa_high_idle_3.webp",
+      "assets/sprites/hero_sapa_high_idle_4.webp",
+      "assets/sprites/hero_sapa_high_idle_5.webp",
+      "assets/sprites/hero_sapa_high_idle_6.webp",
+      "assets/sprites/hero_sapa_high_idle_7.webp"
+    ],
+    "walk": [
+      "assets/sprites/hero_sapa_high_walk_0.webp",
+      "assets/sprites/hero_sapa_high_walk_1.webp",
+      "assets/sprites/hero_sapa_high_walk_2.webp",
+      "assets/sprites/hero_sapa_high_walk_3.webp",
+      "assets/sprites/hero_sapa_high_walk_4.webp",
+      "assets/sprites/hero_sapa_high_walk_5.webp",
+      "assets/sprites/hero_sapa_high_walk_6.webp",
+      "assets/sprites/hero_sapa_high_walk_7.webp"
+    ],
+    "slash": [
+      "assets/sprites/hero_sapa_high_slash_0.webp",
+      "assets/sprites/hero_sapa_high_slash_1.webp",
+      "assets/sprites/hero_sapa_high_slash_2.webp",
+      "assets/sprites/hero_sapa_high_slash_3.webp"
+    ],
+    "slam": [
+      "assets/sprites/hero_sapa_high_slam_0.webp",
+      "assets/sprites/hero_sapa_high_slam_1.webp",
+      "assets/sprites/hero_sapa_high_slam_2.webp"
+    ]
   }
 }
