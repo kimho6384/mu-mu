@@ -1563,6 +1563,15 @@
     return Math.max(rTier, realmTier);
   }
 
+  function getRealmVfxLevel() {
+    const idx = player.realmIdx;
+    if (idx <= 1) return { tier: 0, scale: 0.65, alpha: 0.62, sat: 0.42, glow: 0, pCount: 0 };   // 삼류: 작고 소박함
+    if (idx <= 3) return { tier: 1, scale: 0.84, alpha: 0.82, sat: 0.78, glow: 3, pCount: 3 };   // 이류: 선명해지며 약한 기운
+    if (idx <= 5) return { tier: 2, scale: 1.00, alpha: 0.94, sat: 1.00, glow: 6, pCount: 6 };   // 일류: 본격적인 무공 색채·광채
+    if (idx <= 7) return { tier: 3, scale: 1.15, alpha: 1.00, sat: 1.12, glow: 10, pCount: 10 }; // 절정/초절정: 웅장한 강기
+    return { tier: 4, scale: 1.28, alpha: 1.00, sat: 1.22, glow: 14, pCount: 14 };               // 화경/생사경: 초월적 화려함
+  }
+
   function getActiveSkillName(idx) {
     const m = getCurrentMartial();
     if (idx === 0) return getDisplayMartialName(m);
@@ -2019,11 +2028,11 @@
 
   function executeWhirlwindTick() {
     const spec = CONFIG.PLAYER.SKILLS.WHIRLWIND, gear = getGearStats(), mTier = getMartialTier();
-    const m = getCurrentMartial(), isAwk = player.awakened && m.tier === '상승';
+    const m = getCurrentMartial(), isAwk = player.awakened && m.tier === '상승', vfx = getRealmVfxLevel();
     const fxCol = (isAwk && m.trueColor) ? m.trueColor : (m.fxColor || state.faction.themeColor);
-    const effRadius = spec.RADIUS * (mTier >= 2 ? 1.22 : 1.0) * (m.arcMult ? Math.min(1.18, m.arcMult) : 1.0);
-    sound.playWhirlTick(); triggerShake(mTier >= 2 ? 5 : 3.5, 0.08);
-    slashes.push({ x: player.x, y: player.y, angle: player.whirlSpinAngle, range: effRadius, arc: Math.PI * 1.85, step: mTier >= 2 ? 3 : 2, isHigh: mTier >= 2 || isAwk, martialId: m.id, fxStyle: m.fxStyle, isAwk, color: fxCol, life: 0.16, maxLife: 0.16 });
+    const effRadius = spec.RADIUS * (0.76 + vfx.tier * 0.11) * (m.arcMult ? Math.min(1.18, m.arcMult) : 1.0);
+    sound.playWhirlTick(); triggerShake(vfx.tier >= 2 ? 5 : 2.5, 0.08);
+    slashes.push({ x: player.x, y: player.y, angle: player.whirlSpinAngle, range: effRadius, arc: Math.PI * 1.85, step: vfx.tier >= 2 ? 3 : 2, isHigh: vfx.tier >= 2 || isAwk, martialId: m.id, fxStyle: m.fxStyle, isAwk, vfxTier: vfx.tier, vfxScale: vfx.scale, vfxAlpha: vfx.alpha, vfxSat: vfx.sat, vfxGlow: vfx.glow, color: fxCol, life: 0.16, maxLife: 0.16 });
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
@@ -2053,21 +2062,23 @@
 
   function executeRiftSlamImpact() {
     const spec = CONFIG.PLAYER.SKILLS.RIFT_SLAM, gear = getGearStats(), mTier = getMartialTier();
-    const m = getCurrentMartial(), isAwk = player.awakened && m.tier === '상승';
+    const m = getCurrentMartial(), isAwk = player.awakened && m.tier === '상승', vfx = getRealmVfxLevel();
     const fxCol = (isAwk && m.trueColor) ? m.trueColor : (m.fxColor || state.faction.themeColor);
-    const effRadius = spec.RADIUS * (mTier >= 2 ? 1.24 : 1.0) * (m.kind === '도법' ? 1.12 : 1.0);
+    const effRadius = spec.RADIUS * (0.78 + vfx.tier * 0.12) * (m.kind === '도법' ? 1.12 : 1.0);
     const fLower = state.faction.key.toLowerCase();
     player.x = player.slamTargetX; player.y = player.slamTargetY; player.z = 0; player.vx = 0; player.vy = 0; player.swingAnim = 0.28; player.swingMax = 0.28; player.swingDir = 1; player.skillCastLock = 0.28;
     resolvePropAndArenaCollision(player);
-    sound.playSlamExplosion(); state.hitstop = 0.065; triggerShake(mTier >= 2 ? 22 : 18, 0.28);
-    groundBursts.push({ x: player.x, y: player.y, vfxKey: `slam_${fLower}`, martialId: m.id, fxStyle: m.fxStyle, color: fxCol, isAwk, scale: mTier >= 2 ? 1.35 : 1.05, life: 0.45, maxLife: 0.45 });
+    sound.playSlamExplosion(); state.hitstop = 0.065; triggerShake(8 + vfx.tier * 3.5, 0.25);
+    groundBursts.push({ x: player.x, y: player.y, vfxKey: `slam_${fLower}`, martialId: m.id, fxStyle: m.fxStyle, color: fxCol, isAwk, vfxTier: vfx.tier, vfxAlpha: vfx.alpha, vfxSat: vfx.sat, vfxGlow: vfx.glow, scale: vfx.scale * 1.02, life: 0.45, maxLife: 0.45 });
     shockwaves.push({ x: player.x, y: player.y, maxR: effRadius, life: 0.38, maxLife: 0.38, color: fxCol });
-    if (mTier >= 2 || isAwk) shockwaves.push({ x: player.x, y: player.y, maxR: effRadius * 0.72, life: 0.3, maxLife: 0.3, color: '#ffe066' });
+    if (vfx.tier >= 2 || isAwk) shockwaves.push({ x: player.x, y: player.y, maxR: effRadius * 0.72, life: 0.3, maxLife: 0.3, color: '#ffe066' });
+    const crackCount = 4 + vfx.tier * 2;
     const crackLines = [];
-    for (let i = 0; i < (mTier >= 2 ? 9 : 6); i++) { const a = (Math.PI * 2 / (mTier >= 2 ? 9 : 6)) * i + (Math.random() - 0.5) * 0.3; crackLines.push({ angle: a, len: effRadius * (0.65 + Math.random() * 0.35) }); }
+    for (let i = 0; i < crackCount; i++) { const a = (Math.PI * 2 / crackCount) * i + (Math.random() - 0.5) * 0.3; crackLines.push({ angle: a, len: effRadius * (0.65 + Math.random() * 0.35) }); }
     riftCracks.push({ x: player.x, y: player.y, lines: crackLines, color: fxCol, life: 2.2, maxLife: 2.2 });
     if (riftCracks.length > 8) riftCracks.shift();
-    spawnParticles(player.x, player.y, fxCol, mTier >= 2 ? 28 : 18, 340); spawnParticles(player.x, player.y, '#fcc419', 16, 280);
+    spawnParticles(player.x, player.y, fxCol, 6 + vfx.pCount * 2, 220 + vfx.tier * 40);
+    if (vfx.tier >= 2) spawnParticles(player.x, player.y, '#fcc419', 8 + vfx.tier * 3, 280);
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
@@ -2088,7 +2099,7 @@
     if (!state.running || state.invOpen || player.waveCooldown > 0) return;
     if (isSkillBusy()) { queueSkill('WAVE', isMobileAutoAim); return; }
     const spec = CONFIG.PLAYER.SKILLS.SWORD_WAVE, mTier = getMartialTier();
-    const m = getCurrentMartial(), isAwk = player.awakened && m.tier === '상승';
+    const m = getCurrentMartial(), isAwk = player.awakened && m.tier === '상승', vfx = getRealmVfxLevel();
     const fxCol = (isAwk && m.trueColor) ? m.trueColor : (m.fxColor || state.faction.themeColor);
     if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#74c0fc', 14); return; }
     const nearEnemy = findNearestEnemy(380);
@@ -2100,27 +2111,32 @@
     player.swingMax = 0.30;
     player.skillCastLock = 0.28;
     sound.playSlash(3);
-    triggerShake(mTier >= 2 ? 8 : 6, 0.14);
+    triggerShake(4 + vfx.tier * 1.5, 0.14);
     spawnFloatingText(player.x, player.y - 22, `${getActiveSkillName(3)}!`, fxCol, 17);
-    const offsets = mTier >= 2 || isAwk ? [-0.32, -0.16, 0, 0.16, 0.32] : [-0.18, 0, 0.18];
+    const offsets = vfx.tier === 0 ? [0] : (vfx.tier === 1 ? [-0.16, 0, 0.16] : [-0.32, -0.16, 0, 0.16, 0.32]);
     const fLower = state.faction.key.toLowerCase();
     offsets.forEach(offset => {
       const ang = player.angle + offset;
       projectiles.push({
         x: player.x + Math.cos(ang) * 24,
         y: player.y + Math.sin(ang) * 24,
-        vx: Math.cos(ang) * spec.SPEED * (mTier >= 2 ? 1.12 : 1.0),
-        vy: Math.sin(ang) * spec.SPEED * (mTier >= 2 ? 1.12 : 1.0),
+        vx: Math.cos(ang) * spec.SPEED * (0.88 + vfx.tier * 0.08),
+        vy: Math.sin(ang) * spec.SPEED * (0.88 + vfx.tier * 0.08),
         angle: ang,
-        radius: spec.RADIUS * (mTier >= 2 ? 1.25 : 1.0),
+        radius: spec.RADIUS * vfx.scale,
         life: spec.LIFE,
         maxLife: spec.LIFE,
         color: fxCol,
         vfxKey: `wave_${fLower}`,
         martialId: m.id,
         fxStyle: m.fxStyle,
+        vfxTier: vfx.tier,
+        vfxScale: vfx.scale,
+        vfxAlpha: vfx.alpha,
+        vfxSat: vfx.sat,
+        vfxGlow: vfx.glow,
         isAwk,
-        isHigh: mTier >= 2 || isAwk,
+        isHigh: vfx.tier >= 2 || isAwk,
         hitIds: new Set()
       });
     });
@@ -2130,7 +2146,7 @@
     if (!state.running || state.invOpen || player.domainCooldown > 0) return;
     if (isSkillBusy()) { queueSkill('DOMAIN'); return; }
     const spec = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN, mTier = getMartialTier();
-    const m = getCurrentMartial(), isAwk = player.awakened && m.tier === '상승';
+    const m = getCurrentMartial(), isAwk = player.awakened && m.tier === '상승', vfx = getRealmVfxLevel();
     const fxCol = (isAwk && m.trueColor) ? m.trueColor : (m.fxColor || '#ffe066');
     if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#fcc419', 14); return; }
     player.stamina -= spec.COST;
@@ -2140,16 +2156,16 @@
     player.skillCastLock = 0.30;
     player.invulnTimer = Math.max(player.invulnTimer, 0.9);
     sound.playBreakthrough();
-    triggerShake(10, 0.25);
-    shockwaves.push({ x: player.x, y: player.y, maxR: spec.RADIUS * (mTier >= 2 ? 1.18 : 1.0), life: 0.45, maxLife: 0.45, color: fxCol });
+    triggerShake(6 + vfx.tier * 1.5, 0.25);
+    shockwaves.push({ x: player.x, y: player.y, maxR: spec.RADIUS * (0.78 + vfx.tier * 0.11), life: 0.45, maxLife: 0.45, color: fxCol });
     spawnFloatingText(player.x, player.y - 26, `${getActiveSkillName(4)}!`, fxCol, 20);
   }
 
   function executeDomainTick() {
     const spec = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN, gear = getGearStats(), mTier = getMartialTier();
-    const m = getCurrentMartial(), isAwk = player.awakened && m.tier === '상승';
+    const m = getCurrentMartial(), isAwk = player.awakened && m.tier === '상승', vfx = getRealmVfxLevel();
     const fxCol = (isAwk && m.trueColor) ? m.trueColor : (m.fxColor || state.faction.themeColor);
-    const effRadius = spec.RADIUS * (mTier >= 2 ? 1.18 : 1.0);
+    const effRadius = spec.RADIUS * (0.78 + vfx.tier * 0.11);
     const healMult = state.faction.key === 'JEONGPA' ? 1.35 : 1.0;
     player.hp = Math.min(player.maxHp, player.hp + Math.round(spec.HEAL_PER_TICK * healMult * (1 + mTier * 0.15)));
     shockwaves.push({ x: player.x, y: player.y, maxR: effRadius * 0.9, life: 0.28, maxLife: 0.28, color: fxCol });
@@ -2172,23 +2188,23 @@
     else { player.angle = Math.atan2((mouse.y - height / 2 + state.camera.y) / CONFIG.ISO_SCALE_Y - player.y, mouse.x - width / 2 + state.camera.x - player.x); }
     player.comboStep = (player.comboWindow > 0 && player.comboStep < 3) ? player.comboStep + 1 : 1;
     const atk = CONFIG.PLAYER.ATTACKS[player.comboStep - 1], gear = getGearStats(), mTier = getMartialTier();
-    const m = getCurrentMartial(), isAwk = player.awakened && m.tier === '상승';
+    const m = getCurrentMartial(), isAwk = player.awakened && m.tier === '상승', vfx = getRealmVfxLevel();
     const swingDur = Math.max(0.28, atk.cd * 1.05);
-    const isHighSlash = mTier >= 2 || player.comboStep === 3 || isAwk;
-    const effRange = atk.range * (mTier >= 2 ? 1.18 : 1.0) * (isAwk ? 1.15 : 1.0);
+    const isHighSlash = vfx.tier >= 2 || (vfx.tier >= 1 && player.comboStep === 3) || isAwk;
+    const effRange = atk.range * (0.82 + vfx.tier * 0.1) * (isAwk ? 1.12 : 1.0);
     const effArc = atk.arc * (m.arcMult || 1.0);
     player.attackCooldown = atk.cd; player.comboWindow = CONFIG.PLAYER.COMBO_RESET_TIME; player.swingAnim = swingDur; player.swingMax = swingDur; player.swingDir = player.comboStep === 2 ? -1 : 1;
     player.vx += Math.cos(player.angle) * atk.lunge * 1.45; player.vy += Math.sin(player.angle) * atk.lunge * 1.45;
     sound.playSlash(player.comboStep);
-    slashes.push({ x: player.x, y: player.y, angle: player.angle, range: effRange, arc: effArc, step: player.comboStep, isHigh: isHighSlash, martialId: m.id, fxStyle: m.fxStyle, isAwk, color: (isAwk && m.trueColor) ? m.trueColor : (isHighSlash ? state.faction.themeColor : atk.color), life: 0.24, maxLife: 0.24 });
+    const fxCol = (isAwk && m.trueColor) ? m.trueColor : (vfx.tier >= 1 ? (m.fxColor || state.faction.themeColor) : atk.color);
+    slashes.push({ x: player.x, y: player.y, angle: player.angle, range: effRange, arc: effArc, step: player.comboStep, isHigh: isHighSlash, martialId: m.id, fxStyle: m.fxStyle, isAwk, vfxTier: vfx.tier, vfxScale: vfx.scale, vfxAlpha: vfx.alpha, vfxSat: vfx.sat, vfxGlow: vfx.glow, color: fxCol, life: 0.24, maxLife: 0.24 });
 
-    if (isAwk || m.tier === '상승') {
-      const fxCol = m.trueColor || state.faction.themeColor;
-      const pCount = isAwk ? 12 : 5;
+    if (vfx.pCount > 0) {
+      const pCount = isAwk ? vfx.pCount + 4 : vfx.pCount;
       for (let pi = 0; pi < pCount; pi++) {
         const pa = player.angle + (Math.random() - 0.5) * effArc * 0.85;
-        const spd = 140 + Math.random() * 190;
-        particles.push({ x: player.x + Math.cos(pa) * 28, y: player.y + Math.sin(pa) * 28, vx: Math.cos(pa) * spd, vy: Math.sin(pa) * spd, size: isAwk ? 4.2 : 2.8, color: fxCol, life: 0.34, maxLife: 0.34 });
+        const spd = 120 + Math.random() * (120 + vfx.tier * 30);
+        particles.push({ x: player.x + Math.cos(pa) * 28, y: player.y + Math.sin(pa) * 28, vx: Math.cos(pa) * spd, vy: Math.sin(pa) * spd, size: 2.0 + vfx.tier * 0.55, color: fxCol, life: 0.30 + vfx.tier * 0.03, maxLife: 0.30 + vfx.tier * 0.03 });
       }
     }
 
@@ -2599,35 +2615,35 @@
 
     if (player.domainTimer > 0) {
       const dp = toScreen(player.x, player.y), mTier = getMartialTier();
-      const curM = getCurrentMartial(), isAwk = player.awakened && curM.tier === '상승';
+      const curM = getCurrentMartial(), isAwk = player.awakened && curM.tier === '상승', vfx = getRealmVfxLevel();
       const fxCol = (isAwk && curM.trueColor) ? curM.trueColor : (curM.fxColor || state.faction.themeColor);
-      const effR = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.RADIUS * (mTier >= 2 ? 1.18 : 1.0);
+      const effR = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.RADIUS * (0.78 + vfx.tier * 0.11);
       const domImg = spriteAssets.vfx[`domain_${state.faction.key.toLowerCase()}`];
       ctx.save(); ctx.translate(dp.x, dp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
       if (domImg) {
-        ctx.globalAlpha = 0.78 + Math.sin(state.time * 6) * 0.14;
-        ctx.filter = `drop-shadow(0 0 12px ${fxCol})`;
+        ctx.globalAlpha = (0.52 + vfx.tier * 0.1) + Math.sin(state.time * 6) * 0.1;
+        ctx.filter = vfx.glow > 0 ? `saturate(${vfx.sat}) drop-shadow(0 0 ${vfx.glow}px ${fxCol})` : `saturate(${vfx.sat})`;
         ctx.rotate(state.time * 0.9);
         ctx.drawImage(domImg, -effR, -effR, effR * 2, effR * 2);
       }
       ctx.filter = 'none';
       ctx.strokeStyle = fxCol;
-      ctx.globalAlpha = 0.72 + Math.sin(state.time * 7) * 0.16;
-      ctx.lineWidth = isAwk ? 4.2 : 2.8;
+      ctx.globalAlpha = (0.38 + vfx.tier * 0.11) + Math.sin(state.time * 7) * 0.12;
+      ctx.lineWidth = isAwk ? 4.2 : (1.5 + vfx.tier * 0.65);
       ctx.beginPath(); ctx.arc(0, 0, effR * 0.94, 0, Math.PI * 2); ctx.stroke();
-      if (curM.fxStyle === 'maehwa') {
+      if (vfx.tier >= 2 && curM.fxStyle === 'maehwa') {
         ctx.fillStyle = '#ff85b3';
-        for (let p = 0; p < 8; p++) {
-          const pa = state.time * 1.6 + (p * Math.PI * 2) / 8;
-          ctx.beginPath(); ctx.arc(Math.cos(pa) * effR * 0.78, Math.sin(pa) * effR * 0.78, 6, 0, Math.PI * 2); ctx.fill();
+        for (let p = 0; p < 4 + vfx.tier; p++) {
+          const pa = state.time * 1.6 + (p * Math.PI * 2) / (4 + vfx.tier);
+          ctx.beginPath(); ctx.arc(Math.cos(pa) * effR * 0.78, Math.sin(pa) * effR * 0.78, 4 + vfx.tier * 0.6, 0, Math.PI * 2); ctx.fill();
         }
-      } else if (curM.fxStyle === 'taegeuk') {
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
+      } else if (vfx.tier >= 2 && curM.fxStyle === 'taegeuk') {
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(0, 0, effR * 0.62, state.time * 2, state.time * 2 + Math.PI); ctx.stroke();
         ctx.strokeStyle = '#38bdf8';
         ctx.beginPath(); ctx.arc(0, 0, effR * 0.62, state.time * 2 + Math.PI, state.time * 2 + Math.PI * 2); ctx.stroke();
-      } else if (curM.fxStyle === 'blade_basic' || curM.fxStyle === 'dragon' || curM.fxStyle === 'thunder_blade') {
-        ctx.strokeStyle = fxCol; ctx.lineWidth = 2.4;
+      } else if (vfx.tier >= 1 && (curM.fxStyle === 'blade_basic' || curM.fxStyle === 'dragon' || curM.fxStyle === 'thunder_blade')) {
+        ctx.strokeStyle = fxCol; ctx.lineWidth = 1.8 + vfx.tier * 0.4;
         ctx.beginPath();
         for (let k = 0; k < 8; k++) {
           const a = state.time * 0.8 + (k * Math.PI) / 4;
@@ -2742,22 +2758,24 @@
     }
 
     if (player.whirlTimer > 0) {
-      const wp = toScreen(player.x, player.y), mTier = getMartialTier();
-      const curM = getCurrentMartial(), isAwk = player.awakened && curM.tier === '상승';
+      const wp = toScreen(player.x, player.y);
+      const curM = getCurrentMartial(), isAwk = player.awakened && curM.tier === '상승', vfx = getRealmVfxLevel();
       const fxCol = (isAwk && curM.trueColor) ? curM.trueColor : (curM.fxColor || state.faction.themeColor);
       const whirlImg = spriteAssets.vfx[`whirl_${state.faction.key.toLowerCase()}`];
-      const wr = CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * (mTier >= 2 ? 1.22 : 1.0) * (curM.arcMult ? Math.min(1.18, curM.arcMult) : 1.0);
+      const wr = CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * (0.76 + vfx.tier * 0.11) * (curM.arcMult ? Math.min(1.18, curM.arcMult) : 1.0);
       ctx.save(); ctx.translate(wp.x, wp.y - 18); ctx.scale(1, CONFIG.ISO_SCALE_Y);
-      ctx.globalAlpha = 0.88;
+      ctx.globalAlpha = vfx.alpha * 0.9;
       ctx.rotate(player.whirlSpinAngle);
       if (whirlImg) {
-        ctx.filter = `drop-shadow(0 0 10px ${fxCol})`;
+        ctx.filter = vfx.glow > 0 ? `saturate(${vfx.sat}) drop-shadow(0 0 ${vfx.glow}px ${fxCol})` : `saturate(${vfx.sat})`;
         ctx.drawImage(whirlImg, -wr, -wr, wr * 2, wr * 2);
       }
-      ctx.filter = 'none';
-      ctx.strokeStyle = fxCol; ctx.lineWidth = isAwk ? 5 : 3.2;
-      ctx.beginPath(); ctx.arc(0, 0, wr * 0.9, 0, Math.PI * 1.4); ctx.stroke();
-      ctx.beginPath(); ctx.arc(0, 0, wr * 0.65, Math.PI, Math.PI * 2.35); ctx.stroke();
+      if (vfx.tier >= 1) {
+        ctx.filter = 'none';
+        ctx.strokeStyle = fxCol; ctx.lineWidth = isAwk ? 5 : (1.6 + vfx.tier * 0.8);
+        ctx.beginPath(); ctx.arc(0, 0, wr * 0.9, 0, Math.PI * 1.4); ctx.stroke();
+        if (vfx.tier >= 2) { ctx.beginPath(); ctx.arc(0, 0, wr * 0.65, Math.PI, Math.PI * 2.35); ctx.stroke(); }
+      }
       ctx.restore();
     }
 
@@ -2765,65 +2783,90 @@
       const gp = toScreen(gb.x, gb.y), ratio = gb.life / gb.maxLife;
       const bImg = spriteAssets.vfx[gb.vfxKey];
       const sc = gb.scale * (0.7 + (1 - ratio) * 0.55);
+      const gTier = gb.vfxTier !== undefined ? gb.vfxTier : 2;
+      const gAlpha = gb.vfxAlpha !== undefined ? gb.vfxAlpha : 1.0;
+      const gSat = gb.vfxSat !== undefined ? gb.vfxSat : 1.0;
+      const gGlow = gb.vfxGlow !== undefined ? gb.vfxGlow : 10;
       ctx.save(); ctx.translate(gp.x, gp.y - 12);
-      ctx.globalAlpha = Math.min(1, ratio * 1.6);
+      ctx.globalAlpha = Math.min(1, ratio * 1.6) * gAlpha;
       if (bImg) {
-        if (gb.color) ctx.filter = `drop-shadow(0 0 12px ${gb.color})`;
+        ctx.filter = (gGlow > 0 && gb.color) ? `saturate(${gSat}) drop-shadow(0 0 ${gGlow}px ${gb.color})` : `saturate(${gSat})`;
         ctx.drawImage(bImg, -bImg.width * 0.55 * sc, -bImg.height * 0.65 * sc, bImg.width * 1.1 * sc, bImg.height * 1.1 * sc);
       }
-      ctx.filter = 'none';
-      ctx.strokeStyle = gb.color || state.faction.themeColor;
-      ctx.lineWidth = 4 * ratio;
-      ctx.beginPath(); ctx.ellipse(0, 8, 72 * sc, 72 * sc * CONFIG.ISO_SCALE_Y, 0, 0, Math.PI * 2); ctx.stroke();
+      if (gTier >= 1) {
+        ctx.filter = 'none';
+        ctx.strokeStyle = gb.color || state.faction.themeColor;
+        ctx.lineWidth = (1.5 + gTier * 0.8) * ratio;
+        ctx.beginPath(); ctx.ellipse(0, 8, 68 * sc, 68 * sc * CONFIG.ISO_SCALE_Y, 0, 0, Math.PI * 2); ctx.stroke();
+      }
       ctx.restore();
     }
 
     for (const s of slashes) {
       const sp = toScreen(s.x, s.y), ratio = s.life / s.maxLife;
       const fLower = state.faction.key.toLowerCase();
-      const sImg = (s.martialId && spriteAssets.vfx['slash_' + s.martialId]) || (s.isHigh ? spriteAssets.vfx[`slash_high_${fLower}`] : spriteAssets.vfx.slash_low);
+      const sTier = s.vfxTier !== undefined ? s.vfxTier : 2;
+      const sScale = s.vfxScale !== undefined ? s.vfxScale : 1.0;
+      const sAlpha = s.vfxAlpha !== undefined ? s.vfxAlpha : 1.0;
+      const sSat = s.vfxSat !== undefined ? s.vfxSat : 1.0;
+      const sGlow = s.vfxGlow !== undefined ? s.vfxGlow : 8;
+      // 삼류(sTier === 0): 소박한 기본 참격 스프라이트 우선, 이류(1) 이상부터 무공 고유 화려한 검강/도강 발현
+      const sImg = (sTier === 0 && spriteAssets.vfx.slash_low)
+        ? spriteAssets.vfx.slash_low
+        : ((s.martialId && spriteAssets.vfx['slash_' + s.martialId]) || (s.isHigh ? spriteAssets.vfx[`slash_high_${fLower}`] : spriteAssets.vfx.slash_low));
       if (sImg) {
         ctx.save(); ctx.translate(sp.x, sp.y - 22); ctx.scale(1, CONFIG.ISO_SCALE_Y);
         ctx.rotate(s.angle);
         if (s.step === 2) ctx.scale(1, -1);
-        ctx.globalAlpha = Math.min(1, ratio * 1.5);
-        const r = s.range * (1.06 - ratio * 0.1);
-        if (s.isAwk) ctx.filter = `drop-shadow(0 0 10px ${s.color})`;
+        ctx.globalAlpha = Math.min(1, ratio * 1.5) * sAlpha;
+        const r = s.range * sScale * (1.04 - ratio * 0.1);
+        ctx.filter = (sGlow > 0) ? `saturate(${sSat}) drop-shadow(0 0 ${sGlow}px ${s.color})` : `saturate(${sSat})`;
         ctx.drawImage(sImg, -r, -r, r * 2, r * 2);
-        if (s.isAwk) {
-          ctx.strokeStyle = s.color; ctx.lineWidth = 4 * ratio;
+        if (sTier >= 2 || s.isAwk) {
+          ctx.filter = 'none';
+          ctx.strokeStyle = s.color; ctx.lineWidth = (s.isAwk ? 4.2 : 2.2 + sTier * 0.4) * ratio;
           ctx.beginPath(); ctx.arc(0, 0, r * 0.92, -s.arc * 0.45, s.arc * 0.45); ctx.stroke();
-          if (s.fxStyle === 'maehwa') {
+          if (s.isAwk && s.fxStyle === 'maehwa') {
             ctx.fillStyle = '#ff85b3';
             for (let p = 0; p < 5; p++) {
               const pa = (-0.5 + p * 0.25) * s.arc;
               const pr = r * (0.65 + (1 - ratio) * 0.35);
               ctx.beginPath(); ctx.arc(Math.cos(pa) * pr, Math.sin(pa) * pr, 5 * ratio, 0, Math.PI * 2); ctx.fill();
             }
-          } else if (s.fxStyle === 'taegeuk') {
+          } else if (s.isAwk && s.fxStyle === 'taegeuk') {
             ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3 * ratio;
             ctx.beginPath(); ctx.arc(0, 0, r * 0.72, -s.arc * 0.38, s.arc * 0.38); ctx.stroke();
           }
         }
         ctx.restore();
       } else {
-        ctx.save(); ctx.translate(sp.x, sp.y - 20); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = s.color; ctx.globalAlpha = ratio; ctx.lineWidth = s.step === 3 ? 20 * ratio : 13 * ratio; ctx.lineCap = 'round'; ctx.shadowColor = s.color; ctx.shadowBlur = 14;
-        ctx.beginPath(); ctx.arc(0, 0, s.range * (1.05 - ratio * 0.15), s.angle - s.arc * 0.5, s.angle + s.arc * 0.5); ctx.stroke(); ctx.restore();
+        ctx.save(); ctx.translate(sp.x, sp.y - 20); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = s.color; ctx.globalAlpha = ratio * sAlpha; ctx.lineWidth = (s.step === 3 ? 16 : 10) * sScale * ratio; ctx.lineCap = 'round';
+        if (sGlow > 0) { ctx.shadowColor = s.color; ctx.shadowBlur = sGlow; }
+        ctx.beginPath(); ctx.arc(0, 0, s.range * sScale * (1.05 - ratio * 0.15), s.angle - s.arc * 0.5, s.angle + s.arc * 0.5); ctx.stroke(); ctx.restore();
       }
     }
     for (const pr of projectiles) {
       const pp = toScreen(pr.x, pr.y);
-      const wImg = (pr.martialId && spriteAssets.vfx['slash_' + pr.martialId]) || (pr.vfxKey ? spriteAssets.vfx[pr.vfxKey] : null);
+      const pTier = pr.vfxTier !== undefined ? pr.vfxTier : 2;
+      const pScale = pr.vfxScale !== undefined ? pr.vfxScale : 1.0;
+      const pAlpha = pr.vfxAlpha !== undefined ? pr.vfxAlpha : 1.0;
+      const pSat = pr.vfxSat !== undefined ? pr.vfxSat : 1.0;
+      const pGlow = pr.vfxGlow !== undefined ? pr.vfxGlow : 8;
+      const wImg = (pTier === 0 && spriteAssets.vfx.slash_low)
+        ? spriteAssets.vfx.slash_low
+        : ((pr.martialId && spriteAssets.vfx['slash_' + pr.martialId]) || (pr.vfxKey ? spriteAssets.vfx[pr.vfxKey] : null));
       ctx.save(); ctx.translate(pp.x, pp.y - 18); ctx.rotate(pr.angle);
+      ctx.globalAlpha = pAlpha;
       if (wImg) {
-        const sc = (pr.martialId && spriteAssets.vfx['slash_' + pr.martialId]) ? (pr.isHigh ? 0.32 : 0.25) : (pr.isHigh ? 0.68 : 0.52);
-        if (pr.color) ctx.filter = `drop-shadow(0 0 8px ${pr.color})`;
+        const baseSc = (pr.martialId && spriteAssets.vfx['slash_' + pr.martialId] && pTier > 0) ? 0.28 : 0.42;
+        const sc = baseSc * pScale;
+        ctx.filter = (pGlow > 0 && pr.color) ? `saturate(${pSat}) drop-shadow(0 0 ${pGlow}px ${pr.color})` : `saturate(${pSat})`;
         ctx.drawImage(wImg, -wImg.width * sc * 0.5, -wImg.height * sc * 0.5, wImg.width * sc, wImg.height * sc);
       } else {
-        ctx.shadowColor = pr.color; ctx.shadowBlur = 14;
-        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = pr.color; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(0, 0, 18, -0.85, 0.85); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-10, -7); ctx.lineTo(-4, 0); ctx.lineTo(-10, 7); ctx.closePath(); ctx.fill();
+        if (pGlow > 0) { ctx.shadowColor = pr.color; ctx.shadowBlur = pGlow; }
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = pr.color; ctx.lineWidth = 2 + pTier * 0.5;
+        ctx.beginPath(); ctx.arc(0, 0, 14 * pScale, -0.85, 0.85); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(14 * pScale, 0); ctx.lineTo(-9 * pScale, -6 * pScale); ctx.lineTo(-3 * pScale, 0); ctx.lineTo(-9 * pScale, 6 * pScale); ctx.closePath(); ctx.fill();
       }
       ctx.restore();
     }
