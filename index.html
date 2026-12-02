@@ -1399,21 +1399,15 @@
 
   const SIMBEOP_ROADMAP = {
     JEONGPA: [
-      { minRealm: 0, name: '화산·무당 기초심법' },
-      { minRealm: 2, name: '자하신공 / 무당구양공' },
-      { minRealm: 4, name: '태극신공 / 순양무극공' },
+      { minRealm: 0, name: '청명심법 (淸明心法)' },
       { minRealm: 7, name: '자연공 (自然功)' }
     ],
     SAPA: [
-      { minRealm: 0, name: '흑풍심법' },
-      { minRealm: 2, name: '구음절맥공 / 혈풍심법' },
-      { minRealm: 4, name: '혈마대법 / 만독진경' },
+      { minRealm: 0, name: '흑풍심법 (黑風心法)' },
       { minRealm: 7, name: '자연공 (自然功)' }
     ],
     CHEONMA: [
-      { minRealm: 0, name: '소마공' },
-      { minRealm: 2, name: '대마신공' },
-      { minRealm: 4, name: '천마신공' },
+      { minRealm: 0, name: '소마공 (小魔功)' },
       { minRealm: 7, name: '자연공 (自然功)' }
     ]
   };
@@ -1441,58 +1435,58 @@
 
   const MARTIAL_ARTS = {
     JEONGPA: [
-      // 정파 - 검 (7단계)
-      { id: 'jp_s_0', iconId: 'jp_yukap', kind: '검법', name: '정파기본검법', simbeop: '화산·무당 기초심법', tier: '초입', reqRealm: 0, atkMult: 1.00, arcMult: 1.00, fxStyle: 'basic', fxColor: '#74c0fc', skills: ['정파회전검', '정파파산참', '정파일섬기', '정파호신진'], desc: '찌르기·베기 중심의 정교한 4타 기본 콤보.' },
-      { id: 'jp_s_1', iconId: 'jp_yukap', kind: '검법', name: '육합검법', simbeop: '화산·무당 기초심법', tier: '이류', reqRealm: 1, atkMult: 1.08, arcMult: 1.06, fxStyle: 'basic', fxColor: '#60a5fa', skills: ['육합회전검', '육합반격참', '육합일섬기', '육합호신진'], desc: '사방을 방어하며 반격하는 균형 잡힌 연계 검술.' },
-      { id: 'jp_s_2', iconId: 'jp_maehwa', kind: '검법', name: '매화검법', simbeop: '자하신공 / 무당구양공', tier: '일류', reqRealm: 2, atkMult: 1.18, arcMult: 1.14, fxStyle: 'maehwa', fxColor: '#f472b6', skills: ['매화선풍무', '낙화분신참', '매화검영', '매화호신진'], desc: '검끝에서 매화 잎 형태의 검영이 흩날리는 전방 광역 쾌검.' },
-      { id: 'jp_s_3', iconId: 'jp_maehwa', kind: '검법', name: '이십사수매화검법', simbeop: '자하신공 / 무당구양공', tier: '절정', reqRealm: 3, atkMult: 1.30, arcMult: 1.20, fxStyle: 'maehwa', fxColor: '#ff6b9d', trueColor: '#ff6b9d', skills: ['만화매화무', '이십사수연환참', '매화검우', '화산매화진'], desc: '24연타의 환영 검기를 쏟아내며 적의 방어를 뚫는 주력 딜링기.' },
-      { id: 'jp_s_4', iconId: 'jp_taegeuk', kind: '검법', name: '자하검기', simbeop: '태극신공 / 순양무극공', tier: '초절정', reqRealm: 4, atkMult: 1.42, arcMult: 1.24, fxStyle: 'maehwa', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['자하선풍무', '자하관통참', '자하원거리검기', '자하수호진'], desc: '보랏빛 검기를 무기에 둘러 사거리 증가 및 원거리 검기 발사.' },
-      { id: 'jp_s_5', iconId: 'jp_taegeuk', kind: '검법', name: '태극혜검', simbeop: '태극신공 / 순양무극공', tier: '화경', reqRealm: 5, atkMult: 1.56, arcMult: 1.28, fxStyle: 'taegeuk', fxColor: '#a5f3fc', trueColor: '#a5f3fc', skills: ['태극선풍무', '음양합벽참', '태극무극기', '태극성신진'], desc: '적의 공격을 흘려보내며 반격하고, 모든 검술의 후딜레이 캔슬.' },
-      { id: 'jp_s_6', iconId: 'jp_taegeuk', kind: '검법', name: '만검귀종 (萬劍歸宗)', simbeop: '태극신공 / 순양무극공', tier: '현경', reqRealm: 6, atkMult: 1.78, arcMult: 1.36, fxStyle: 'taegeuk', fxColor: '#fde047', trueColor: '#fde047', skills: ['만검선풍진', '천검강림참', '만검귀종포', '만검절대영역'], desc: '허공에 수십 자루의 기검을 소환해 전장을 일소하는 궁극 절학.' },
-      // 정파 - 도 (7단계)
-      { id: 'jp_b_0', iconId: 'jp_palgwae', kind: '도법', name: '정파기본도법', simbeop: '화산·무당 기초심법', tier: '초입', reqRealm: 0, atkMult: 1.04, arcMult: 1.12, fxStyle: 'blade_basic', fxColor: '#fbbf24', skills: ['정파선풍도', '정파중격참', '정파도강파', '정파방어진'], desc: '크고 묵직하게 베어 내리는 3타 기본 콤보.' },
-      { id: 'jp_b_1', iconId: 'jp_palgwae', kind: '도법', name: '팔괘도법', simbeop: '화산·무당 기초심법', tier: '이류', reqRealm: 1, atkMult: 1.12, arcMult: 1.20, fxStyle: 'blade_basic', fxColor: '#fcc419', skills: ['팔괘선풍도', '팔괘진산벽', '팔괘도강파', '팔괘수호진'], desc: '팔방으로 회전하며 주변 적을 밀어내는(넉백) 광역 방어 도법.' },
-      { id: 'jp_b_2', iconId: 'jp_palgwae', kind: '도법', name: '복마도법', simbeop: '자하신공 / 무당구양공', tier: '일류', reqRealm: 2, atkMult: 1.22, arcMult: 1.24, fxStyle: 'blade_basic', fxColor: '#f59e0b', skills: ['복마회전도', '파사금강참', '복마황금파', '파사결계진'], desc: '황금빛 파사(破邪)의 기운을 실어 사파·마기 계열 적에게 추가 피해.' },
-      { id: 'jp_b_3', iconId: 'jp_cheongryong', kind: '도법', name: '춘추대도법', simbeop: '자하신공 / 무당구양공', tier: '절정', reqRealm: 3, atkMult: 1.34, arcMult: 1.30, fxStyle: 'dragon', fxColor: '#38bdf8', trueColor: '#38bdf8', skills: ['춘추선풍무', '춘추단악참', '반월대도강', '춘추수호진'], desc: '거대한 도기(刀氣)를 반월 형태로 날려 일직선상의 적을 양단.' },
-      { id: 'jp_b_4', iconId: 'jp_cheongryong', kind: '도법', name: '금강항마도', simbeop: '태극신공 / 순양무극공', tier: '초절정', reqRealm: 4, atkMult: 1.46, arcMult: 1.32, fxStyle: 'dragon', fxColor: '#eab308', trueColor: '#eab308', skills: ['금강회천무', '항마폭쇄참', '금강관통파', '금강불괴진'], desc: '시전 중 슈퍼아머(경직 면역) 부여 및 방어력 관통 폭발 타격.' },
-      { id: 'jp_b_5', iconId: 'jp_cheongryong', kind: '도법', name: '무극도결', simbeop: '태극신공 / 순양무극공', tier: '화경', reqRealm: 5, atkMult: 1.60, arcMult: 1.36, fxStyle: 'dragon', fxColor: '#22d3ee', trueColor: '#22d3ee', skills: ['무극도풍무', '무극파강참', '무극연환도강', '무극도영역'], desc: '힘과 부드러움이 합쳐져 도신에서 끊임없이 도강(刀罡)이 뿜어짐.' },
-      { id: 'jp_b_6', iconId: 'jp_cheongryong', kind: '도법', name: '개천벽지도 (開天闢地刀)', simbeop: '태극신공 / 순양무극공', tier: '현경', reqRealm: 6, atkMult: 1.84, arcMult: 1.44, fxStyle: 'dragon', fxColor: '#fde047', trueColor: '#fde047', skills: ['개천선풍도', '대지붕괴참', '벽지황금도강', '개천절대진'], desc: '하늘을 가르는 거대한 황금 도강을 내리꽂아 대지를 붕괴시키는 절학.' }
+      // 정파 - 기초 검법 (삼류·이류·일류)
+      { id: 'jp_s_0', iconId: 'jp_yukap', kind: '검법', name: '정파기본검법', simbeop: '청명심법 (淸明心法)', tier: '초입', reqRealm: 0, atkMult: 1.00, arcMult: 1.00, fxStyle: 'basic', fxColor: '#74c0fc', skills: ['정파회전검', '정파파산참', '정파일섬기', '정파호신진'], desc: '찌르기·베기 중심의 정교한 4타 기본 콤보.' },
+      { id: 'jp_s_1', iconId: 'jp_yukap', kind: '검법', name: '육합검법', simbeop: '청명심법 (淸明心法)', tier: '이류', reqRealm: 1, atkMult: 1.08, arcMult: 1.06, fxStyle: 'basic', fxColor: '#60a5fa', skills: ['육합회전검', '육합반격참', '육합일섬기', '육합호신진'], desc: '사방을 방어하며 반격하는 균형 잡힌 연계 검술.' },
+      { id: 'jp_s_2', iconId: 'jp_maehwa', kind: '검법', name: '매화검법', simbeop: '청명심법 (淸明心法)', tier: '일류', reqRealm: 2, atkMult: 1.18, arcMult: 1.14, fxStyle: 'maehwa', fxColor: '#f472b6', skills: ['매화선풍무', '낙화분신참', '매화검영', '매화호신진'], desc: '검끝에서 매화 잎 형태의 검영이 흩날리는 전방 광역 쾌검.' },
+      // 정파 - 상승 검법 (3종, 1:1 내공심법)
+      { id: 'jp_s_3', iconId: 'jp_maehwa', kind: '검법', name: '자하매화검 (紫霞梅花劍)', simbeop: '자하신공 (紫霞神功)', tier: '상승', reqRealm: 3, atkMult: 1.42, arcMult: 1.24, fxStyle: 'maehwa', fxColor: '#ff6b9d', trueColor: '#ff6b9d', skills: ['만화매화무', '자하연환참', '매화검우', '화산매화진'], desc: '만발한 매화 검영에 보랏빛 자하진기를 실어 적의 호신강기를 뚫고 연환 타격하는 쾌검.' },
+      { id: 'jp_s_4', iconId: 'jp_taegeuk', kind: '검법', name: '태극혜검 (太極慧劍)', simbeop: '태극현공 (太極玄功)', tier: '상승', reqRealm: 3, atkMult: 1.48, arcMult: 1.28, fxStyle: 'taegeuk', fxColor: '#a5f3fc', trueColor: '#a5f3fc', skills: ['태극선풍무', '음양합벽참', '태극무극기', '태극성신진'], desc: '강유(剛柔)와 음양의 이치를 검끝에 담아 적의 공세를 흘려보내며 후딜레이 없이 반격하는 묘검.' },
+      { id: 'jp_s_5', iconId: 'jp_taegeuk', kind: '검법', name: '만검귀종 (萬劍歸宗)', simbeop: '순양무극공 (純陽無極功)', tier: '상승', reqRealm: 3, atkMult: 1.54, arcMult: 1.32, fxStyle: 'taegeuk', fxColor: '#fde047', trueColor: '#fde047', skills: ['만검선풍진', '천검강림참', '만검귀종포', '만검절대영역'], desc: '순양의 진기로 허공에 무수한 기검(氣劍)을 응축해 전장을 일소하는 정파 최상승 검결.' },
+      // 정파 - 기초 도법 (삼류·이류·일류)
+      { id: 'jp_b_0', iconId: 'jp_palgwae', kind: '도법', name: '정파기본도법', simbeop: '청명심법 (淸明心法)', tier: '초입', reqRealm: 0, atkMult: 1.04, arcMult: 1.12, fxStyle: 'blade_basic', fxColor: '#fbbf24', skills: ['정파선풍도', '정파중격참', '정파도강파', '정파방어진'], desc: '크고 묵직하게 베어 내리는 3타 기본 콤보.' },
+      { id: 'jp_b_1', iconId: 'jp_palgwae', kind: '도법', name: '팔괘도법', simbeop: '청명심법 (淸明心法)', tier: '이류', reqRealm: 1, atkMult: 1.12, arcMult: 1.20, fxStyle: 'blade_basic', fxColor: '#fcc419', skills: ['팔괘선풍도', '팔괘진산벽', '팔괘도강파', '팔괘수호진'], desc: '팔방으로 회전하며 주변 적을 밀어내는(넉백) 광역 방어 도법.' },
+      { id: 'jp_b_2', iconId: 'jp_palgwae', kind: '도법', name: '복마도법', simbeop: '청명심법 (淸明心法)', tier: '일류', reqRealm: 2, atkMult: 1.22, arcMult: 1.24, fxStyle: 'blade_basic', fxColor: '#f59e0b', skills: ['복마회전도', '파사금강참', '복마황금파', '파사결계진'], desc: '황금빛 파사(破邪)의 기운을 실어 사파·마기 계열 적에게 추가 피해.' },
+      // 정파 - 상승 도법 (3종, 1:1 내공심법)
+      { id: 'jp_b_3', iconId: 'jp_cheongryong', kind: '도법', name: '춘추청룡도 (春秋靑龍刀)', simbeop: '청룡진기 (靑龍眞氣)', tier: '상승', reqRealm: 3, atkMult: 1.44, arcMult: 1.30, fxStyle: 'dragon', fxColor: '#38bdf8', trueColor: '#38bdf8', skills: ['춘추선풍무', '청룡단악참', '반월대도강', '춘추수호진'], desc: '청룡의 진기를 도신에 감아 거대한 반월 도기(刀氣)로 일직선상의 적을 양단하는 정통 패도.' },
+      { id: 'jp_b_4', iconId: 'jp_cheongryong', kind: '도법', name: '금강항마도 (金剛降魔刀)', simbeop: '금강불괴공 (金剛不壞功)', tier: '상승', reqRealm: 3, atkMult: 1.50, arcMult: 1.34, fxStyle: 'dragon', fxColor: '#eab308', trueColor: '#eab308', skills: ['금강회천무', '항마폭쇄참', '금강관통파', '금강불괴진'], desc: '불멸의 금강 호신강기로 경직을 무시하고 파사(破邪)의 일격을 꽂아 넣는 강맹한 도법.' },
+      { id: 'jp_b_5', iconId: 'jp_cheongryong', kind: '도법', name: '개천벽지도 (開天闢地刀)', simbeop: '무극천도공 (無極天道功)', tier: '상승', reqRealm: 3, atkMult: 1.58, arcMult: 1.38, fxStyle: 'dragon', fxColor: '#fde047', trueColor: '#fde047', skills: ['개천선풍도', '대지붕괴참', '벽지황금도강', '개천절대진'], desc: '무극의 천도(天道) 진기를 응축해 하늘과 대지를 동시에 가르는 황금 도강을 내리꽂는 절학.' }
     ],
     SAPA: [
-      // 사파 - 검 (7단계)
-      { id: 'sp_s_0', iconId: 'sp_heukho', kind: '검법', name: '흑사검법', simbeop: '흑풍심법', tier: '초입', reqRealm: 0, atkMult: 1.02, arcMult: 1.00, fxStyle: 'basic', fxColor: '#b197fc', skills: ['흑사선풍검', '흑사급소참', '흑사독기파', '흑사살기진'], desc: '급소를 노려 빠르게 찌르는 변칙적인 4타 기본 콤보.' },
-      { id: 'sp_s_1', iconId: 'sp_heukho', kind: '검법', name: '독사출동검', simbeop: '흑풍심법', tier: '이류', reqRealm: 1, atkMult: 1.10, arcMult: 1.05, fxStyle: 'basic', fxColor: '#20c997', skills: ['독사난무검', '독아출혈참', '맹독검기파', '독무결계진'], desc: '짧은 돌진과 함께 적에게 중독 및 출혈 디버프 부여.' },
-      { id: 'sp_s_2', iconId: 'sp_mukhyang', kind: '검법', name: '탈명연환검', simbeop: '구음절맥공 / 혈풍심법', tier: '일류', reqRealm: 2, atkMult: 1.20, arcMult: 1.12, fxStyle: 'mukhyang', fxColor: '#a855f7', skills: ['탈명회전검', '배후기습참', '탈명연환기', '암살영역진'], desc: '적의 배후로 파고들어 빈틈을 찌르는 백어택·치명타 특화 검술.' },
-      { id: 'sp_s_3', iconId: 'sp_mukhyang', kind: '검법', name: '구음백골검', simbeop: '구음절맥공 / 혈풍심법', tier: '절정', reqRealm: 3, atkMult: 1.32, arcMult: 1.18, fxStyle: 'mukhyang', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['구음한기무', '백골쇄신참', '구음음독파', '구음절맥진'], desc: '음독하고 차가운 검기로 적의 이동 속도와 방어력을 대폭 저하.' },
-      { id: 'sp_s_4', iconId: 'sp_mukhyang', kind: '검법', name: '혈영검기', simbeop: '혈마대법 / 만독진경', tier: '초절정', reqRealm: 4, atkMult: 1.44, arcMult: 1.22, fxStyle: 'mukhyang', fxColor: '#f43f5e', trueColor: '#f43f5e', skills: ['혈영선풍무', '흡혈쇄골참', '혈영검기파', '혈영흡성진'], desc: '붉고 검은 검기가 뿜어져 나오며 출혈 상태 적 공격 시 체력 흡수.' },
-      { id: 'sp_s_5', iconId: 'sp_mukhyang', kind: '검법', name: '무영살검', simbeop: '혈마대법 / 만독진경', tier: '화경', reqRealm: 5, atkMult: 1.58, arcMult: 1.26, fxStyle: 'mukhyang', fxColor: '#e599f7', trueColor: '#e599f7', skills: ['무영분신무', '살수연환참', '무영검강파', '무영암살진'], desc: '잔상을 남기며 사방에서 동시에 찌르는 듯한 초고속 연환 살초.' },
-      { id: 'sp_s_6', iconId: 'sp_mukhyang', kind: '검법', name: '멸혼절명검 (滅魂絕命劍)', simbeop: '혈마대법 / 만독진경', tier: '현경', reqRealm: 6, atkMult: 1.80, arcMult: 1.34, fxStyle: 'mukhyang', fxColor: '#fb7185', trueColor: '#fb7185', skills: ['멸혼선풍진', '절명일섬참', '영혼파괴기', '멸혼절대영역'], desc: '적의 그림자를 꿰뚫어 영혼과 육신을 동시에 파괴하는 암살 절학.' },
-      // 사파 - 도 (7단계)
-      { id: 'sp_b_0', iconId: 'sp_gwangpung', kind: '도법', name: '흑호도법', simbeop: '흑풍심법', tier: '초입', reqRealm: 0, atkMult: 1.06, arcMult: 1.14, fxStyle: 'blade_basic', fxColor: '#fb923c', skills: ['흑호폭도무', '흑호내려찍기', '흑호도강파', '흑호수호진'], desc: '거칠고 묵직하게 찍어 누르는 실전 위주 3타 기본 콤보.' },
-      { id: 'sp_b_1', iconId: 'sp_gwangpung', kind: '도법', name: '광풍도법', simbeop: '흑풍심법', tier: '이류', reqRealm: 1, atkMult: 1.14, arcMult: 1.22, fxStyle: 'blade_basic', fxColor: '#20c997', skills: ['광풍선풍도', '질풍파쇄참', '광풍질주파', '폭풍혈진'], desc: '회오리처럼 도를 휘두르며 주변 적을 끌어당기는 난전형 도법.' },
-      { id: 'sp_b_2', iconId: 'sp_sura', kind: '도법', name: '질풍파쇄도', simbeop: '구음절맥공 / 혈풍심법', tier: '일류', reqRealm: 2, atkMult: 1.24, arcMult: 1.26, fxStyle: 'poison_blade', fxColor: '#f59e0b', skills: ['질풍회전도', '가드파쇄참', '질풍충격파', '파쇄살기진'], desc: '적의 가드(방어)를 강제로 부수고 기절(스턴)을 유발하는 강타.' },
-      { id: 'sp_b_3', iconId: 'sp_sura', kind: '도법', name: '혈풍도법', simbeop: '구음절맥공 / 혈풍심법', tier: '절정', reqRealm: 3, atkMult: 1.36, arcMult: 1.30, fxStyle: 'poison_blade', fxColor: '#ef4444', trueColor: '#ef4444', skills: ['혈풍선풍무', '혈기폭발참', '피바람도강', '혈풍아비진'], desc: '도를 휘두를 때마다 붉은 피바람(혈기)이 일어나 광역 출혈 유발.' },
-      { id: 'sp_b_4', iconId: 'sp_sura', kind: '도법', name: '패왕도법', simbeop: '혈마대법 / 만독진경', tier: '초절정', reqRealm: 4, atkMult: 1.48, arcMult: 1.34, fxStyle: 'poison_blade', fxColor: '#ffa94d', trueColor: '#ffa94d', skills: ['패왕회천무', '패왕멸살참', '패왕부채꼴파', '패왕광기진'], desc: '체력이 낮을수록 공격력이 폭증하며 전방 부채꼴 범위를 초토화.' },
-      { id: 'sp_b_5', iconId: 'sp_sura', kind: '도법', name: '수라혈도', simbeop: '혈마대법 / 만독진경', tier: '화경', reqRealm: 5, atkMult: 1.62, arcMult: 1.38, fxStyle: 'poison_blade', fxColor: '#f97316', trueColor: '#f97316', skills: ['수라월륜무', '역혈강타참', '월강혈월파', '수라아비진'], desc: '광기 어린 속도로 난무하며 타격마다 적의 내력을 태워버림.' },
-      { id: 'sp_b_6', iconId: 'sp_sura', kind: '도법', name: '패왕멸세도 (霸王滅世刀)', simbeop: '혈마대법 / 만독진경', tier: '현경', reqRealm: 6, atkMult: 1.86, arcMult: 1.46, fxStyle: 'poison_blade', fxColor: '#fbbf24', trueColor: '#fbbf24', skills: ['패왕멸세무', '대지분쇄참', '멸세혈풍도강', '패왕절대영역'], desc: '압도적인 패기로 전방 모든 지형과 적을 일격에 분쇄하는 패왕 절학.' }
+      // 사파 - 기초 검법 (삼류·이류·일류)
+      { id: 'sp_s_0', iconId: 'sp_heukho', kind: '검법', name: '흑사검법', simbeop: '흑풍심법 (黑風心法)', tier: '초입', reqRealm: 0, atkMult: 1.02, arcMult: 1.00, fxStyle: 'basic', fxColor: '#b197fc', skills: ['흑사선풍검', '흑사급소참', '흑사독기파', '흑사살기진'], desc: '급소를 노려 빠르게 찌르는 변칙적인 4타 기본 콤보.' },
+      { id: 'sp_s_1', iconId: 'sp_heukho', kind: '검법', name: '독사출동검', simbeop: '흑풍심법 (黑風心法)', tier: '이류', reqRealm: 1, atkMult: 1.10, arcMult: 1.05, fxStyle: 'basic', fxColor: '#20c997', skills: ['독사난무검', '독아출혈참', '맹독검기파', '독무결계진'], desc: '짧은 돌진과 함께 적에게 중독 및 출혈 디버프 부여.' },
+      { id: 'sp_s_2', iconId: 'sp_mukhyang', kind: '검법', name: '탈명연환검', simbeop: '흑풍심법 (黑風心法)', tier: '일류', reqRealm: 2, atkMult: 1.20, arcMult: 1.12, fxStyle: 'mukhyang', fxColor: '#a855f7', skills: ['탈명회전검', '배후기습참', '탈명연환기', '암살영역진'], desc: '적의 배후로 파고들어 빈틈을 찌르는 백어택·치명타 특화 검술.' },
+      // 사파 - 상승 검법 (3종, 1:1 내공심법)
+      { id: 'sp_s_3', iconId: 'sp_mukhyang', kind: '검법', name: '구음백골검 (九陰白骨劍)', simbeop: '구음절맥공 (九陰絕脈功)', tier: '상승', reqRealm: 3, atkMult: 1.44, arcMult: 1.22, fxStyle: 'mukhyang', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['구음한기무', '백골쇄신참', '구음음독파', '구음절맥진'], desc: '뼈를 얼리는 구음 한기와 음독 검기로 적의 경맥을 끊고 방어력을 무너뜨리는 음검.' },
+      { id: 'sp_s_4', iconId: 'sp_mukhyang', kind: '검법', name: '혈영탈명검 (血影奪命劍)', simbeop: '혈마흡성공 (血魔吸星功)', tier: '상승', reqRealm: 3, atkMult: 1.50, arcMult: 1.26, fxStyle: 'mukhyang', fxColor: '#f43f5e', trueColor: '#f43f5e', skills: ['혈영선풍무', '흡혈쇄골참', '혈영검기파', '혈영흡성진'], desc: '붉은 혈영(血影)을 남겨 적의 정기를 빨아들이고 출혈 상태에서 기혈을 흡수하는 마성 쾌검.' },
+      { id: 'sp_s_5', iconId: 'sp_mukhyang', kind: '검법', name: '멸혼무영검 (滅魂無影劍)', simbeop: '만독무형공 (萬毒無形功)', tier: '상승', reqRealm: 3, atkMult: 1.56, arcMult: 1.30, fxStyle: 'mukhyang', fxColor: '#fb7185', trueColor: '#fb7185', skills: ['무영분신무', '절명일섬참', '만독무형파', '멸혼절대영역'], desc: '소리도 그림자도 없이 만독의 기운을 실어 적의 혼백과 육신을 동시에 꿰뚫는 암살 절학.' },
+      // 사파 - 기초 도법 (삼류·이류·일류)
+      { id: 'sp_b_0', iconId: 'sp_gwangpung', kind: '도법', name: '흑호도법', simbeop: '흑풍심법 (黑風心法)', tier: '초입', reqRealm: 0, atkMult: 1.06, arcMult: 1.14, fxStyle: 'blade_basic', fxColor: '#fb923c', skills: ['흑호폭도무', '흑호내려찍기', '흑호도강파', '흑호수호진'], desc: '거칠고 묵직하게 찍어 누르는 실전 위주 3타 기본 콤보.' },
+      { id: 'sp_b_1', iconId: 'sp_gwangpung', kind: '도법', name: '광풍도법', simbeop: '흑풍심법 (黑風心法)', tier: '이류', reqRealm: 1, atkMult: 1.14, arcMult: 1.22, fxStyle: 'blade_basic', fxColor: '#20c997', skills: ['광풍선풍도', '질풍파쇄참', '광풍질주파', '폭풍혈진'], desc: '회오리처럼 도를 휘두르며 주변 적을 끌어당기는 난전형 도법.' },
+      { id: 'sp_b_2', iconId: 'sp_sura', kind: '도법', name: '질풍파쇄도', simbeop: '흑풍심법 (黑風心法)', tier: '일류', reqRealm: 2, atkMult: 1.24, arcMult: 1.26, fxStyle: 'poison_blade', fxColor: '#f59e0b', skills: ['질풍회전도', '가드파쇄참', '질풍충격파', '파쇄살기진'], desc: '적의 가드(방어)를 강제로 부수고 기절(스턴)을 유발하는 강타.' },
+      // 사파 - 상승 도법 (3종, 1:1 내공심법)
+      { id: 'sp_b_3', iconId: 'sp_sura', kind: '도법', name: '혈풍아비도 (血風阿鼻刀)', simbeop: '혈풍광기공 (血風狂氣功)', tier: '상승', reqRealm: 3, atkMult: 1.46, arcMult: 1.30, fxStyle: 'poison_blade', fxColor: '#ef4444', trueColor: '#ef4444', skills: ['혈풍선풍무', '혈기폭발참', '피바람도강', '혈풍아비진'], desc: '광기 어린 혈풍을 일으켜 사방의 적에게 끊임없는 출혈과 아비규환을 선사하는 난전 도법.' },
+      { id: 'sp_b_4', iconId: 'sp_sura', kind: '도법', name: '수라역혈도 (修羅逆血刀)', simbeop: '수라전투경 (修羅戰鬪經)', tier: '상승', reqRealm: 3, atkMult: 1.52, arcMult: 1.34, fxStyle: 'poison_blade', fxColor: '#f97316', trueColor: '#f97316', skills: ['수라월륜무', '역혈강타참', '월강혈월파', '수라아비진'], desc: '혈맥을 역류시켜 폭발적인 투기(鬪氣)를 끌어내고 타격마다 적의 내력을 태워버리는 수라 도법.' },
+      { id: 'sp_b_5', iconId: 'sp_sura', kind: '도법', name: '패왕멸세도 (霸王滅世刀)', simbeop: '패왕진천공 (霸王震天功)', tier: '상승', reqRealm: 3, atkMult: 1.60, arcMult: 1.38, fxStyle: 'poison_blade', fxColor: '#fbbf24', trueColor: '#fbbf24', skills: ['패왕멸세무', '대지분쇄참', '멸세혈풍도강', '패왕절대영역'], desc: '진천(震天)의 패기로 체력이 낮을수록 위력이 폭증하며 전방 모든 적을 일격에 분쇄하는 패왕 절학.' }
     ],
     CHEONMA: [
-      // 천마신교 - 검 (7단계)
-      { id: 'cm_s_0', iconId: 'cm_mahyeol', kind: '검법', name: '마혼검법', simbeop: '소마공', tier: '입문', reqRealm: 0, atkMult: 1.04, arcMult: 1.00, fxStyle: 'basic', fxColor: '#ff6b6b', skills: ['마혼선풍검', '마혼일격참', '마혼검기파', '마혼결계'], desc: '감정을 배제하고 최소한의 움직임으로 적을 베는 기본 콤보.' },
-      { id: 'cm_s_1', iconId: 'cm_mahyeol', kind: '검법', name: '흑염검결', simbeop: '소마공', tier: '입마', reqRealm: 1, atkMult: 1.12, arcMult: 1.06, fxStyle: 'basic', fxColor: '#e11d48', skills: ['흑염선풍무', '흑염관통참', '흑염마기파', '흑염수호진'], desc: '검신에 칠흑 같은 마기를 둘러 추가 암흑 피해 부여.' },
-      { id: 'cm_s_2', iconId: 'cm_hyulryong', kind: '검법', name: '혈마검법', simbeop: '대마신공', tier: '마장', reqRealm: 2, atkMult: 1.22, arcMult: 1.14, fxStyle: 'blood_dragon', fxColor: '#dc2626', skills: ['혈마회전무', '혈마폭발참', '혈마연쇄파', '혈마영역진'], desc: '적을 벨 때마다 붉은 마기가 폭발하며 주변 적에게 연쇄 피해.' },
-      { id: 'cm_s_3', iconId: 'cm_hyulryong', kind: '검법', name: '천마검법 (초식)', simbeop: '대마신공', tier: '마존', reqRealm: 3, atkMult: 1.35, arcMult: 1.20, fxStyle: 'blood_dragon', fxColor: '#ff4d4d', trueColor: '#ff4d4d', skills: ['천마선풍무', '천마제압참', '흑천검우파', '천마위압진'], desc: '거대한 검은 검기가 하늘에서 쏟아져 내려 광역 제압.' },
-      { id: 'cm_s_4', iconId: 'cm_hyulryong', kind: '검법', name: '천마강림검', simbeop: '천마신공', tier: '진마', reqRealm: 4, atkMult: 1.48, arcMult: 1.24, fxStyle: 'blood_dragon', fxColor: '#f43f5e', trueColor: '#f43f5e', skills: ['강림회천무', '천마강림참', '위압검강파', '강림절대진'], desc: '천마군림보와 연계하여 착지 지점의 적을 무릎 꿇리는(강제 경직) 일격.' },
-      { id: 'cm_s_5', iconId: 'cm_hyulryong', kind: '검법', name: '만마조종검', simbeop: '천마신공', tier: '극마', reqRealm: 5, atkMult: 1.62, arcMult: 1.30, fxStyle: 'blood_dragon', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['만마소용돌이', '만마흡성참', '칠흑검강파', '만마조종진'], desc: '칠흑 같은 검강이 소용돌이치며 적의 투사체와 내력을 흡수.' },
-      { id: 'cm_s_6', iconId: 'cm_hyulryong', kind: '검법', name: '천마멸세검 (天魔滅世劍)', simbeop: '천마신공', tier: '탈마', reqRealm: 6, atkMult: 1.85, arcMult: 1.38, fxStyle: 'blood_dragon', fxColor: '#fde047', trueColor: '#fde047', skills: ['천마멸세무', '멸세일검참', '천마종말기', '탈마절대영역'], desc: '마성을 초월한 순수한 파괴의 일검으로 화면 전체를 가르는 궁극 절학.' },
-      // 천마신교 - 도 (7단계)
-      { id: 'cm_b_0', iconId: 'cm_sura', kind: '도법', name: '흑혈도법', simbeop: '소마공', tier: '입문', reqRealm: 0, atkMult: 1.08, arcMult: 1.14, fxStyle: 'blade_basic', fxColor: '#ff922b', skills: ['흑혈선풍무', '흑혈돌진참', '흑혈도강파', '흑혈결계'], desc: '전진하며 묵직하게 베어 가르는 돌진형 기본 콤보.' },
-      { id: 'cm_b_1', iconId: 'cm_sura', kind: '도법', name: '단혼도법', simbeop: '소마공', tier: '입마', reqRealm: 1, atkMult: 1.16, arcMult: 1.20, fxStyle: 'blade_basic', fxColor: '#f97316', skills: ['단혼회전도', '호신관통참', '단혼열파', '단혼살기진'], desc: '적의 호신강기를 찢어버리는 관통 특화 강타.' },
-      { id: 'cm_b_2', iconId: 'cm_noejon', kind: '도법', name: '아수라도법', simbeop: '대마신공', tier: '마장', reqRealm: 2, atkMult: 1.26, arcMult: 1.26, fxStyle: 'thunder_blade', fxColor: '#ef4444', skills: ['아수라난무', '염라단도참', '아수라폭열파', '수라염옥진'], desc: '살기를 극대화해 미친 듯이 몰아치는 다단 히트 난무 도법.' },
-      { id: 'cm_b_3', iconId: 'cm_noejon', kind: '도법', name: '천마도법 (초식)', simbeop: '대마신공', tier: '마존', reqRealm: 3, atkMult: 1.38, arcMult: 1.30, fxStyle: 'thunder_blade', fxColor: '#a855f7', trueColor: '#a855f7', skills: ['천마회천도', '천마파강참', '칠흑초승달도강', '천마도영역'], desc: '칠흑 마기를 응축해 전방을 초승달 형태로 휩쓰는 원거리 도강.' },
-      { id: 'cm_b_4', iconId: 'cm_noejon', kind: '도법', name: '혈해무변도', simbeop: '천마신공', tier: '진마', reqRealm: 4, atkMult: 1.50, arcMult: 1.34, fxStyle: 'thunder_blade', fxColor: '#dc2626', trueColor: '#dc2626', skills: ['혈해선풍도', '혈해붕괴참', '마기해일파', '혈해무변진'], desc: '도를 땅에 내리찍어 붉고 검은 마기의 파도를 사방으로 방출.' },
-      { id: 'cm_b_5', iconId: 'cm_noejon', kind: '도법', name: '천마패왕도', simbeop: '천마신공', tier: '극마', reqRealm: 5, atkMult: 1.66, arcMult: 1.38, fxStyle: 'thunder_blade', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['뇌전폭풍무', '절대파괴참', '뇌전화염파', '천마뇌옥진'], desc: '모든 방어 판정을 무시하고 일격에 적을 날려버리는 절대 파괴 도법.' },
-      { id: 'cm_b_6', iconId: 'cm_noejon', kind: '도법', name: '천마군림멸세도 (天魔君臨滅世刀)', simbeop: '천마신공', tier: '탈마', reqRealm: 6, atkMult: 1.90, arcMult: 1.46, fxStyle: 'thunder_blade', fxColor: '#fde047', trueColor: '#fde047', skills: ['천마군림무', '천지양단참', '멸세마도강', '천마현신영역'], desc: '천마의 현신이 강림해 대지와 하늘을 동시에 양단하는 최강의 절학.' }
+      // 천마신교 - 기초 검법 (삼류·이류·일류)
+      { id: 'cm_s_0', iconId: 'cm_mahyeol', kind: '검법', name: '마혼검법', simbeop: '소마공 (小魔功)', tier: '입문', reqRealm: 0, atkMult: 1.04, arcMult: 1.00, fxStyle: 'basic', fxColor: '#ff6b6b', skills: ['마혼선풍검', '마혼일격참', '마혼검기파', '마혼결계'], desc: '감정을 배제하고 최소한의 움직임으로 적을 베는 기본 콤보.' },
+      { id: 'cm_s_1', iconId: 'cm_mahyeol', kind: '검법', name: '흑염검결', simbeop: '소마공 (小魔功)', tier: '입마', reqRealm: 1, atkMult: 1.12, arcMult: 1.06, fxStyle: 'basic', fxColor: '#e11d48', skills: ['흑염선풍무', '흑염관통참', '흑염마기파', '흑염수호진'], desc: '검신에 칠흑 같은 마기를 둘러 추가 암흑 피해 부여.' },
+      { id: 'cm_s_2', iconId: 'cm_hyulryong', kind: '검법', name: '혈마검법', simbeop: '소마공 (小魔功)', tier: '마장', reqRealm: 2, atkMult: 1.22, arcMult: 1.14, fxStyle: 'blood_dragon', fxColor: '#dc2626', skills: ['혈마회전무', '혈마폭발참', '혈마연쇄파', '혈마영역진'], desc: '적을 벨 때마다 붉은 마기가 폭발하며 주변 적에게 연쇄 피해.' },
+      // 천마신교 - 상승 검법 (3종, 1:1 내공심법)
+      { id: 'cm_s_3', iconId: 'cm_hyulryong', kind: '검법', name: '천마강림검 (天魔降臨劍)', simbeop: '천마위압공 (天魔威壓功)', tier: '상승', reqRealm: 3, atkMult: 1.46, arcMult: 1.24, fxStyle: 'blood_dragon', fxColor: '#ff4d4d', trueColor: '#ff4d4d', skills: ['천마선풍무', '천마강림참', '흑천검우파', '천마위압진'], desc: '천마의 위압으로 적을 무릎 꿇리고 하늘에서 검은 검기를 쏟아내어 광역 제압하는 신교 검결.' },
+      { id: 'cm_s_4', iconId: 'cm_hyulryong', kind: '검법', name: '만마흡성검 (萬魔吸星劍)', simbeop: '만마귀종공 (萬魔歸宗功)', tier: '상승', reqRealm: 3, atkMult: 1.52, arcMult: 1.28, fxStyle: 'blood_dragon', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['만마소용돌이', '만마흡성참', '칠흑검강파', '만마조종진'], desc: '만마의 기운을 검강에 응축해 소용돌이를 일으키며 적의 내력과 투사체를 집어삼키는 마검.' },
+      { id: 'cm_s_5', iconId: 'cm_hyulryong', kind: '검법', name: '천마멸세검 (天魔滅世劍)', simbeop: '대천마신공 (大天魔神功)', tier: '상승', reqRealm: 3, atkMult: 1.58, arcMult: 1.32, fxStyle: 'blood_dragon', fxColor: '#fde047', trueColor: '#fde047', skills: ['천마멸세무', '멸세일검참', '천마종말기', '탈마절대영역'], desc: '대천마신공의 극의로 순수한 파괴의 일검을 펼쳐 화면 전체를 가르는 천마신교 최강 검학.' },
+      // 천마신교 - 기초 도법 (삼류·이류·일류)
+      { id: 'cm_b_0', iconId: 'cm_sura', kind: '도법', name: '흑혈도법', simbeop: '소마공 (小魔功)', tier: '입문', reqRealm: 0, atkMult: 1.08, arcMult: 1.14, fxStyle: 'blade_basic', fxColor: '#ff922b', skills: ['흑혈선풍무', '흑혈돌진참', '흑혈도강파', '흑혈결계'], desc: '전진하며 묵직하게 베어 가르는 돌진형 기본 콤보.' },
+      { id: 'cm_b_1', iconId: 'cm_sura', kind: '도법', name: '단혼도법', simbeop: '소마공 (小魔功)', tier: '입마', reqRealm: 1, atkMult: 1.16, arcMult: 1.20, fxStyle: 'blade_basic', fxColor: '#f97316', skills: ['단혼회전도', '호신관통참', '단혼열파', '단혼살기진'], desc: '적의 호신강기를 찢어버리는 관통 특화 강타.' },
+      { id: 'cm_b_2', iconId: 'cm_noejon', kind: '도법', name: '아수라도법', simbeop: '소마공 (小魔功)', tier: '마장', reqRealm: 2, atkMult: 1.26, arcMult: 1.26, fxStyle: 'thunder_blade', fxColor: '#ef4444', skills: ['아수라난무', '염라단도참', '아수라폭열파', '수라염옥진'], desc: '살기를 극대화해 미친 듯이 몰아치는 다단 히트 난무 도법.' },
+      // 천마신교 - 상승 도법 (3종, 1:1 내공심법)
+      { id: 'cm_b_3', iconId: 'cm_noejon', kind: '도법', name: '혈해무변도 (血海無邊刀)', simbeop: '혈해마공 (血海魔功)', tier: '상승', reqRealm: 3, atkMult: 1.48, arcMult: 1.30, fxStyle: 'thunder_blade', fxColor: '#dc2626', trueColor: '#dc2626', skills: ['혈해선풍도', '혈해붕괴참', '마기해일파', '혈해무변진'], desc: '끝없는 혈해의 마기를 도에 실어 땅을 내리찍고 붉고 검은 마기의 해일을 방출하는 도법.' },
+      { id: 'cm_b_4', iconId: 'cm_noejon', kind: '도법', name: '뇌전파왕도 (雷電破王刀)', simbeop: '흑뇌신공 (黑雷神功)', tier: '상승', reqRealm: 3, atkMult: 1.54, arcMult: 1.34, fxStyle: 'thunder_blade', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['뇌전폭풍무', '흑뇌파강참', '뇌전화염파', '천마뇌옥진'], desc: '칠흑의 흑뇌(黑雷)를 휘감아 적의 방어 판정을 찢고 전격처럼 폭발시키는 파괴 도법.' },
+      { id: 'cm_b_5', iconId: 'cm_noejon', kind: '도법', name: '천마군림도 (天魔君臨刀)', simbeop: '천마군림공 (天魔君臨功)', tier: '상승', reqRealm: 3, atkMult: 1.62, arcMult: 1.38, fxStyle: 'thunder_blade', fxColor: '#fde047', trueColor: '#fde047', skills: ['천마군림무', '천지양단참', '멸세마도강', '천마현신영역'], desc: '천마의 현신이 강림해 대지와 하늘을 동시에 양단하는 천마신교 지존 도법.' }
     ]
   };
 
@@ -1651,6 +1645,10 @@
   };
 
   function getCurrentSimbeop(realmIdx = player.realmIdx) {
+    if (realmIdx >= 7) return '자연공 (自然功)';
+    if (realmIdx >= 3 && realmIdx === player.realmIdx && player.chosenHighMartialId) {
+      return getCurrentMartial().simbeop;
+    }
     const arr = SIMBEOP_ROADMAP[state.faction.key] || SIMBEOP_ROADMAP.JEONGPA;
     let res = arr[0].name;
     for (const s of arr) { if (realmIdx >= s.minRealm) res = s.name; }
@@ -2124,7 +2122,11 @@
       return { id, type, rarity, icon: '🥋', name: `[${rarity.label}] ${['수련 무복', '철편 호신갑', '금사 비단전포', '천하무적 신갑'][rIdx]}`, hp, def, score: hp * 2 + def * 12, statText: `기혈 +${hp} · 호신 +${def}`, armorColor: armorColors[rarity.key] };
     } else if (type === 'RELIC') {
       const mList = MARTIAL_ARTS[fKey] || MARTIAL_ARTS.JEONGPA;
-      const pool = (rarity.key === 'EPIC' || rarity.key === 'LEGEND') ? mList.filter(x => x.tier === '상승') : mList;
+      const highList = mList.filter(x => x.reqRealm >= 3 && x.kind === state.weaponKind);
+      const basicList = mList.filter(x => x.reqRealm < 3 && x.kind === state.weaponKind);
+      const pool = ((player.realmIdx >= 3 || rarity.key === 'EPIC' || rarity.key === 'LEGEND') && highList.length)
+        ? highList
+        : (basicList.length ? basicList : mList);
       const pickedM = pool[Math.floor(Math.random() * pool.length)] || mList[0];
       const crit = Number(((0.04 + Math.random() * 0.04) * rarity.mult).toFixed(2));
       const leech = Math.round((2 + Math.random() * 2) * rarity.mult);
