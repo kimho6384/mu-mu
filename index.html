@@ -51,17 +51,25 @@
     position: fixed;
     inset: 0;
     z-index: 100;
-    background: radial-gradient(circle at 50% 35%, #231e18 0%, #0b0a08 85%);
+    background: radial-gradient(circle at 50% 42%, rgba(8, 10, 15, 0.20) 0%, rgba(4, 5, 8, 0.68) 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     padding: 20px;
+    overflow: hidden;
   }
-  .game-logo-wrap { text-align: center; margin-bottom: 18px; animation: fadeDown 0.7s ease-out; }
-  .game-sub-ep { font-family: 'Noto Serif KR', serif; font-size: 13px; font-weight: 700; color: #c5a358; letter-spacing: 4px; margin-bottom: 6px; }
-  .game-main-title { font-family: 'Noto Serif KR', serif; font-size: clamp(46px, 7vw, 76px); font-weight: 900; color: #f7e8c4; text-shadow: 0 4px 24px rgba(197, 163, 88, 0.55), 0 3px 0 #3d2b12; letter-spacing: 12px; line-height: 1.1; }
-  .game-desc-line { font-size: 13px; color: #a89b7e; margin-top: 8px; }
+  #titleBgCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .game-logo-wrap { position: relative; z-index: 2; text-align: center; margin-bottom: 18px; animation: fadeDown 0.7s ease-out; }
+  .game-sub-ep { font-family: 'Noto Serif KR', serif; font-size: 13px; font-weight: 700; color: #c5a358; letter-spacing: 4px; margin-bottom: 6px; text-shadow: 0 2px 8px #000; }
+  .game-main-title { font-family: 'Noto Serif KR', serif; font-size: clamp(46px, 7vw, 76px); font-weight: 900; color: #f7e8c4; text-shadow: 0 4px 24px rgba(197, 163, 88, 0.65), 0 3px 0 #3d2b12, 0 0 32px rgba(0,0,0,0.9); letter-spacing: 12px; line-height: 1.1; }
 
   .weapon-modal-backdrop {
     position: fixed; inset: 0; z-index: 120;
@@ -102,6 +110,8 @@
   .jj-card-desc { font-size: 11px; color: #c5b896; line-height: 1.35; }
 
   .faction-cards {
+    position: relative;
+    z-index: 2;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 14px;
@@ -110,8 +120,8 @@
   }
   @media (max-width: 780px) { .faction-cards { grid-template-columns: 1fr; max-height: 62vh; overflow-y: auto; } }
   .f-card {
-    background: linear-gradient(180deg, #211e18 0%, #12100d 100%);
-    border: 2px solid #594b34; border-radius: 6px; padding: 20px 16px; cursor: pointer;
+    background: linear-gradient(180deg, rgba(28, 24, 19, 0.82) 0%, rgba(14, 12, 10, 0.86) 100%);
+    border: 2px solid rgba(112, 95, 66, 0.85); border-radius: 6px; padding: 20px 16px; cursor: pointer;
     transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
     display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
   }
@@ -342,6 +352,7 @@
 <body>
 
 <div id="titleScreen">
+  <canvas id="titleBgCanvas"></canvas>
   <div class="game-logo-wrap">
     <div class="game-sub-ep">CHAPTER 1 · 강호초출</div>
     <div class="game-main-title">무 협</div>
@@ -3925,8 +3936,262 @@
     for (let i = 0; i < 12; i++) spawnWildCreature('RABBIT'); for (let i = 0; i < 10; i++) spawnWildCreature('DEER'); for (let i = 0; i < 8; i++) spawnWildCreature('WOLF'); for (let i = 0; i < 3; i++) spawnWildCreature('ALPHA_WOLF'); spawnWildCreature('MINI_BOSS');
   }
 
+  const titleBgImg = new Image();
+  titleBgImg.src = 'assets/title_bg_wuxia.webp';
+  const titleCanvas = document.getElementById('titleBgCanvas');
+  const tctx = titleCanvas ? titleCanvas.getContext('2d') : null;
+  const titleMotes = Array.from({ length: 34 }, (_, i) => ({
+    x: (i * 97) % 1600,
+    y: (i * 173) % 900,
+    vx: 18 + (i % 5) * 9,
+    vy: 14 + (i % 4) * 7,
+    size: 1.5 + (i % 3) * 1.1,
+    kind: i % 3
+  }));
+  let titleTime = 0;
+
+  function renderTitleDuel(dt) {
+    if (!tctx || !titleCanvas) return;
+    if (titleCanvas.width !== width || titleCanvas.height !== height) {
+      titleCanvas.width = width;
+      titleCanvas.height = height;
+    }
+    titleTime += dt;
+    const W = titleCanvas.width, H = titleCanvas.height;
+    const cycle = titleTime % 7.5; // 7.5초 시네마틱 결투 루프
+
+    // 카메라 쉐이크 (격돌 시)
+    let camShakeX = 0, camShakeY = 0;
+    if (cycle >= 4.15 && cycle < 4.55) {
+      const mag = (1 - (cycle - 4.15) / 0.40) * 10;
+      camShakeX = (Math.random() - 0.5) * mag * 2;
+      camShakeY = (Math.random() - 0.5) * mag * 2;
+    }
+
+    tctx.save();
+    tctx.fillStyle = '#070a12';
+    tctx.fillRect(0, 0, W, H);
+    tctx.translate(camShakeX, camShakeY);
+
+    // 1. 무협 산수화 배경 (은은한 호흡 패럴랙스)
+    if (titleBgImg.complete && titleBgImg.naturalWidth > 0) {
+      const imgAspect = titleBgImg.naturalWidth / titleBgImg.naturalHeight;
+      const viewAspect = W / H;
+      let dw, dh;
+      if (viewAspect > imgAspect) { dw = W * 1.06; dh = dw / imgAspect; }
+      else { dh = H * 1.06; dw = dh * imgAspect; }
+      const swayX = Math.sin(titleTime * 0.35) * 12;
+      const swayY = Math.cos(titleTime * 0.25) * 6;
+      tctx.drawImage(titleBgImg, (W - dw) * 0.5 + swayX, (H - dh) * 0.5 + swayY, dw, dh);
+    }
+
+    // 2. 흐르는 운무(안개) 레이어
+    tctx.save();
+    for (let m = 0; m < 4; m++) {
+      const mx = ((titleTime * (22 + m * 8) + m * 420) % (W + 460)) - 230;
+      const my = H * (0.58 + m * 0.08);
+      tctx.fillStyle = m % 2 === 0 ? 'rgba(148, 175, 205, 0.06)' : 'rgba(200, 180, 145, 0.04)';
+      tctx.beginPath(); tctx.ellipse(mx, my, 240, 38, 0, 0, Math.PI * 2); tctx.fill();
+    }
+    tctx.restore();
+
+    // 3. 정파 맹주 (좌) vs 천마신교 교주 (우) 위치 및 모션 안무
+    const groundY = H * 0.78;
+    let lx = W * 0.23, ly = groundY, rx = W * 0.77, ry = groundY;
+    let lAnim = 'idle', rAnim = 'idle';
+
+    if (cycle < 1.8) {
+      // 대치 & 기세 발현
+      ly = groundY + Math.sin(titleTime * 3) * 2;
+      ry = groundY + Math.cos(titleTime * 3) * 2;
+    } else if (cycle < 3.4) {
+      // 원거리 검기 vs 천마검강 격돌
+      lAnim = 'slash'; rAnim = 'slash';
+      lx = W * 0.25; rx = W * 0.75;
+    } else if (cycle < 4.2) {
+      // 경공 도약 돌진!
+      const p = (cycle - 3.4) / 0.8;
+      const ease = p * p * (3 - 2 * p);
+      lx = W * (0.25 + ease * 0.21);
+      rx = W * (0.75 - ease * 0.21);
+      ly = groundY - Math.sin(p * Math.PI) * (H * 0.14);
+      ry = groundY - Math.sin(p * Math.PI) * (H * 0.14);
+      lAnim = p > 0.65 ? 'slash' : 'walk';
+      rAnim = p > 0.65 ? 'slash' : 'walk';
+    } else if (cycle < 5.4) {
+      // 중공 대충돌(Clash) 후 반동 낙하
+      const p = (cycle - 4.2) / 1.2;
+      const ease = 1 - Math.pow(1 - p, 2);
+      lx = W * (0.46 - ease * 0.23);
+      rx = W * (0.54 + ease * 0.23);
+      ly = groundY - Math.sin((1 - p) * Math.PI * 0.5) * (H * 0.08);
+      ry = groundY - Math.sin((1 - p) * Math.PI * 0.5) * (H * 0.08);
+      lAnim = p < 0.35 ? 'slam' : 'idle';
+      rAnim = p < 0.35 ? 'slam' : 'idle';
+    } else {
+      // 착지 후 재대치
+      ly = groundY + Math.sin(titleTime * 3) * 2;
+      ry = groundY + Math.cos(titleTime * 3) * 2;
+    }
+
+    const charScale = Math.max(0.45, Math.min(0.82, W / 1350));
+
+    // 바닥 진기 영진(도메인) 연출
+    const jpDom = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.domain_jp_taegeuk : null;
+    const cmDom = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.domain_cm_hyulryong : null;
+    if (jpDom) {
+      tctx.save(); tctx.translate(lx, groundY + 6); tctx.scale(1, 0.42); tctx.rotate(titleTime * 0.8);
+      tctx.globalAlpha = 0.38;
+      const r = 135 * charScale;
+      tctx.drawImage(jpDom, -r, -r, r * 2, r * 2);
+      tctx.restore();
+    }
+    if (cmDom) {
+      tctx.save(); tctx.translate(rx, groundY + 6); tctx.scale(1, 0.42); tctx.rotate(-titleTime * 0.9);
+      tctx.globalAlpha = 0.40;
+      const r = 140 * charScale;
+      tctx.drawImage(cmDom, -r, -r, r * 2, r * 2);
+      tctx.restore();
+    }
+
+    // 경공 잔상 (도약 구간)
+    if (cycle >= 3.4 && cycle < 4.2) {
+      tctx.save();
+      tctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+      tctx.beginPath(); tctx.ellipse(lx - 26, ly - 36 * charScale, 16, 28 * charScale, 0, 0, Math.PI * 2); tctx.fill();
+      tctx.fillStyle = 'rgba(255, 77, 77, 0.25)';
+      tctx.beginPath(); tctx.ellipse(rx + 26, ry - 36 * charScale, 16, 28 * charScale, 0, 0, Math.PI * 2); tctx.fill();
+      tctx.restore();
+    }
+
+    // 원거리 검기 vs 천마검강 투사체 (1.8s ~ 3.4s)
+    if (cycle >= 1.8 && cycle < 3.4) {
+      const p = (cycle - 1.8) / 1.6;
+      const jpWaveX = W * (0.27 + p * 0.23);
+      const cmWaveX = W * (0.73 - p * 0.23);
+      const jpSlash = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.slash_jp_taegeuk : null;
+      const cmSlash = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.slash_cm_hyulryong : null;
+      if (jpSlash) {
+        tctx.save(); tctx.translate(jpWaveX, groundY - 46 * charScale); tctx.globalAlpha = 0.92;
+        const sz = 110 * charScale;
+        tctx.drawImage(jpSlash, -sz * 0.5, -sz * 0.5, sz, sz);
+        tctx.restore();
+      }
+      if (cmSlash) {
+        tctx.save(); tctx.translate(cmWaveX, groundY - 46 * charScale); tctx.scale(-1, 1); tctx.globalAlpha = 0.92;
+        const sz = 115 * charScale;
+        tctx.drawImage(cmSlash, -sz * 0.5, -sz * 0.5, sz, sz);
+        tctx.restore();
+      }
+      if (p > 0.72) {
+        const spP = (p - 0.72) / 0.28;
+        tctx.save(); tctx.translate(W * 0.5, groundY - 46 * charScale);
+        tctx.strokeStyle = '#fde047'; tctx.globalAlpha = 1 - spP; tctx.lineWidth = 3;
+        tctx.beginPath(); tctx.arc(0, 0, 24 + spP * 90 * charScale, 0, Math.PI * 2); tctx.stroke();
+        tctx.restore();
+      }
+    }
+
+    // 두 고수 스프라이트 렌더링
+    const drawDuelMaster = (packKey, x, y, facingLeft, anim, tintAura) => {
+      const pack = spriteAssets.loaded ? spriteAssets[packKey] : null;
+      const frames = pack && (pack[anim] && pack[anim].length > 0 ? pack[anim] : pack.idle);
+      if (frames && frames.length > 0) {
+        const fIdx = Math.floor((titleTime * (anim === 'idle' ? 2.5 : 8)) % frames.length);
+        const img = frames[fIdx] || frames[0];
+        if (img && img.width > 0) {
+          const dw = img.width * 0.58 * charScale;
+          const dh = img.height * 0.58 * charScale;
+          tctx.save();
+          tctx.translate(x, y);
+          if (facingLeft) tctx.scale(-1, 1);
+          tctx.drawImage(img, -dw * 0.5, -dh * 0.94, dw, dh);
+          tctx.restore();
+          return;
+        }
+      }
+      // 폴백 실루엣
+      tctx.save();
+      tctx.fillStyle = tintAura;
+      tctx.beginPath(); tctx.ellipse(x, y - 36 * charScale, 18 * charScale, 36 * charScale, 0, 0, Math.PI * 2); tctx.fill();
+      tctx.restore();
+    };
+
+    // 정파 맹주 (어검 3자루 호위)
+    const jpSword = spriteAssets.loaded && spriteAssets.weapons ? spriteAssets.weapons.sword_awakened : null;
+    if (jpSword) {
+      for (let i = 0; i < 3; i++) {
+        const a = titleTime * 2.5 + (i * Math.PI * 2) / 3;
+        tctx.save();
+        tctx.translate(lx + Math.cos(a) * 38 * charScale, ly - 52 * charScale + Math.sin(a) * 12 * charScale);
+        tctx.rotate(Math.PI * 0.25 + Math.sin(a) * 0.2);
+        tctx.globalAlpha = 0.85;
+        tctx.drawImage(jpSword, -14 * charScale, -14 * charScale, 28 * charScale, 28 * charScale);
+        tctx.restore();
+      }
+    }
+
+    drawDuelMaster('hero_jeongpa_high', lx, ly, false, lAnim, '#38bdf8');
+    drawDuelMaster('hero_blade_cheonma', rx, ry, true, rAnim, '#ff4d4d');
+
+    // 대충돌 폭발 이펙트 (4.15s ~ 5.0s)
+    if (cycle >= 4.15 && cycle < 5.0) {
+      const cp = (cycle - 4.15) / 0.85;
+      const cx = W * 0.5, cy = groundY - H * 0.14;
+      const jpSlash = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.slash_jp_taegeuk : null;
+      const cmSlash = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.slash_cm_hyulryong : null;
+      tctx.save();
+      tctx.translate(cx, cy);
+      tctx.globalAlpha = Math.max(0, 1 - cp);
+      if (jpSlash) {
+        tctx.save(); tctx.rotate(cp * 1.4);
+        const s1 = (160 + cp * 180) * charScale;
+        tctx.drawImage(jpSlash, -s1 * 0.5, -s1 * 0.5, s1, s1);
+        tctx.restore();
+      }
+      if (cmSlash) {
+        tctx.save(); tctx.rotate(-cp * 1.6);
+        const s2 = (170 + cp * 190) * charScale;
+        tctx.drawImage(cmSlash, -s2 * 0.5, -s2 * 0.5, s2, s2);
+        tctx.restore();
+      }
+      tctx.strokeStyle = '#fde047';
+      tctx.lineWidth = (1 - cp) * 6;
+      tctx.beginPath(); tctx.arc(0, 0, (40 + cp * 240) * charScale, 0, Math.PI * 2); tctx.stroke();
+      tctx.strokeStyle = '#38bdf8';
+      tctx.lineWidth = (1 - cp) * 4;
+      tctx.beginPath(); tctx.arc(0, 0, (25 + cp * 170) * charScale, 0, Math.PI * 2); tctx.stroke();
+      tctx.restore();
+
+      if (cp < 0.18) {
+        tctx.fillStyle = `rgba(255, 250, 220, ${(0.18 - cp) * 1.2})`;
+        tctx.fillRect(0, 0, W, H);
+      }
+    }
+
+    // 4. 흩날리는 매화잎·화염 불티 파티클
+    for (const m of titleMotes) {
+      m.x = (m.x + m.vx * dt) % (W + 40);
+      m.y = (m.y + m.vy * dt) % (H + 40);
+      tctx.fillStyle = m.kind === 0 ? 'rgba(255, 168, 200, 0.55)' : (m.kind === 1 ? 'rgba(116, 192, 252, 0.5)' : 'rgba(255, 146, 43, 0.5)');
+      tctx.beginPath(); tctx.arc(m.x, m.y, m.size, 0, Math.PI * 2); tctx.fill();
+    }
+
+    tctx.restore();
+  }
+
   let lastTime = performance.now();
-  function loop(now) { const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now; update(dt); render(); requestAnimationFrame(loop); }
+  function loop(now) {
+    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    lastTime = now;
+    if (!state.started) {
+      renderTitleDuel(dt);
+    } else {
+      update(dt);
+      render();
+    }
+    requestAnimationFrame(loop);
+  }
   requestAnimationFrame(loop);
 })();
 </script>
