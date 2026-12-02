@@ -261,7 +261,8 @@
     .vital-bars { gap: 3px; }
     .vital-row { height: 14px; }
     .vital-text { font-size: 9.5px; }
-    .menu-sq-btn { width: 34px; height: 46px; font-size: 8px; }
+    .hud-menu-btns { gap: 2px; }
+    .menu-sq-btn { width: 33px; height: 46px; font-size: 7.5px; }
     .q-slot { height: 44px; max-width: none; }
     .q-icon { font-size: 14px; margin-top: 2px; }
     .q-name { font-size: 7.5px; }
@@ -496,9 +497,13 @@
   </div>
 
   <div class="hud-menu-btns">
-    <button class="menu-sq-btn" id="btnAutoHunt" title="자동 사냥 / 돌파 / 스킬 / 장비교체 (T)">
-      <span style="font-size:15px;">🤖</span>
-      <span id="autoHuntLbl">자동(T)</span>
+    <button class="menu-sq-btn" id="btnAutoBasic" title="자동 사냥 - 일반 공격만 사용">
+      <span style="font-size:15px;">🗡️</span>
+      <span id="autoBasicLbl">자동평타</span>
+    </button>
+    <button class="menu-sq-btn" id="btnAutoSkill" title="자동 사냥 - 스킬 포함 사용 (T)">
+      <span style="font-size:15px;">⚡</span>
+      <span id="autoSkillLbl">자동스킬</span>
     </button>
     <button class="menu-sq-btn" id="btnMartial" title="검법·도법 및 내공심법 수련 (K)">
       <span style="font-size:15px;">⚔️</span>
@@ -1407,7 +1412,7 @@
   window.addEventListener('resize', resize); resize();
 
   const state = {
-    started: false, running: true, invOpen: false, martialOpen: false, autoHunt: false, faction: FACTIONS.JEONGPA,
+    started: false, running: true, invOpen: false, martialOpen: false, autoHunt: false, autoHuntMode: 'SKILL', faction: FACTIONS.JEONGPA,
     weaponKind: '검법', martialTab: '검법',
     time: 0, hitstop: 0, shakeTime: 0, shakeIntensity: 0, kills: 0, combo: 0, comboTimer: 0,
     camera: { x: 0, y: 0 }
@@ -2061,14 +2066,38 @@
   };
   canvas.addEventListener('touchend', endJoy); canvas.addEventListener('touchcancel', endJoy);
 
-  function toggleAutoHunt(force) {
-    state.autoHunt = typeof force === 'boolean' ? force : !state.autoHunt;
-    const btn = document.getElementById('btnAutoHunt');
-    const lbl = document.getElementById('autoHuntLbl');
-    if (btn) btn.classList.toggle('auto-on', state.autoHunt);
-    if (lbl) lbl.textContent = state.autoHunt ? '자동ON' : '자동(T)';
+  function toggleAutoHunt(force, mode) {
+    if (typeof force === 'boolean') {
+      state.autoHunt = force;
+      if (mode) state.autoHuntMode = mode;
+    } else if (mode) {
+      if (state.autoHunt && state.autoHuntMode === mode) {
+        state.autoHunt = false;
+      } else {
+        state.autoHunt = true;
+        state.autoHuntMode = mode;
+      }
+    } else {
+      state.autoHunt = !state.autoHunt;
+    }
+
+    const isBasicOn = state.autoHunt && state.autoHuntMode === 'BASIC';
+    const isSkillOn = state.autoHunt && state.autoHuntMode === 'SKILL';
+    const btnBasic = document.getElementById('btnAutoBasic');
+    const lblBasic = document.getElementById('autoBasicLbl');
+    const btnSkill = document.getElementById('btnAutoSkill');
+    const lblSkill = document.getElementById('autoSkillLbl');
+
+    if (btnBasic) btnBasic.classList.toggle('auto-on', isBasicOn);
+    if (lblBasic) lblBasic.textContent = isBasicOn ? '평타ON' : '자동평타';
+    if (btnSkill) btnSkill.classList.toggle('auto-on', isSkillOn);
+    if (lblSkill) lblSkill.textContent = isSkillOn ? '스킬ON' : '자동스킬';
+
     if (state.started && typeof force !== 'boolean') {
-      spawnFloatingText(player.x, player.y - 32, state.autoHunt ? '🤖 자동 사냥 시작!' : '자동 사냥 해제', state.autoHunt ? '#69db7c' : '#adb5bd', 17);
+      const msg = !state.autoHunt
+        ? '자동 사냥 해제'
+        : (state.autoHuntMode === 'BASIC' ? '🗡️ 자동 사냥 (일반 공격만)!' : '⚡ 자동 사냥 (스킬 사용)!');
+      spawnFloatingText(player.x, player.y - 32, msg, state.autoHunt ? '#69db7c' : '#adb5bd', 17);
       if (state.autoHunt) {
         autoEquipBest();
         if (player.canBreakthrough) triggerBreakthrough();
@@ -2089,7 +2118,8 @@
   bindSlotAction('slotDomain', () => trySwordDomain());
   bindSlotAction('slotDash', () => tryDash());
   bindSlotAction('slotPotion', () => usePotion());
-  document.getElementById('btnAutoHunt').addEventListener('click', () => { if (state.started) toggleAutoHunt(); });
+  document.getElementById('btnAutoBasic').addEventListener('click', () => { if (state.started) toggleAutoHunt(undefined, 'BASIC'); });
+  document.getElementById('btnAutoSkill').addEventListener('click', () => { if (state.started) toggleAutoHunt(undefined, 'SKILL'); });
   document.getElementById('btnMartial').addEventListener('click', () => { if (state.started) toggleMartialWindow(); });
   document.getElementById('btnMartialClose').addEventListener('click', () => toggleMartialWindow(false));
   document.getElementById('btnInv').addEventListener('click', () => { if (state.started) toggleInventory(); });
@@ -2598,14 +2628,18 @@
 
     // 6. 자동 스킬 & 기본 공격 우선순위 로테이션 (이전 스킬 데미지가 전부 끝난 뒤 다음 스킬 실행)
     if (!isSkillBusy()) {
-      if (player.domainCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COST && (distToEnemy <= 215 || player.hp < player.maxHp * 0.72)) {
-        trySwordDomain();
-      } else if (player.slamCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.RIFT_SLAM.COST && distToEnemy <= 220) {
-        tryRiftSlam(true);
-      } else if (player.whirlCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.WHIRLWIND.COST && distToEnemy <= 165) {
-        tryWhirlwind();
-      } else if (player.waveCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_WAVE.COST && distToEnemy <= 350) {
-        trySwordWave(true);
+      if (state.autoHuntMode === 'SKILL') {
+        if (player.domainCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COST && (distToEnemy <= 215 || player.hp < player.maxHp * 0.72)) {
+          trySwordDomain();
+        } else if (player.slamCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.RIFT_SLAM.COST && distToEnemy <= 220) {
+          tryRiftSlam(true);
+        } else if (player.whirlCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.WHIRLWIND.COST && distToEnemy <= 165) {
+          tryWhirlwind();
+        } else if (player.waveCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_WAVE.COST && distToEnemy <= 350) {
+          trySwordWave(true);
+        } else if (distToEnemy <= 155) {
+          tryAttack(true);
+        }
       } else if (distToEnemy <= 155) {
         tryAttack(true);
       }
