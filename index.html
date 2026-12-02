@@ -346,7 +346,7 @@
       <div>
         <span class="f-badge" style="background:#183a5a; color:#74c0fc;">정파 (正派) · 무림맹</span>
         <div class="f-title" style="color:#74c0fc;">조화와 순수 내공의 정통 무학</div>
-        <div class="f-realm-path">경지: 삼류 → 이류 → 일류 → 절정 → 초절정 → 화경 → 현경(玄境)</div>
+        <div class="f-realm-path">경지: 삼류 → 이류 → 일류 → 절정 → 초절정 → 화경 → 현경 → 생사경(生死境)</div>
       </div>
       <div class="f-desc">
         맑고 순수한 진기, 치명타 피해 증폭. <b>검</b>: 만검귀종 쾌검사 / <b>도</b>: 개천벽지도 파사 도객
@@ -358,7 +358,7 @@
       <div>
         <span class="f-badge" style="background:#543310; color:#ffa94d;">사파 (邪派) · 흑호채</span>
         <div class="f-title" style="color:#ffa94d;">극한의 살상력과 변칙 패도 무학</div>
-        <div class="f-realm-path">경지: 삼류 → 이류 → 일류 → 절정 → 초절정 → 화경 → 현경(玄境)</div>
+        <div class="f-realm-path">경지: 삼류 → 이류 → 일류 → 절정 → 초절정 → 화경 → 현경 → 생사경(生死境)</div>
       </div>
       <div class="f-desc">
         출혈·독·급소 타격, 높은 치명타 확률. <b>검</b>: 멸혼절명검 살수 / <b>도</b>: 패왕멸세도 광전사
@@ -370,7 +370,7 @@
       <div>
         <span class="f-badge" style="background:#5c1414; color:#ff8787;">천마신교 (天魔神敎)</span>
         <div class="f-title" style="color:#ff8787;">절대 힘과 천마의 위압 무학</div>
-        <div class="f-realm-path">경지: 입문 → 입마 → 마장 → 마존 → 진마 → 대마 → 탈마(脫魔)</div>
+        <div class="f-realm-path">경지: 입문 → 입마 → 마장 → 마존 → 진마 → 극마 → 탈마 → 생사경(生死境)</div>
       </div>
       <div class="f-desc">
         압도적 파괴력, 내력 흡수·위압 둔화. <b>검</b>: 천마멸세검 마검사 / <b>도</b>: 천마군림멸세도 마도객
@@ -1256,7 +1256,7 @@
       baseMapName: '혈풍 협곡', themeColor: '#ff8787', auraColor: 'rgba(255, 107, 107, 0.6)',
       robeColor: '#4a1218', trimColor: '#fcc419', bladeColor: '#ffe3e3', runeColor: '#ff4d4d',
       skills: ['마도초식', '흑염선풍', '천마강타', '마기외방', '천마결계'],
-      realms: ['입문 · 하급마병', '입마 (入魔)', '마장 (魔將)', '마존 (魔尊)', '진마 (眞魔)', '대마 (大魔)', '탈마 (脫魔)', '생사경 · 천마(天魔)'],
+      realms: ['입문 · 하급마병', '입마 (入魔)', '마장 (魔將)', '마존 (魔尊)', '진마 (眞魔)', '극마 (極魔)', '탈마 (脫魔)', '생사경 · 천마(天魔)'],
       quests: [
         { title: '마도 입문: 혈기의 시초', desc: '혈풍 협곡 외곽 숲에서 들토끼와 사슴을 사냥해 기초 마공을 운용하십시오.', targetKills: 5 },
         { title: '천마심법: 포식자의 본능', desc: '회색 늑대들을 도륙하고 내공과 마공 비급을 흡수하십시오.', targetKills: 12 },
@@ -1359,7 +1359,7 @@
       { id: 'cm_s_2', iconId: 'cm_hyulryong', kind: '검법', name: '혈마검법', simbeop: '대마신공', tier: '마장', reqRealm: 2, atkMult: 1.22, arcMult: 1.14, fxStyle: 'blood_dragon', fxColor: '#dc2626', skills: ['혈마회전무', '혈마폭발참', '혈마연쇄파', '혈마영역진'], desc: '적을 벨 때마다 붉은 마기가 폭발하며 주변 적에게 연쇄 피해.' },
       { id: 'cm_s_3', iconId: 'cm_hyulryong', kind: '검법', name: '천마검법 (초식)', simbeop: '대마신공', tier: '마존', reqRealm: 3, atkMult: 1.35, arcMult: 1.20, fxStyle: 'blood_dragon', fxColor: '#ff4d4d', trueColor: '#ff4d4d', skills: ['천마선풍무', '천마제압참', '흑천검우파', '천마위압진'], desc: '거대한 검은 검기가 하늘에서 쏟아져 내려 광역 제압.' },
       { id: 'cm_s_4', iconId: 'cm_hyulryong', kind: '검법', name: '천마강림검', simbeop: '천마신공', tier: '진마', reqRealm: 4, atkMult: 1.48, arcMult: 1.24, fxStyle: 'blood_dragon', fxColor: '#f43f5e', trueColor: '#f43f5e', skills: ['강림회천무', '천마강림참', '위압검강파', '강림절대진'], desc: '천마군림보와 연계하여 착지 지점의 적을 무릎 꿇리는(강제 경직) 일격.' },
-      { id: 'cm_s_5', iconId: 'cm_hyulryong', kind: '검법', name: '만마조종검', simbeop: '천마신공', tier: '대마', reqRealm: 5, atkMult: 1.62, arcMult: 1.30, fxStyle: 'blood_dragon', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['만마소용돌이', '만마흡성참', '칠흑검강파', '만마조종진'], desc: '칠흑 같은 검강이 소용돌이치며 적의 투사체와 내력을 흡수.' },
+      { id: 'cm_s_5', iconId: 'cm_hyulryong', kind: '검법', name: '만마조종검', simbeop: '천마신공', tier: '극마', reqRealm: 5, atkMult: 1.62, arcMult: 1.30, fxStyle: 'blood_dragon', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['만마소용돌이', '만마흡성참', '칠흑검강파', '만마조종진'], desc: '칠흑 같은 검강이 소용돌이치며 적의 투사체와 내력을 흡수.' },
       { id: 'cm_s_6', iconId: 'cm_hyulryong', kind: '검법', name: '천마멸세검 (天魔滅世劍)', simbeop: '천마신공', tier: '탈마', reqRealm: 6, atkMult: 1.85, arcMult: 1.38, fxStyle: 'blood_dragon', fxColor: '#fde047', trueColor: '#fde047', skills: ['천마멸세무', '멸세일검참', '천마종말기', '탈마절대영역'], desc: '마성을 초월한 순수한 파괴의 일검으로 화면 전체를 가르는 궁극 절학.' },
       // 천마신교 - 도 (7단계)
       { id: 'cm_b_0', iconId: 'cm_sura', kind: '도법', name: '흑혈도법', simbeop: '소마공', tier: '입문', reqRealm: 0, atkMult: 1.08, arcMult: 1.14, fxStyle: 'blade_basic', fxColor: '#ff922b', skills: ['흑혈선풍무', '흑혈돌진참', '흑혈도강파', '흑혈결계'], desc: '전진하며 묵직하게 베어 가르는 돌진형 기본 콤보.' },
@@ -1367,7 +1367,7 @@
       { id: 'cm_b_2', iconId: 'cm_noejon', kind: '도법', name: '아수라도법', simbeop: '대마신공', tier: '마장', reqRealm: 2, atkMult: 1.26, arcMult: 1.26, fxStyle: 'thunder_blade', fxColor: '#ef4444', skills: ['아수라난무', '염라단도참', '아수라폭열파', '수라염옥진'], desc: '살기를 극대화해 미친 듯이 몰아치는 다단 히트 난무 도법.' },
       { id: 'cm_b_3', iconId: 'cm_noejon', kind: '도법', name: '천마도법 (초식)', simbeop: '대마신공', tier: '마존', reqRealm: 3, atkMult: 1.38, arcMult: 1.30, fxStyle: 'thunder_blade', fxColor: '#a855f7', trueColor: '#a855f7', skills: ['천마회천도', '천마파강참', '칠흑초승달도강', '천마도영역'], desc: '칠흑 마기를 응축해 전방을 초승달 형태로 휩쓰는 원거리 도강.' },
       { id: 'cm_b_4', iconId: 'cm_noejon', kind: '도법', name: '혈해무변도', simbeop: '천마신공', tier: '진마', reqRealm: 4, atkMult: 1.50, arcMult: 1.34, fxStyle: 'thunder_blade', fxColor: '#dc2626', trueColor: '#dc2626', skills: ['혈해선풍도', '혈해붕괴참', '마기해일파', '혈해무변진'], desc: '도를 땅에 내리찍어 붉고 검은 마기의 파도를 사방으로 방출.' },
-      { id: 'cm_b_5', iconId: 'cm_noejon', kind: '도법', name: '천마패왕도', simbeop: '천마신공', tier: '대마', reqRealm: 5, atkMult: 1.66, arcMult: 1.38, fxStyle: 'thunder_blade', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['뇌전폭풍무', '절대파괴참', '뇌전화염파', '천마뇌옥진'], desc: '모든 방어 판정을 무시하고 일격에 적을 날려버리는 절대 파괴 도법.' },
+      { id: 'cm_b_5', iconId: 'cm_noejon', kind: '도법', name: '천마패왕도', simbeop: '천마신공', tier: '극마', reqRealm: 5, atkMult: 1.66, arcMult: 1.38, fxStyle: 'thunder_blade', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['뇌전폭풍무', '절대파괴참', '뇌전화염파', '천마뇌옥진'], desc: '모든 방어 판정을 무시하고 일격에 적을 날려버리는 절대 파괴 도법.' },
       { id: 'cm_b_6', iconId: 'cm_noejon', kind: '도법', name: '천마군림멸세도 (天魔君臨滅世刀)', simbeop: '천마신공', tier: '탈마', reqRealm: 6, atkMult: 1.90, arcMult: 1.46, fxStyle: 'thunder_blade', fxColor: '#fde047', trueColor: '#fde047', skills: ['천마군림무', '천지양단참', '멸세마도강', '천마현신영역'], desc: '천마의 현신이 강림해 대지와 하늘을 동시에 양단하는 최강의 절학.' }
     ]
   };
@@ -1745,7 +1745,7 @@
     if (idx === 3) return { tier: 3, qiStage: 'TINGE',  scale: 0.96, alpha: 0.88, sat: 0.90, glow: 4, pCount: 5,  powerMult: 1.30, qiColor: '#74c0fc' };
     // 초절정(4): 완벽한 푸른 검기
     if (idx === 4) return { tier: 4, qiStage: 'BLUE',   scale: 1.10, alpha: 0.96, sat: 1.10, glow: 8, pCount: 8,  powerMult: 1.68, qiColor: '#22d3ee' };
-    // 화경/대마(5): 검강
+    // 화경/극마(5): 검강
     if (idx === 5) return { tier: 5, qiStage: 'GANG',   scale: 1.24, alpha: 1.00, sat: 1.20, glow: 12, pCount: 11, powerMult: 2.15, qiColor: '#ffd43b' };
     // 현경/탈마(6): 어검술 & 어검 비행
     if (idx === 6) return { tier: 6, qiStage: 'EOGEOM', scale: 1.34, alpha: 1.00, sat: 1.25, glow: 14, pCount: 14, powerMult: 2.75, qiColor: '#a5f3fc' };
