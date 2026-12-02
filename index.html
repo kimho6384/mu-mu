@@ -51,12 +51,12 @@
     position: fixed;
     inset: 0;
     z-index: 100;
-    background: radial-gradient(circle at 50% 42%, rgba(8, 10, 15, 0.20) 0%, rgba(4, 5, 8, 0.68) 100%);
+    background: radial-gradient(circle at 50% 55%, rgba(8, 10, 15, 0.10) 0%, rgba(4, 5, 8, 0.58) 100%);
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 20px;
+    justify-content: flex-start;
+    padding: clamp(14px, 3vh, 28px) 14px 14px;
     overflow: hidden;
   }
   #titleBgCanvas {
@@ -67,9 +67,9 @@
     z-index: 0;
     pointer-events: none;
   }
-  .game-logo-wrap { position: relative; z-index: 2; text-align: center; margin-bottom: 18px; animation: fadeDown 0.7s ease-out; }
-  .game-sub-ep { font-family: 'Noto Serif KR', serif; font-size: 13px; font-weight: 700; color: #c5a358; letter-spacing: 4px; margin-bottom: 6px; text-shadow: 0 2px 8px #000; }
-  .game-main-title { font-family: 'Noto Serif KR', serif; font-size: clamp(46px, 7vw, 76px); font-weight: 900; color: #f7e8c4; text-shadow: 0 4px 24px rgba(197, 163, 88, 0.65), 0 3px 0 #3d2b12, 0 0 32px rgba(0,0,0,0.9); letter-spacing: 12px; line-height: 1.1; }
+  .game-logo-wrap { position: relative; z-index: 2; text-align: center; margin-bottom: 10px; animation: fadeDown 0.7s ease-out; }
+  .game-sub-ep { font-family: 'Noto Serif KR', serif; font-size: 11px; font-weight: 700; color: #c5a358; letter-spacing: 3.5px; margin-bottom: 3px; text-shadow: 0 2px 8px #000; }
+  .game-main-title { font-family: 'Noto Serif KR', serif; font-size: clamp(34px, 5.2vw, 56px); font-weight: 900; color: #f7e8c4; text-shadow: 0 4px 24px rgba(197, 163, 88, 0.65), 0 3px 0 #3d2b12, 0 0 32px rgba(0,0,0,0.9); letter-spacing: 10px; line-height: 1.05; }
 
   .weapon-modal-backdrop {
     position: fixed; inset: 0; z-index: 120;
@@ -114,24 +114,23 @@
     z-index: 2;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-    width: min(880px, 94vw);
+    gap: 8px;
+    width: min(640px, 94vw);
     animation: fadeUp 0.45s ease-out;
   }
-  @media (max-width: 780px) { .faction-cards { grid-template-columns: 1fr; max-height: 62vh; overflow-y: auto; } }
   .f-card {
-    background: linear-gradient(180deg, rgba(28, 24, 19, 0.82) 0%, rgba(14, 12, 10, 0.86) 100%);
-    border: 2px solid rgba(112, 95, 66, 0.85); border-radius: 6px; padding: 20px 16px; cursor: pointer;
-    transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
-    display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
+    background: linear-gradient(180deg, rgba(26, 22, 17, 0.78) 0%, rgba(12, 10, 8, 0.82) 100%);
+    border: 1.5px solid rgba(112, 95, 66, 0.85); border-radius: 6px; padding: 8px 8px; cursor: pointer;
+    transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+    display: flex; flex-direction: column; align-items: center; text-align: center; justify-content: space-between; gap: 6px;
   }
-  .f-card:hover { transform: translateY(-4px); }
-  .f-card[data-faction="JEONGPA"]:hover { border-color: #4dabf7; box-shadow: 0 8px 24px rgba(77, 171, 247, 0.3); }
-  .f-card[data-faction="SAPA"]:hover { border-color: #ffa94d; box-shadow: 0 8px 24px rgba(255, 169, 77, 0.3); }
-  .f-card[data-faction="CHEONMA"]:hover { border-color: #ff6b6b; box-shadow: 0 8px 24px rgba(255, 107, 107, 0.35); }
-  .f-badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 3px; margin-bottom: 8px; }
-  .f-title { font-family: 'Noto Serif KR', serif; font-size: 21px; font-weight: 900; }
-  .f-start-btn { width: 100%; padding: 9px 0; border-radius: 4px; font-family: 'Noto Serif KR', serif; font-size: 14px; font-weight: 800; border: 1px solid #8c734b; background: #2b251c; color: #f7e8c4; cursor: pointer; }
+  .f-card:hover { transform: translateY(-2px); }
+  .f-card[data-faction="JEONGPA"]:hover { border-color: #4dabf7; box-shadow: 0 6px 18px rgba(77, 171, 247, 0.35); }
+  .f-card[data-faction="SAPA"]:hover { border-color: #ffa94d; box-shadow: 0 6px 18px rgba(255, 169, 77, 0.35); }
+  .f-card[data-faction="CHEONMA"]:hover { border-color: #ff6b6b; box-shadow: 0 6px 18px rgba(255, 107, 107, 0.4); }
+  .f-badge { display: inline-block; font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 3px; margin-bottom: 2px; white-space: nowrap; }
+  .f-title { font-family: 'Noto Serif KR', serif; font-size: clamp(12px, 2.6vw, 15px); font-weight: 900; }
+  .f-start-btn { width: 100%; padding: 5px 0; border-radius: 4px; font-family: 'Noto Serif KR', serif; font-size: 11px; font-weight: 800; border: 1px solid #8c734b; background: rgba(43, 37, 28, 0.9); color: #f7e8c4; cursor: pointer; }
 
   @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
@@ -3948,7 +3947,25 @@
     size: 1.5 + (i % 3) * 1.1,
     kind: i % 3
   }));
+  const titleSparks = [];
   let titleTime = 0;
+  let lastTitleCycle = 0;
+
+  function spawnTitleSparks(x, y, count, colA, colB) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = 120 + Math.random() * 340;
+      titleSparks.push({
+        x, y,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 60,
+        size: 1.8 + Math.random() * 2.8,
+        color: i % 2 === 0 ? colA : colB,
+        life: 0.35 + Math.random() * 0.35,
+        maxLife: 0.7
+      });
+    }
+  }
 
   function renderTitleDuel(dt) {
     if (!tctx || !titleCanvas) return;
@@ -3958,137 +3975,170 @@
     }
     titleTime += dt;
     const W = titleCanvas.width, H = titleCanvas.height;
-    const cycle = titleTime % 7.5; // 7.5초 시네마틱 결투 루프
+    const cycle = titleTime % 6.8; // 6.8초 고밀도 시네마틱 결투 루프
+    const groundY = H * 0.80;
+    const charScale = Math.max(0.56, Math.min(0.95, W / 1120));
 
-    // 카메라 쉐이크 (격돌 시)
-    let camShakeX = 0, camShakeY = 0;
-    if (cycle >= 4.15 && cycle < 4.55) {
-      const mag = (1 - (cycle - 4.15) / 0.40) * 10;
+    // 구간별 스파크 트리거
+    const triggerAt = (t) => (lastTitleCycle < t && cycle >= t);
+    if (triggerAt(1.65) || triggerAt(2.05) || triggerAt(2.45)) {
+      spawnTitleSparks(W * 0.5, groundY - 58 * charScale, 16, '#38bdf8', '#ff4d4d');
+    }
+    if (triggerAt(2.90) || triggerAt(3.35)) {
+      spawnTitleSparks(W * 0.5, groundY - H * 0.14, 22, '#74c0fc', '#fde047');
+    }
+    if (triggerAt(3.95)) {
+      spawnTitleSparks(W * 0.5, groundY - H * 0.18, 42, '#fde047', '#ff6b6b');
+    }
+    if (triggerAt(5.30)) {
+      spawnTitleSparks(W * 0.23, groundY, 14, '#74c0fc', '#dee2e6');
+      spawnTitleSparks(W * 0.77, groundY, 14, '#ff6b6b', '#dee2e6');
+    }
+    lastTitleCycle = cycle;
+
+    // 카메라 쉐이크 & 역동적 줌
+    let camShakeX = 0, camShakeY = 0, camZoom = 1.0;
+    if ((cycle >= 2.85 && cycle < 3.10) || (cycle >= 3.30 && cycle < 3.55)) {
+      camShakeX = (Math.random() - 0.5) * 9;
+      camShakeY = (Math.random() - 0.5) * 9;
+    } else if (cycle >= 3.95 && cycle < 4.55) {
+      const mag = (1 - (cycle - 3.95) / 0.60) * 16;
       camShakeX = (Math.random() - 0.5) * mag * 2;
       camShakeY = (Math.random() - 0.5) * mag * 2;
+      camZoom = 1 + (1 - (cycle - 3.95) / 0.60) * 0.045;
     }
 
     tctx.save();
     tctx.fillStyle = '#070a12';
     tctx.fillRect(0, 0, W, H);
-    tctx.translate(camShakeX, camShakeY);
+    tctx.translate(W * 0.5 + camShakeX, H * 0.5 + camShakeY);
+    tctx.scale(camZoom, camZoom);
+    tctx.translate(-W * 0.5, -H * 0.5);
 
     // 1. 무협 산수화 배경 (은은한 호흡 패럴랙스)
     if (titleBgImg.complete && titleBgImg.naturalWidth > 0) {
       const imgAspect = titleBgImg.naturalWidth / titleBgImg.naturalHeight;
       const viewAspect = W / H;
       let dw, dh;
-      if (viewAspect > imgAspect) { dw = W * 1.06; dh = dw / imgAspect; }
-      else { dh = H * 1.06; dw = dh * imgAspect; }
-      const swayX = Math.sin(titleTime * 0.35) * 12;
-      const swayY = Math.cos(titleTime * 0.25) * 6;
+      if (viewAspect > imgAspect) { dw = W * 1.08; dh = dw / imgAspect; }
+      else { dh = H * 1.08; dw = dh * imgAspect; }
+      const swayX = Math.sin(titleTime * 0.45) * 14;
+      const swayY = Math.cos(titleTime * 0.30) * 7;
       tctx.drawImage(titleBgImg, (W - dw) * 0.5 + swayX, (H - dh) * 0.5 + swayY, dw, dh);
     }
 
     // 2. 흐르는 운무(안개) 레이어
     tctx.save();
-    for (let m = 0; m < 4; m++) {
-      const mx = ((titleTime * (22 + m * 8) + m * 420) % (W + 460)) - 230;
-      const my = H * (0.58 + m * 0.08);
-      tctx.fillStyle = m % 2 === 0 ? 'rgba(148, 175, 205, 0.06)' : 'rgba(200, 180, 145, 0.04)';
-      tctx.beginPath(); tctx.ellipse(mx, my, 240, 38, 0, 0, Math.PI * 2); tctx.fill();
+    for (let m = 0; m < 5; m++) {
+      const mx = ((titleTime * (28 + m * 10) + m * 380) % (W + 480)) - 240;
+      const my = H * (0.56 + m * 0.075);
+      tctx.fillStyle = m % 2 === 0 ? 'rgba(148, 175, 205, 0.07)' : 'rgba(220, 190, 145, 0.045)';
+      tctx.beginPath(); tctx.ellipse(mx, my, 250, 40, 0, 0, Math.PI * 2); tctx.fill();
     }
     tctx.restore();
 
-    // 3. 정파 맹주 (좌) vs 천마신교 교주 (우) 위치 및 모션 안무
-    const groundY = H * 0.78;
-    let lx = W * 0.23, ly = groundY, rx = W * 0.77, ry = groundY;
+    // 3. 정파 맹주 (좌) vs 천마신교 교주 (우) 고템포 결투 안무
+    let lx = W * 0.21, ly = groundY, rx = W * 0.79, ry = groundY;
     let lAnim = 'idle', rAnim = 'idle';
 
-    if (cycle < 1.8) {
-      // 대치 & 기세 발현
-      ly = groundY + Math.sin(titleTime * 3) * 2;
-      ry = groundY + Math.cos(titleTime * 3) * 2;
-    } else if (cycle < 3.4) {
-      // 원거리 검기 vs 천마검강 격돌
+    if (cycle < 1.1) {
+      // 기세 해방 대치
+      ly = groundY + Math.sin(titleTime * 4) * 2.5;
+      ry = groundY + Math.cos(titleTime * 4) * 2.5;
+    } else if (cycle < 2.6) {
+      // 연환 검기 vs 혈룡 마기 난사
       lAnim = 'slash'; rAnim = 'slash';
-      lx = W * 0.25; rx = W * 0.75;
-    } else if (cycle < 4.2) {
-      // 경공 도약 돌진!
-      const p = (cycle - 3.4) / 0.8;
-      const ease = p * p * (3 - 2 * p);
-      lx = W * (0.25 + ease * 0.21);
-      rx = W * (0.75 - ease * 0.21);
-      ly = groundY - Math.sin(p * Math.PI) * (H * 0.14);
-      ry = groundY - Math.sin(p * Math.PI) * (H * 0.14);
-      lAnim = p > 0.65 ? 'slash' : 'walk';
-      rAnim = p > 0.65 ? 'slash' : 'walk';
-    } else if (cycle < 5.4) {
-      // 중공 대충돌(Clash) 후 반동 낙하
-      const p = (cycle - 4.2) / 1.2;
-      const ease = 1 - Math.pow(1 - p, 2);
-      lx = W * (0.46 - ease * 0.23);
-      rx = W * (0.54 + ease * 0.23);
-      ly = groundY - Math.sin((1 - p) * Math.PI * 0.5) * (H * 0.08);
-      ry = groundY - Math.sin((1 - p) * Math.PI * 0.5) * (H * 0.08);
-      lAnim = p < 0.35 ? 'slam' : 'idle';
-      rAnim = p < 0.35 ? 'slam' : 'idle';
+      lx = W * 0.23 + Math.sin(cycle * 14) * 5;
+      rx = W * 0.77 - Math.sin(cycle * 14) * 5;
+    } else if (cycle < 3.95) {
+      // 초고속 경공 도약 & 공중 3연타 교차 격돌!
+      const p = (cycle - 2.6) / 1.35;
+      const arcH = Math.sin(p * Math.PI) * (H * 0.20);
+      const oscillate = Math.sin(p * Math.PI * 3) * 0.06;
+      lx = W * (0.23 + p * 0.22 + oscillate);
+      rx = W * (0.77 - p * 0.22 - oscillate);
+      ly = groundY - arcH;
+      ry = groundY - arcH - Math.cos(p * Math.PI * 2) * 14;
+      lAnim = p > 0.25 ? 'slash' : 'walk';
+      rAnim = p > 0.25 ? 'slash' : 'walk';
+    } else if (cycle < 5.3) {
+      // 궁극 대충돌 후 고속 반동 착지 슬라이드
+      const p = (cycle - 3.95) / 1.35;
+      const ease = 1 - Math.pow(1 - p, 2.2);
+      lx = W * (0.45 - ease * 0.24);
+      rx = W * (0.55 + ease * 0.24);
+      const airDrop = Math.max(0, 1 - p * 1.15);
+      ly = groundY - Math.sin(airDrop * Math.PI * 0.5) * (H * 0.14);
+      ry = groundY - Math.sin(airDrop * Math.PI * 0.5) * (H * 0.14);
+      lAnim = p < 0.3 ? 'slam' : (p < 0.85 ? 'walk' : 'idle');
+      rAnim = p < 0.3 ? 'slam' : (p < 0.85 ? 'walk' : 'idle');
     } else {
-      // 착지 후 재대치
-      ly = groundY + Math.sin(titleTime * 3) * 2;
-      ry = groundY + Math.cos(titleTime * 3) * 2;
+      ly = groundY + Math.sin(titleTime * 4) * 2.5;
+      ry = groundY + Math.cos(titleTime * 4) * 2.5;
     }
 
-    const charScale = Math.max(0.45, Math.min(0.82, W / 1350));
-
-    // 바닥 진기 영진(도메인) 연출
+    // 바닥 진기 영진 & 기세 파동
     const jpDom = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.domain_jp_taegeuk : null;
     const cmDom = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.domain_cm_hyulryong : null;
     if (jpDom) {
-      tctx.save(); tctx.translate(lx, groundY + 6); tctx.scale(1, 0.42); tctx.rotate(titleTime * 0.8);
-      tctx.globalAlpha = 0.38;
-      const r = 135 * charScale;
+      tctx.save(); tctx.translate(lx, groundY + 6); tctx.scale(1, 0.42); tctx.rotate(titleTime * 1.2);
+      tctx.globalAlpha = cycle < 1.1 ? 0.52 : 0.36;
+      const r = 148 * charScale;
       tctx.drawImage(jpDom, -r, -r, r * 2, r * 2);
       tctx.restore();
     }
     if (cmDom) {
-      tctx.save(); tctx.translate(rx, groundY + 6); tctx.scale(1, 0.42); tctx.rotate(-titleTime * 0.9);
-      tctx.globalAlpha = 0.40;
-      const r = 140 * charScale;
+      tctx.save(); tctx.translate(rx, groundY + 6); tctx.scale(1, 0.42); tctx.rotate(-titleTime * 1.3);
+      tctx.globalAlpha = cycle < 1.1 ? 0.55 : 0.38;
+      const r = 152 * charScale;
       tctx.drawImage(cmDom, -r, -r, r * 2, r * 2);
       tctx.restore();
     }
 
-    // 경공 잔상 (도약 구간)
-    if (cycle >= 3.4 && cycle < 4.2) {
-      tctx.save();
-      tctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
-      tctx.beginPath(); tctx.ellipse(lx - 26, ly - 36 * charScale, 16, 28 * charScale, 0, 0, Math.PI * 2); tctx.fill();
-      tctx.fillStyle = 'rgba(255, 77, 77, 0.25)';
-      tctx.beginPath(); tctx.ellipse(rx + 26, ry - 36 * charScale, 16, 28 * charScale, 0, 0, Math.PI * 2); tctx.fill();
-      tctx.restore();
+    // 다중 경공 잔상 (도약·반동 구간)
+    if (cycle >= 2.6 && cycle < 5.1) {
+      for (let t = 1; t <= 4; t++) {
+        const alpha = 0.26 - t * 0.05;
+        const dirL = cycle < 3.95 ? -1 : 1;
+        tctx.save();
+        tctx.fillStyle = `rgba(56, 189, 248, ${alpha})`;
+        tctx.beginPath(); tctx.ellipse(lx + dirL * t * 18 * charScale, ly - 38 * charScale + t * 4, 15 * charScale, 30 * charScale, 0, 0, Math.PI * 2); tctx.fill();
+        tctx.fillStyle = `rgba(255, 77, 77, ${alpha})`;
+        tctx.beginPath(); tctx.ellipse(rx - dirL * t * 18 * charScale, ry - 38 * charScale + t * 4, 15 * charScale, 30 * charScale, 0, 0, Math.PI * 2); tctx.fill();
+        tctx.restore();
+      }
     }
 
-    // 원거리 검기 vs 천마검강 투사체 (1.8s ~ 3.4s)
-    if (cycle >= 1.8 && cycle < 3.4) {
-      const p = (cycle - 1.8) / 1.6;
-      const jpWaveX = W * (0.27 + p * 0.23);
-      const cmWaveX = W * (0.73 - p * 0.23);
-      const jpSlash = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.slash_jp_taegeuk : null;
-      const cmSlash = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.slash_cm_hyulryong : null;
-      if (jpSlash) {
-        tctx.save(); tctx.translate(jpWaveX, groundY - 46 * charScale); tctx.globalAlpha = 0.92;
-        const sz = 110 * charScale;
-        tctx.drawImage(jpSlash, -sz * 0.5, -sz * 0.5, sz, sz);
-        tctx.restore();
-      }
-      if (cmSlash) {
-        tctx.save(); tctx.translate(cmWaveX, groundY - 46 * charScale); tctx.scale(-1, 1); tctx.globalAlpha = 0.92;
-        const sz = 115 * charScale;
-        tctx.drawImage(cmSlash, -sz * 0.5, -sz * 0.5, sz, sz);
-        tctx.restore();
-      }
-      if (p > 0.72) {
-        const spP = (p - 0.72) / 0.28;
-        tctx.save(); tctx.translate(W * 0.5, groundY - 46 * charScale);
-        tctx.strokeStyle = '#fde047'; tctx.globalAlpha = 1 - spP; tctx.lineWidth = 3;
-        tctx.beginPath(); tctx.arc(0, 0, 24 + spP * 90 * charScale, 0, Math.PI * 2); tctx.stroke();
-        tctx.restore();
+    // 3연환 원거리 검기 vs 천마검강 투사체 (1.1s ~ 2.6s)
+    const jpSlash = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.slash_jp_taegeuk : null;
+    const cmSlash = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.slash_cm_hyulryong : null;
+    if (cycle >= 1.1 && cycle < 2.6) {
+      for (let wv = 0; wv < 3; wv++) {
+        const startT = 1.1 + wv * 0.40;
+        if (cycle < startT || cycle > startT + 0.65) continue;
+        const p = (cycle - startT) / 0.65;
+        const jpWaveX = W * (0.25 + p * 0.25);
+        const cmWaveX = W * (0.75 - p * 0.25);
+        const yOff = (wv - 1) * 14 * charScale;
+        if (jpSlash) {
+          tctx.save(); tctx.translate(jpWaveX, groundY - 52 * charScale + yOff); tctx.globalAlpha = 0.95;
+          const sz = 128 * charScale;
+          tctx.drawImage(jpSlash, -sz * 0.5, -sz * 0.5, sz, sz);
+          tctx.restore();
+        }
+        if (cmSlash) {
+          tctx.save(); tctx.translate(cmWaveX, groundY - 52 * charScale - yOff); tctx.scale(-1, 1); tctx.globalAlpha = 0.95;
+          const sz = 132 * charScale;
+          tctx.drawImage(cmSlash, -sz * 0.5, -sz * 0.5, sz, sz);
+          tctx.restore();
+        }
+        if (p > 0.72) {
+          const spP = (p - 0.72) / 0.28;
+          tctx.save(); tctx.translate(W * 0.5, groundY - 52 * charScale);
+          tctx.strokeStyle = '#fde047'; tctx.globalAlpha = 1 - spP; tctx.lineWidth = 3.5;
+          tctx.beginPath(); tctx.arc(0, 0, (24 + spP * 110) * charScale, 0, Math.PI * 2); tctx.stroke();
+          tctx.restore();
+        }
       }
     }
 
@@ -4097,11 +4147,11 @@
       const pack = spriteAssets.loaded ? spriteAssets[packKey] : null;
       const frames = pack && (pack[anim] && pack[anim].length > 0 ? pack[anim] : pack.idle);
       if (frames && frames.length > 0) {
-        const fIdx = Math.floor((titleTime * (anim === 'idle' ? 2.5 : 8)) % frames.length);
+        const fIdx = Math.floor((titleTime * (anim === 'idle' ? 3 : 11)) % frames.length);
         const img = frames[fIdx] || frames[0];
         if (img && img.width > 0) {
-          const dw = img.width * 0.58 * charScale;
-          const dh = img.height * 0.58 * charScale;
+          const dw = img.width * 0.62 * charScale;
+          const dh = img.height * 0.62 * charScale;
           tctx.save();
           tctx.translate(x, y);
           if (facingLeft) tctx.scale(-1, 1);
@@ -4110,23 +4160,22 @@
           return;
         }
       }
-      // 폴백 실루엣
       tctx.save();
       tctx.fillStyle = tintAura;
-      tctx.beginPath(); tctx.ellipse(x, y - 36 * charScale, 18 * charScale, 36 * charScale, 0, 0, Math.PI * 2); tctx.fill();
+      tctx.beginPath(); tctx.ellipse(x, y - 38 * charScale, 20 * charScale, 38 * charScale, 0, 0, Math.PI * 2); tctx.fill();
       tctx.restore();
     };
 
-    // 정파 맹주 (어검 3자루 호위)
+    // 정파 맹주 어검 4자루 호위
     const jpSword = spriteAssets.loaded && spriteAssets.weapons ? spriteAssets.weapons.sword_awakened : null;
     if (jpSword) {
-      for (let i = 0; i < 3; i++) {
-        const a = titleTime * 2.5 + (i * Math.PI * 2) / 3;
+      for (let i = 0; i < 4; i++) {
+        const a = titleTime * 3.2 + (i * Math.PI * 2) / 4;
         tctx.save();
-        tctx.translate(lx + Math.cos(a) * 38 * charScale, ly - 52 * charScale + Math.sin(a) * 12 * charScale);
-        tctx.rotate(Math.PI * 0.25 + Math.sin(a) * 0.2);
-        tctx.globalAlpha = 0.85;
-        tctx.drawImage(jpSword, -14 * charScale, -14 * charScale, 28 * charScale, 28 * charScale);
+        tctx.translate(lx + Math.cos(a) * 44 * charScale, ly - 56 * charScale + Math.sin(a) * 14 * charScale);
+        tctx.rotate(Math.PI * 0.25 + Math.sin(a) * 0.25);
+        tctx.globalAlpha = 0.9;
+        tctx.drawImage(jpSword, -15 * charScale, -15 * charScale, 30 * charScale, 30 * charScale);
         tctx.restore();
       }
     }
@@ -4134,42 +4183,86 @@
     drawDuelMaster('hero_jeongpa_high', lx, ly, false, lAnim, '#38bdf8');
     drawDuelMaster('hero_blade_cheonma', rx, ry, true, rAnim, '#ff4d4d');
 
-    // 대충돌 폭발 이펙트 (4.15s ~ 5.0s)
-    if (cycle >= 4.15 && cycle < 5.0) {
-      const cp = (cycle - 4.15) / 0.85;
-      const cx = W * 0.5, cy = groundY - H * 0.14;
-      const jpSlash = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.slash_jp_taegeuk : null;
-      const cmSlash = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.slash_cm_hyulryong : null;
+    // 공중 연타 참격 이펙트 (2.8s ~ 3.9s)
+    if (cycle >= 2.85 && cycle < 3.90) {
+      const clashBeat = ((cycle - 2.85) * 2.4) % 1;
+      const cx = W * 0.5 + Math.sin(cycle * 9) * 28, cy = groundY - H * 0.16;
+      tctx.save();
+      tctx.translate(cx, cy);
+      tctx.globalAlpha = (1 - clashBeat) * 0.95;
+      tctx.strokeStyle = clashBeat < 0.5 ? '#38bdf8' : '#ff4d4d';
+      tctx.lineWidth = 4.5 * (1 - clashBeat * 0.5);
+      tctx.beginPath(); tctx.arc(0, 0, (45 + clashBeat * 130) * charScale, cycle * 4, cycle * 4 + Math.PI * 1.2); tctx.stroke();
+      tctx.restore();
+    }
+
+    // 궁극 천지파열 대충돌 폭발 이펙트 (3.95s ~ 5.0s)
+    if (cycle >= 3.95 && cycle < 5.0) {
+      const cp = (cycle - 3.95) / 1.05;
+      const cx = W * 0.5, cy = groundY - H * 0.18;
+      const jpSlam = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.slam_jp_taegeuk : null;
+      const cmSlam = spriteAssets.loaded && spriteAssets.vfx ? spriteAssets.vfx.slam_cm_hyulryong : null;
+
       tctx.save();
       tctx.translate(cx, cy);
       tctx.globalAlpha = Math.max(0, 1 - cp);
-      if (jpSlash) {
+
+      // 방사형 검강 섬광 광선
+      for (let r = 0; r < 10; r++) {
+        const ang = (r * Math.PI) / 5 + cp * 0.4;
+        const len = (90 + cp * 260) * charScale;
+        tctx.strokeStyle = r % 2 === 0 ? '#a5f3fc' : '#fca5a5';
+        tctx.lineWidth = (1 - cp) * 3.5;
+        tctx.beginPath();
+        tctx.moveTo(Math.cos(ang) * 20, Math.sin(ang) * 20);
+        tctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+        tctx.stroke();
+      }
+
+      if (jpSlam) {
         tctx.save(); tctx.rotate(cp * 1.4);
-        const s1 = (160 + cp * 180) * charScale;
-        tctx.drawImage(jpSlash, -s1 * 0.5, -s1 * 0.5, s1, s1);
+        const s1 = (170 + cp * 220) * charScale;
+        tctx.drawImage(jpSlam, -s1 * 0.5, -s1 * 0.5, s1, s1);
         tctx.restore();
       }
-      if (cmSlash) {
+      if (cmSlam) {
         tctx.save(); tctx.rotate(-cp * 1.6);
-        const s2 = (170 + cp * 190) * charScale;
-        tctx.drawImage(cmSlash, -s2 * 0.5, -s2 * 0.5, s2, s2);
+        const s2 = (180 + cp * 230) * charScale;
+        tctx.drawImage(cmSlam, -s2 * 0.5, -s2 * 0.5, s2, s2);
         tctx.restore();
       }
       tctx.strokeStyle = '#fde047';
-      tctx.lineWidth = (1 - cp) * 6;
-      tctx.beginPath(); tctx.arc(0, 0, (40 + cp * 240) * charScale, 0, Math.PI * 2); tctx.stroke();
+      tctx.lineWidth = (1 - cp) * 7;
+      tctx.beginPath(); tctx.arc(0, 0, (45 + cp * 280) * charScale, 0, Math.PI * 2); tctx.stroke();
       tctx.strokeStyle = '#38bdf8';
+      tctx.lineWidth = (1 - cp) * 5;
+      tctx.beginPath(); tctx.arc(0, 0, (28 + cp * 210) * charScale, 0, Math.PI * 2); tctx.stroke();
+      tctx.strokeStyle = '#ff4d4d';
       tctx.lineWidth = (1 - cp) * 4;
-      tctx.beginPath(); tctx.arc(0, 0, (25 + cp * 170) * charScale, 0, Math.PI * 2); tctx.stroke();
+      tctx.beginPath(); tctx.arc(0, 0, (18 + cp * 150) * charScale, 0, Math.PI * 2); tctx.stroke();
       tctx.restore();
 
-      if (cp < 0.18) {
-        tctx.fillStyle = `rgba(255, 250, 220, ${(0.18 - cp) * 1.2})`;
+      if (cp < 0.16) {
+        tctx.fillStyle = `rgba(255, 250, 225, ${(0.16 - cp) * 1.5})`;
         tctx.fillRect(0, 0, W, H);
       }
     }
 
-    // 4. 흩날리는 매화잎·화염 불티 파티클
+    // 4. 격돌 불꽃 스파크 분수
+    for (let i = titleSparks.length - 1; i >= 0; i--) {
+      const spk = titleSparks[i];
+      spk.x += spk.vx * dt;
+      spk.y += spk.vy * dt;
+      spk.vy += 420 * dt;
+      spk.life -= dt;
+      if (spk.life <= 0) { titleSparks.splice(i, 1); continue; }
+      tctx.globalAlpha = Math.max(0, spk.life / spk.maxLife);
+      tctx.fillStyle = spk.color;
+      tctx.beginPath(); tctx.arc(spk.x, spk.y, spk.size, 0, Math.PI * 2); tctx.fill();
+    }
+    tctx.globalAlpha = 1;
+
+    // 5. 흩날리는 매화잎·화염 불티 파티클
     for (const m of titleMotes) {
       m.x = (m.x + m.vx * dt) % (W + 40);
       m.y = (m.y + m.vy * dt) % (H + 40);
