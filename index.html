@@ -2152,11 +2152,12 @@
   }
 
   function isSkillBusy() {
-    return player.slamCastTimer > 0 || player.whirlTimer > 0 || player.skillCastLock > 0;
+    return player.slamCastTimer > 0 || player.whirlTimer > 0 || player.domainTimer > 0 || projectiles.length > 0 || player.skillCastLock > 0;
   }
 
   function queueSkill(type, arg = false) {
-    player.queuedSkill = { type, arg, expiresAt: state.time + 0.75 };
+    const waitMax = Math.max(0.75, player.whirlTimer + 0.3, player.domainTimer + 0.3, player.slamCastTimer + 0.4);
+    player.queuedSkill = { type, arg, expiresAt: state.time + waitMax };
   }
 
   function runQueuedSkill(q) {
@@ -2352,7 +2353,7 @@
   }
 
   function tryAttack(isMobileAutoAim = false) {
-    if (!state.running || state.invOpen || state.martialOpen || player.attackCooldown > 0 || player.whirlTimer > 0 || player.slamCastTimer > 0) return;
+    if (!state.running || state.invOpen || state.martialOpen || player.attackCooldown > 0 || isSkillBusy()) return;
     const nearEnemy = findNearestEnemy(240);
     if (isMobileAutoAim || !mouse.active) { if (nearEnemy) player.angle = Math.atan2(nearEnemy.y - player.y, nearEnemy.x - player.x); }
     else { player.angle = Math.atan2((mouse.y - height / 2 + state.camera.y) / CONFIG.ISO_SCALE_Y - player.y, mouse.x - width / 2 + state.camera.x - player.x); }
@@ -2595,17 +2596,19 @@
     if (!nearEnemy) return;
     const distToEnemy = Math.hypot(nearEnemy.x - player.x, nearEnemy.y - player.y);
 
-    // 6. 자동 스킬 & 기본 공격 우선순위 로테이션
-    if (player.domainCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COST && (distToEnemy <= 215 || player.hp < player.maxHp * 0.72)) {
-      trySwordDomain();
-    } else if (player.slamCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.RIFT_SLAM.COST && distToEnemy <= 220) {
-      tryRiftSlam(true);
-    } else if (player.whirlCooldown <= 0 && player.whirlTimer <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.WHIRLWIND.COST && distToEnemy <= 165) {
-      tryWhirlwind();
-    } else if (player.waveCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_WAVE.COST && distToEnemy <= 350) {
-      trySwordWave(true);
-    } else if (distToEnemy <= 155) {
-      tryAttack(true);
+    // 6. 자동 스킬 & 기본 공격 우선순위 로테이션 (이전 스킬 데미지가 전부 끝난 뒤 다음 스킬 실행)
+    if (!isSkillBusy()) {
+      if (player.domainCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COST && (distToEnemy <= 215 || player.hp < player.maxHp * 0.72)) {
+        trySwordDomain();
+      } else if (player.slamCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.RIFT_SLAM.COST && distToEnemy <= 220) {
+        tryRiftSlam(true);
+      } else if (player.whirlCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.WHIRLWIND.COST && distToEnemy <= 165) {
+        tryWhirlwind();
+      } else if (player.waveCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_WAVE.COST && distToEnemy <= 350) {
+        trySwordWave(true);
+      } else if (distToEnemy <= 155) {
+        tryAttack(true);
+      }
     }
   }
 
