@@ -1136,26 +1136,101 @@
   // 1. Web Audio API 신디사이저 효과음 엔진
   // ==========================================
   class SoundEngine {
-    constructor() { this.ctx = null; this.enabled = true; }
+    constructor() { this.ctx = null; this.enabled = true; this._noiseBuf = null; }
     init() {
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (AudioCtx) this.ctx = new AudioCtx();
       }
       if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx && !this._noiseBuf) {
+        const len = Math.floor(this.ctx.sampleRate * 0.25);
+        const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        this._noiseBuf = buf;
+      }
     }
-    toggle() { this.enabled = !this.enabled; return this.enabled; }
+    toggle() {
+      this.enabled = !this.enabled;
+      if (!this.enabled && window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (_) {}
+      }
+      return this.enabled;
+    }
     playSlash(step) {
-      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      if (!this.enabled) return; this.init(); if (!this.ctx || !this._noiseBuf) return;
       const now = this.ctx.currentTime;
+      const dur = step === 3 ? 0.17 : 0.13;
+      // 1) 칼이 허공을 가르는 "슉!" 풍절음 (밴드패스 필터링된 화이트 노이즈 스윕)
+      const src = this.ctx.createBufferSource();
+      src.buffer = this._noiseBuf;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.Q.setValueAtTime(2.6, now);
+      const startFreq = step === 1 ? 2600 : (step === 2 ? 3100 : 2100);
+      filter.frequency.setValueAtTime(startFreq, now);
+      filter.frequency.exponentialRampToValueAtTime(420, now + dur);
+      const nGain = this.ctx.createGain();
+      nGain.gain.setValueAtTime(0.01, now);
+      nGain.gain.linearRampToValueAtTime(step === 3 ? 0.42 : 0.30, now + 0.022);
+      nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+      src.connect(filter); filter.connect(nGain); nGain.connect(this.ctx.destination);
+      src.start(now); src.stop(now + dur + 0.01);
+
+      // 2) 날카로운 검날 여운
       const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
-      osc.type = step === 3 ? 'sawtooth' : 'triangle';
-      osc.frequency.setValueAtTime(step === 1 ? 260 : step === 2 ? 320 : 185, now);
-      osc.frequency.exponentialRampToValueAtTime(60, now + 0.14);
-      gain.gain.setValueAtTime(step === 3 ? 0.24 : 0.16, now);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(step === 1 ? 520 : (step === 2 ? 620 : 410), now);
+      osc.frequency.exponentialRampToValueAtTime(110, now + 0.09);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
       osc.connect(gain); gain.connect(this.ctx.destination);
-      osc.start(now); osc.stop(now + 0.16);
+      osc.start(now); osc.stop(now + 0.10);
+    }
+    playKiai() {
+      // 가끔 터지는 짧은 "하!" 기합 소리 (포먼트 필터 합성 + 호흡음)
+      if (!this.enabled) return; this.init(); if (!this.ctx || !this._noiseBuf) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sawtooth';
+      const baseF = 148 + Math.random() * 24;
+      osc.frequency.setValueAtTime(baseF, now);
+      osc.frequency.exponentialRampToValueAtTime(baseF * 0.72, now + 0.13);
+
+      const f1 = this.ctx.createBiquadFilter(); f1.type = 'bandpass'; f1.frequency.setValueAtTime(760, now); f1.Q.setValueAtTime(4.5, now);
+      const f2 = this.ctx.createBiquadFilter(); f2.type = 'bandpass'; f2.frequency.setValueAtTime(1240, now); f2.Q.setValueAtTime(5.0, now);
+      const vGain = this.ctx.createGain();
+      vGain.gain.setValueAtTime(0.001, now);
+      vGain.gain.linearRampToValueAtTime(0.24, now + 0.018);
+      vGain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+      osc.connect(f1); osc.connect(f2);
+      f1.connect(vGain); f2.connect(vGain);
+      vGain.connect(this.ctx.destination);
+      osc.start(now); osc.stop(now + 0.15);
+
+      const breath = this.ctx.createBufferSource(); breath.buffer = this._noiseBuf;
+      const bf = this.ctx.createBiquadFilter(); bf.type = 'highpass'; bf.frequency.setValueAtTime(1100, now);
+      const bGain = this.ctx.createGain();
+      bGain.gain.setValueAtTime(0.14, now);
+      bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      breath.connect(bf); bf.connect(bGain); bGain.connect(this.ctx.destination);
+      breath.start(now); breath.stop(now + 0.07);
+    }
+    speakSkill(skillName) {
+      if (!this.enabled || !skillName || !window.speechSynthesis) return;
+      try {
+        const clean = String(skillName).replace(/진\(眞\)\./g, '진 ').replace(/\([^)]*\)/g, '').trim();
+        if (!clean) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(`${clean}!`);
+        u.lang = 'ko-KR';
+        u.rate = 1.28;
+        u.pitch = 0.88;
+        u.volume = 0.92;
+        window.speechSynthesis.speak(u);
+      } catch (_) {}
     }
     playWhirlTick() {
       if (!this.enabled) return; this.init(); if (!this.ctx) return;
@@ -2420,7 +2495,9 @@
     const durBonus = vfx.tier >= 7 ? 0.55 : 0; // 생사경: 무형무공 타격 시간 연장
     player.stamina -= spec.COST; player.whirlTimer = spec.DURATION + durBonus; player.whirlTickTimer = 0; player.whirlCooldown = spec.COOLDOWN; player.whirlSpinAngle = player.angle;
     gainMartialExp(3);
-    spawnFloatingText(player.x, player.y - 20, `${getActiveSkillName(1)}!`, state.faction.themeColor, 17); triggerShake(6, 0.2);
+    const skName = getActiveSkillName(1);
+    sound.speakSkill(skName);
+    spawnFloatingText(player.x, player.y - 20, `${skName}!`, state.faction.themeColor, 17); triggerShake(6, 0.2);
   }
 
   function resolvePropAndArenaCollision(entity) {
@@ -2483,7 +2560,8 @@
     const tx = player.x + Math.cos(player.angle) * spec.LEAP_DIST, ty = player.y + Math.sin(player.angle) * spec.LEAP_DIST, d = Math.hypot(tx, ty);
     if (d > CONFIG.ARENA_RADIUS - player.radius) { const a = Math.atan2(ty, tx); player.slamTargetX = Math.cos(a) * (CONFIG.ARENA_RADIUS - player.radius); player.slamTargetY = Math.sin(a) * (CONFIG.ARENA_RADIUS - player.radius); }
     else { player.slamTargetX = tx; player.slamTargetY = ty; }
-    sound.playDash(); spawnFloatingText(player.x, player.y - 20, `${getActiveSkillName(2)}!`, getCurrentMartial().fxColor || '#ffe066', 18);
+    const skName = getActiveSkillName(2);
+    sound.playDash(); sound.speakSkill(skName); spawnFloatingText(player.x, player.y - 20, `${skName}!`, getCurrentMartial().fxColor || '#ffe066', 18);
   }
 
   function executeRiftSlamImpact() {
@@ -2545,9 +2623,10 @@
     player.swingMax = 0.30;
     player.skillCastLock = 0.28;
     gainMartialExp(3);
-    sound.playSlash(3);
+    const skName = getActiveSkillName(3);
+    sound.playSlash(3); sound.speakSkill(skName);
     triggerShake(3 + vfx.tier * 1.2, 0.14);
-    spawnFloatingText(player.x, player.y - 22, `${getActiveSkillName(3)}!`, fxCol, 17);
+    spawnFloatingText(player.x, player.y - 22, `${skName}!`, fxCol, 17);
     const offsets = vfx.tier <= 2 ? [0] : (vfx.tier === 3 ? [-0.10, 0.10] : (vfx.tier === 4 ? [-0.18, 0, 0.18] : [-0.32, -0.16, 0, 0.16, 0.32]));
     const fLower = state.faction.key.toLowerCase();
     offsets.forEach(offset => {
@@ -2593,10 +2672,11 @@
     player.skillCastLock = 0.30;
     player.invulnTimer = Math.max(player.invulnTimer, 0.9);
     gainMartialExp(4);
-    sound.playBreakthrough();
+    const skName = getActiveSkillName(4);
+    sound.playBreakthrough(); sound.speakSkill(skName);
     triggerShake(4 + vfx.tier * 1.2, 0.25);
     shockwaves.push({ x: player.x, y: player.y, maxR: spec.RADIUS * (0.74 + Math.min(vfx.tier, 6) * 0.08) * jinRangeMult, life: 0.45, maxLife: 0.45, color: fxCol });
-    spawnFloatingText(player.x, player.y - 26, `${getActiveSkillName(4)}!`, fxCol, 20);
+    spawnFloatingText(player.x, player.y - 26, `${skName}!`, fxCol, 20);
   }
 
   function executeDomainTick() {
@@ -2638,6 +2718,7 @@
     player.attackCooldown = atk.cd * (player.realmIdx >= 5 ? 0.82 : 1.0); player.comboWindow = CONFIG.PLAYER.COMBO_RESET_TIME; player.swingAnim = swingDur; player.swingMax = swingDur; player.swingDir = player.comboStep === 2 ? -1 : 1;
     player.vx += Math.cos(player.angle) * atk.lunge * 1.45; player.vy += Math.sin(player.angle) * atk.lunge * 1.45;
     sound.playSlash(player.comboStep);
+    if (Math.random() < (player.comboStep === 3 ? 0.45 : 0.22)) sound.playKiai();
     const fxCol = getRealmFxColor(vfx, m, isAwk);
     slashes.push({ x: player.x, y: player.y, angle: player.angle, range: effRange, arc: effArc, step: player.comboStep, isHigh: isHighSlash, martialId: m.iconId || m.id, fxStyle: m.fxStyle, isAwk, vfxTier: vfx.tier, qiStage: vfx.qiStage, vfxScale: vfx.scale, vfxAlpha: vfx.alpha, color: fxCol, life: 0.24, maxLife: 0.24 });
 
