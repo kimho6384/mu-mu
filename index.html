@@ -1232,7 +1232,7 @@
       baseMapName: '무림맹 연무장', themeColor: '#74c0fc', auraColor: 'rgba(116, 192, 252, 0.55)',
       robeColor: '#2b5876', trimColor: '#e5c687', bladeColor: '#e7f5ff', runeColor: '#4dabf7',
       skills: ['정파초식', '회전강기', '파사일격', '검기외방', '호신검진'],
-      realms: ['삼류 (三流)', '이류 (二流)', '일류 (一流)', '절정 (絕頂)', '초절정 (超絕頂)', '화경 (化境)', '현경 (玄境)'],
+      realms: ['삼류 (三流)', '이류 (二流)', '일류 (一流)', '절정 (絕頂)', '초절정 (超絕頂)', '화경 (化境)', '현경 (玄境)', '생사경 (生死境)'],
       quests: [
         { title: '초입 수련: 회색안개숲의 발걸음', desc: '연무장 외곽 숲에서 들토끼와 산사슴을 사냥해 기초 기혈을 다지십시오.', targetKills: 5 },
         { title: '내공 축적: 야성의 시험', desc: '숲 깊은 곳의 뿔사슴과 회색 늑대를 토벌하고 내공 심법을 익히십시오.', targetKills: 12 },
@@ -1244,7 +1244,7 @@
       baseMapName: '흑호채 산채', themeColor: '#ffa94d', auraColor: 'rgba(255, 169, 77, 0.55)',
       robeColor: '#5c3a21', trimColor: '#d97706', bladeColor: '#fff4e6', runeColor: '#fd7e14',
       skills: ['사파초식', '광풍난무', '급소강타', '음독혈기', '살기영역'],
-      realms: ['삼류 (三流)', '이류 (二流)', '일류 (一流)', '절정 (絕頂)', '초절정 (超絕頂)', '화경 (化境)', '현경 (玄境)'],
+      realms: ['삼류 (三流)', '이류 (二流)', '일류 (一流)', '절정 (絕頂)', '초절정 (超絕頂)', '화경 (化境)', '현경 (玄境)', '생사경 (生死境)'],
       quests: [
         { title: '약육강식: 산채의 생존법', desc: '산채 아래 숲에서 들토끼와 사슴을 사냥해 굶주림과 기초 무공을 채우십시오.', targetKills: 5 },
         { title: '혈기 단련: 늑대 무리 습격', desc: '회색 늑대 무리를 사냥하여 실전 살기와 비급서를 빼앗으십시오.', targetKills: 12 },
@@ -1256,7 +1256,7 @@
       baseMapName: '혈풍 협곡', themeColor: '#ff8787', auraColor: 'rgba(255, 107, 107, 0.6)',
       robeColor: '#4a1218', trimColor: '#fcc419', bladeColor: '#ffe3e3', runeColor: '#ff4d4d',
       skills: ['마도초식', '흑염선풍', '천마강타', '마기외방', '천마결계'],
-      realms: ['입문 · 하급마병', '입마 (入魔)', '마장 (魔將)', '마존 (魔尊)', '진마 (眞魔)', '대마 (大魔)', '탈마 (脫魔)'],
+      realms: ['입문 · 하급마병', '입마 (入魔)', '마장 (魔將)', '마존 (魔尊)', '진마 (眞魔)', '대마 (大魔)', '탈마 (脫魔)', '생사경 · 천마(天魔)'],
       quests: [
         { title: '마도 입문: 혈기의 시초', desc: '혈풍 협곡 외곽 숲에서 들토끼와 사슴을 사냥해 기초 마공을 운용하십시오.', targetKills: 5 },
         { title: '천마심법: 포식자의 본능', desc: '회색 늑대들을 도륙하고 내공과 마공 비급을 흡수하십시오.', targetKills: 12 },
@@ -1266,13 +1266,14 @@
   };
 
   const REALM_UNLOCK_FEATURES = [
-    '기본 초식 및 단전 개방',
-    '내력 회복 강화(+25%), 기공 파동 발생',
-    '호신강기(피해감소 12%) 및 수상비(이속 +12%) 해금',
-    '검기·도기 외방, 공격 사거리 대폭 증가(+18%)',
-    '무기 오러 상시 발현, 방어 무시(+20% 관통)',
-    '초식 자유 연계(후딜 캔슬), 스킬 쿨타임 감소(-15%)',
-    '천인합일 / 마성 초월, 평타의 절학화(+35% 위력)'
+    '기본 초식 · 순수 물리 타격 (검기 미발현)',
+    '내력 운용 · 강풍 궤적, 내력 회복 +25%',
+    '일류 검풍 · 피해감소 12%, 수상비(이속 +12%)',
+    '검기 응축 · 무기에 푸르스름한 검기 맺힘 (사거리 +18%)',
+    '완벽한 푸른 검기 외방 · 방어 관통(+20%)',
+    '검강(劍罡) 개방 · 고밀도 강기 폭발, 쿨타임 -15%',
+    '어검술 & 어검 비행 · 의지로 검을 조종하며 공중 비행',
+    '초목개병(草木皆兵) · 나뭇가지 하나로도 무형강기 무기화'
   ];
 
   const SIMBEOP_ROADMAP = {
@@ -1661,7 +1662,7 @@
   }
 
   function triggerBreakthrough() {
-    if (!player.canBreakthrough || player.realmIdx >= 6) return;
+    if (!player.canBreakthrough || player.realmIdx >= 7) return;
     player.canBreakthrough = false; player.realmIdx += 1; player.exp = 0;
     player.nextExp = Math.round(player.nextExp * 1.75 + 95);
     if (player.realmIdx >= 6) player.awakened = true;
@@ -1687,7 +1688,7 @@
     document.getElementById('btnBreakthrough').style.display = 'none';
     if (state.invOpen) renderInventoryUI();
     if (state.martialOpen) renderMartialUI();
-    updateHUD();
+    updateHUD(true);
   }
   document.getElementById('btnBreakthrough').addEventListener('click', triggerBreakthrough);
 
@@ -1698,7 +1699,7 @@
     const m = getCurrentMartial();
     const mStar = getMartialStar(m.id);
     const synMult = isSimbeopMatched() ? 1.25 : 1.0;
-    const awkMult = player.realmIdx >= 6 ? 1.35 : 1.0; // 7단계 천인합일/탈마: 평타 절학화
+    const awkMult = player.realmIdx >= 7 ? 1.55 : (player.realmIdx >= 6 ? 1.35 : 1.0); // 현경(어검)·생사경(초목개병) 절학화
     const baseAtk = (w ? w.atk : 0) + (r ? (r.atk || 0) : 0) + (br ? (br.atk || 0) : 0) + player.realmIdx * 9 + mStar * 3;
     const factionCritBonus = f.key === 'SAPA' ? 0.08 : 0;
     return {
@@ -1708,7 +1709,7 @@
       defense: (a ? a.def : 0) + (br ? (br.def || 0) : 0) + (bt ? (bt.def || 0) : 0) + player.realmIdx * 3,
       critChance: 0.22 + factionCritBonus + (r ? r.crit : 0) + (hb ? (hb.crit || 0) : 0) + (rg ? (rg.crit || 0) : 0) + player.realmIdx * 0.025 + (player.awakened ? 0.10 : 0),
       leechHp: 4 + (r ? r.leech : 0) + (rg ? (rg.leech || 0) : 0) + (f.key === 'SAPA' && m.kind === '도법' ? 4 : 0),
-      moveSpeedBonus: (bt ? (bt.speed || 0) : 0) + (player.realmIdx >= 2 ? 28 : 0), // 3단계 수상비
+      moveSpeedBonus: (bt ? (bt.speed || 0) : 0) + (player.realmIdx >= 2 ? 28 : 0) + (player.realmIdx >= 6 ? 34 : 0), // 3단계 수상비, 7단계 어검비행
       bladeColor: w ? w.bladeColor : f.bladeColor,
       runeColor: (player.awakened && m.trueColor) ? m.trueColor : (w ? w.runeColor : f.runeColor),
       armorColor: a ? a.armorColor : (isGrandmaster ? '#7a1c1c' : f.robeColor),
@@ -1736,13 +1737,20 @@
 
   function getRealmVfxLevel() {
     const idx = player.realmIdx;
-    if (idx <= 0) return { tier: 0, scale: 0.65, alpha: 0.62, sat: 0.42, glow: 0, pCount: 0 };   // 1단계 삼류/입문
-    if (idx === 1) return { tier: 1, scale: 0.80, alpha: 0.78, sat: 0.72, glow: 3, pCount: 2 };  // 2단계 이류/입마
-    if (idx === 2) return { tier: 2, scale: 0.94, alpha: 0.90, sat: 0.94, glow: 5, pCount: 5 };  // 3단계 일류/마장
-    if (idx === 3) return { tier: 3, scale: 1.08, alpha: 0.96, sat: 1.05, glow: 8, pCount: 8 };  // 4단계 절정/마존
-    if (idx === 4) return { tier: 3, scale: 1.18, alpha: 1.00, sat: 1.12, glow: 11, pCount: 11 };// 5단계 초절정/진마
-    if (idx === 5) return { tier: 4, scale: 1.26, alpha: 1.00, sat: 1.18, glow: 13, pCount: 14 };// 6단계 화경/대마
-    return { tier: 4, scale: 1.36, alpha: 1.00, sat: 1.25, glow: 16, pCount: 18 };               // 7단계 현경/탈마
+    // 삼류·이류·일류(0~2): 검기 미발현 (절제된 물리/강풍 이펙트)
+    if (idx <= 0) return { tier: 0, qiStage: 'NONE',   scale: 0.62, alpha: 0.48, sat: 0.35, glow: 0, pCount: 0,  powerMult: 0.68, qiColor: '#dee2e6' };
+    if (idx === 1) return { tier: 1, qiStage: 'WIND',   scale: 0.74, alpha: 0.62, sat: 0.50, glow: 0, pCount: 2,  powerMult: 0.84, qiColor: '#e9ecef' };
+    if (idx === 2) return { tier: 2, qiStage: 'STEEL',  scale: 0.85, alpha: 0.76, sat: 0.65, glow: 0, pCount: 3,  powerMult: 1.00, qiColor: '#f1f3f5' };
+    // 절정(3): 푸르스름한 검기가 무기에 맺히는 정도
+    if (idx === 3) return { tier: 3, qiStage: 'TINGE',  scale: 0.96, alpha: 0.88, sat: 0.90, glow: 4, pCount: 5,  powerMult: 1.30, qiColor: '#74c0fc' };
+    // 초절정(4): 완벽한 푸른 검기
+    if (idx === 4) return { tier: 4, qiStage: 'BLUE',   scale: 1.10, alpha: 0.96, sat: 1.10, glow: 8, pCount: 8,  powerMult: 1.68, qiColor: '#22d3ee' };
+    // 화경/대마(5): 검강
+    if (idx === 5) return { tier: 5, qiStage: 'GANG',   scale: 1.24, alpha: 1.00, sat: 1.20, glow: 12, pCount: 11, powerMult: 2.15, qiColor: '#ffd43b' };
+    // 현경/탈마(6): 어검술 & 어검 비행
+    if (idx === 6) return { tier: 6, qiStage: 'EOGEOM', scale: 1.34, alpha: 1.00, sat: 1.25, glow: 14, pCount: 14, powerMult: 2.75, qiColor: '#a5f3fc' };
+    // 생사경(7): 나뭇가지 무기화 (초목개병)
+    return               { tier: 7, qiStage: 'TWIG',   scale: 1.44, alpha: 1.00, sat: 1.30, glow: 16, pCount: 16, powerMult: 3.55, qiColor: '#b2f2bb' };
   }
 
   function getActiveSkillName(idx) {
@@ -1863,7 +1871,7 @@
     player.unseenLootCount = 0;
     player.hp = Math.min(player.maxHp, player.hp + totalHeal);
     player.exp += totalExp;
-    if (player.exp >= player.nextExp && player.realmIdx < 6 && !player.canBreakthrough) {
+    if (player.exp >= player.nextExp && player.realmIdx < 7 && !player.canBreakthrough) {
       player.canBreakthrough = true;
       document.getElementById('btnBreakthrough').style.display = 'block';
     }
@@ -2225,21 +2233,28 @@
     }
   }
 
+  function getRealmFxColor(vfx, m, isAwk) {
+    if (vfx.tier <= 2) return vfx.qiColor; // 삼류·이류·일류: 검기 미발현 (강철/바람)
+    if (vfx.tier === 3) return vfx.qiColor; // 절정: 푸르스름한 검기 응축
+    if (vfx.tier === 4) return vfx.qiColor; // 초절정: 완벽한 푸른 검기
+    return (isAwk && m.trueColor) ? m.trueColor : (vfx.tier >= 7 ? vfx.qiColor : (m.fxColor || vfx.qiColor));
+  }
+
   function executeWhirlwindTick() {
     const spec = CONFIG.PLAYER.SKILLS.WHIRLWIND, gear = getGearStats(), mTier = getMartialTier();
     const m = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
-    const fxCol = (isAwk && m.trueColor) ? m.trueColor : (m.fxColor || state.faction.themeColor);
-    const effRadius = spec.RADIUS * (0.76 + vfx.tier * 0.11) * (m.arcMult ? Math.min(1.18, m.arcMult) : 1.0);
-    sound.playWhirlTick(); triggerShake(vfx.tier >= 2 ? 5 : 2.5, 0.08);
-    slashes.push({ x: player.x, y: player.y, angle: player.whirlSpinAngle, range: effRadius, arc: Math.PI * 1.85, step: vfx.tier >= 2 ? 3 : 2, isHigh: vfx.tier >= 2 || isAwk, martialId: m.iconId || m.id, fxStyle: m.fxStyle, isAwk, vfxTier: vfx.tier, vfxScale: vfx.scale, vfxAlpha: vfx.alpha, vfxSat: vfx.sat, vfxGlow: vfx.glow, color: fxCol, life: 0.16, maxLife: 0.16 });
+    const fxCol = getRealmFxColor(vfx, m, isAwk);
+    const effRadius = spec.RADIUS * (0.72 + Math.min(vfx.tier, 6) * 0.08) * (m.arcMult ? Math.min(1.18, m.arcMult) : 1.0);
+    sound.playWhirlTick(); triggerShake(vfx.tier >= 4 ? 5 : 2.5, 0.08);
+    slashes.push({ x: player.x, y: player.y, angle: player.whirlSpinAngle, range: effRadius, arc: Math.PI * 1.85, step: vfx.tier >= 4 ? 3 : 2, isHigh: vfx.tier >= 4 || isAwk, martialId: m.iconId || m.id, fxStyle: m.fxStyle, isAwk, vfxTier: vfx.tier, qiStage: vfx.qiStage, vfxScale: vfx.scale, vfxAlpha: vfx.alpha, color: fxCol, life: 0.16, maxLife: 0.16 });
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
-      if (dist > 45 && dist <= spec.PULL_RADIUS * (mTier >= 2 ? 1.2 : 1.0) + e.radius) { const pullAngle = Math.atan2(-dy, -dx); e.vx += Math.cos(pullAngle) * spec.PULL_FORCE; e.vy += Math.sin(pullAngle) * spec.PULL_FORCE; }
+      if (dist > 45 && dist <= spec.PULL_RADIUS * (vfx.tier >= 4 ? 1.2 : 0.95) + e.radius) { const pullAngle = Math.atan2(-dy, -dx); e.vx += Math.cos(pullAngle) * spec.PULL_FORCE; e.vy += Math.sin(pullAngle) * spec.PULL_FORCE; }
       if (dist <= effRadius + e.radius) {
         const isCrit = Math.random() < gear.critChance;
-        const dmgMult = (1 + mTier * 0.14) * (m.atkMult || 1.0);
-        damageEnemy(e, Math.round((spec.DMG_PER_TICK * dmgMult + Math.round(gear.bonusAtk * 0.65)) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx), isCrit, 0, mTier >= 2 ? 0.1 : 0.06);
+        const dmgMult = (1 + mTier * 0.12) * (m.atkMult || 1.0) * vfx.powerMult;
+        damageEnemy(e, Math.round((spec.DMG_PER_TICK * dmgMult + Math.round(gear.bonusAtk * 0.65 * vfx.powerMult)) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx), isCrit, 0, mTier >= 2 ? 0.1 : 0.06);
       }
     }
   }
@@ -2262,35 +2277,35 @@
   function executeRiftSlamImpact() {
     const spec = CONFIG.PLAYER.SKILLS.RIFT_SLAM, gear = getGearStats(), mTier = getMartialTier();
     const m = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
-    const fxCol = (isAwk && m.trueColor) ? m.trueColor : (m.fxColor || state.faction.themeColor);
-    const effRadius = spec.RADIUS * (0.78 + vfx.tier * 0.12) * (m.kind === '도법' ? 1.12 : 1.0);
+    const fxCol = getRealmFxColor(vfx, m, isAwk);
+    const effRadius = spec.RADIUS * (0.74 + Math.min(vfx.tier, 6) * 0.08) * (m.kind === '도법' ? 1.12 : 1.0);
     const fLower = state.faction.key.toLowerCase();
     player.x = player.slamTargetX; player.y = player.slamTargetY; player.z = 0; player.vx = 0; player.vy = 0; player.swingAnim = 0.28; player.swingMax = 0.28; player.swingDir = 1; player.skillCastLock = 0.28;
     resolvePropAndArenaCollision(player);
-    sound.playSlamExplosion(); state.hitstop = 0.065; triggerShake(8 + vfx.tier * 3.5, 0.25);
+    sound.playSlamExplosion(); state.hitstop = 0.065; triggerShake(6 + vfx.tier * 2.5, 0.25);
     const mKey = m.iconId || m.id;
     const slamKey = (spriteAssets.vfx && spriteAssets.vfx[`slam_${mKey}`]) ? `slam_${mKey}` : `slam_${fLower}`;
-    groundBursts.push({ x: player.x, y: player.y, vfxKey: slamKey, martialId: mKey, fxStyle: m.fxStyle, color: fxCol, isAwk, vfxTier: vfx.tier, vfxAlpha: vfx.alpha, vfxSat: vfx.sat, vfxGlow: vfx.glow, scale: vfx.scale * 1.02, life: 0.45, maxLife: 0.45 });
-    shockwaves.push({ x: player.x, y: player.y, maxR: effRadius, life: 0.38, maxLife: 0.38, color: fxCol });
-    if (vfx.tier >= 2 || isAwk) shockwaves.push({ x: player.x, y: player.y, maxR: effRadius * 0.72, life: 0.3, maxLife: 0.3, color: '#ffe066' });
-    const crackCount = 4 + vfx.tier * 2;
+    groundBursts.push({ x: player.x, y: player.y, vfxKey: slamKey, martialId: mKey, fxStyle: m.fxStyle, color: fxCol, isAwk, vfxTier: vfx.tier, qiStage: vfx.qiStage, vfxAlpha: vfx.alpha, scale: vfx.scale * 1.02, life: 0.45, maxLife: 0.45 });
+    shockwaves.push({ x: player.x, y: player.y, maxR: effRadius, life: 0.36, maxLife: 0.36, color: fxCol });
+    if (vfx.tier >= 5 || isAwk) shockwaves.push({ x: player.x, y: player.y, maxR: effRadius * 0.72, life: 0.3, maxLife: 0.3, color: '#ffe066' });
+    const crackCount = vfx.tier <= 2 ? 4 : (4 + Math.min(vfx.tier, 5) * 2);
     const crackLines = [];
     for (let i = 0; i < crackCount; i++) { const a = (Math.PI * 2 / crackCount) * i + (Math.random() - 0.5) * 0.3; crackLines.push({ angle: a, len: effRadius * (0.65 + Math.random() * 0.35) }); }
     riftCracks.push({ x: player.x, y: player.y, lines: crackLines, color: fxCol, life: 2.2, maxLife: 2.2 });
     if (riftCracks.length > 8) riftCracks.shift();
-    spawnParticles(player.x, player.y, fxCol, 6 + vfx.pCount * 2, 220 + vfx.tier * 40);
-    if (vfx.tier >= 2) spawnParticles(player.x, player.y, '#fcc419', 8 + vfx.tier * 3, 280);
+    spawnParticles(player.x, player.y, fxCol, 4 + vfx.pCount * 2, 180 + vfx.tier * 35);
+    if (vfx.tier >= 5) spawnParticles(player.x, player.y, '#fcc419', 6 + vfx.tier * 2, 260);
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
       if (dist <= effRadius + e.radius) {
-        const dmg = Math.round(((spec.DMG * (1 + mTier * 0.18)) + gear.bonusAtk * 2.2) * (m.atkMult || 1.0));
+        const dmg = Math.round((((spec.DMG * (1 + mTier * 0.14)) + gear.bonusAtk * 2.0) * (m.atkMult || 1.0)) * vfx.powerMult);
         damageEnemy(e, dmg, dist > 1 ? Math.atan2(dy, dx) : player.angle, true, 340, spec.STUN_DURATION);
         if (state.faction.key === 'SAPA') {
-          e.poisonTimer = 3.5; e.poisonTick = 0.5; e.poisonDmg = Math.round(10 + gear.bonusAtk * 0.35 + mTier * 6);
+          e.poisonTimer = 3.5; e.poisonTick = 0.5; e.poisonDmg = Math.round((10 + gear.bonusAtk * 0.35 + mTier * 6) * vfx.powerMult);
           spawnFloatingText(e.x, e.y - 26, '흑살 맹독!', '#20c997', 14);
         } else {
-          spawnFloatingText(e.x, e.y - 26, mTier >= 2 ? '강기 파열!' : '경맥 진동!', '#ffe066', 14);
+          spawnFloatingText(e.x, e.y - 26, vfx.tier >= 5 ? '검강 파열!' : (vfx.tier >= 3 ? '검기 진동!' : '강타!'), fxCol, 14);
         }
       }
     }
@@ -2301,7 +2316,7 @@
     if (isSkillBusy()) { queueSkill('WAVE', isMobileAutoAim); return; }
     const spec = CONFIG.PLAYER.SKILLS.SWORD_WAVE, mTier = getMartialTier();
     const m = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
-    const fxCol = (isAwk && m.trueColor) ? m.trueColor : (m.fxColor || state.faction.themeColor);
+    const fxCol = getRealmFxColor(vfx, m, isAwk);
     if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#74c0fc', 14); return; }
     const nearEnemy = findNearestEnemy(380);
     if (isMobileAutoAim || !mouse.active) { if (nearEnemy) player.angle = Math.atan2(nearEnemy.y - player.y, nearEnemy.x - player.x); }
@@ -2312,17 +2327,17 @@
     player.swingMax = 0.30;
     player.skillCastLock = 0.28;
     sound.playSlash(3);
-    triggerShake(4 + vfx.tier * 1.5, 0.14);
+    triggerShake(3 + vfx.tier * 1.2, 0.14);
     spawnFloatingText(player.x, player.y - 22, `${getActiveSkillName(3)}!`, fxCol, 17);
-    const offsets = vfx.tier === 0 ? [0] : (vfx.tier === 1 ? [-0.16, 0, 0.16] : [-0.32, -0.16, 0, 0.16, 0.32]);
+    const offsets = vfx.tier <= 2 ? [0] : (vfx.tier === 3 ? [-0.10, 0.10] : (vfx.tier === 4 ? [-0.18, 0, 0.18] : [-0.32, -0.16, 0, 0.16, 0.32]));
     const fLower = state.faction.key.toLowerCase();
     offsets.forEach(offset => {
       const ang = player.angle + offset;
       projectiles.push({
         x: player.x + Math.cos(ang) * 24,
         y: player.y + Math.sin(ang) * 24,
-        vx: Math.cos(ang) * spec.SPEED * (0.88 + vfx.tier * 0.08),
-        vy: Math.sin(ang) * spec.SPEED * (0.88 + vfx.tier * 0.08),
+        vx: Math.cos(ang) * spec.SPEED * (0.86 + Math.min(vfx.tier, 6) * 0.06),
+        vy: Math.sin(ang) * spec.SPEED * (0.86 + Math.min(vfx.tier, 6) * 0.06),
         angle: ang,
         radius: spec.RADIUS * vfx.scale,
         life: spec.LIFE,
@@ -2332,12 +2347,12 @@
         martialId: m.iconId || m.id,
         fxStyle: m.fxStyle,
         vfxTier: vfx.tier,
+        qiStage: vfx.qiStage,
         vfxScale: vfx.scale,
         vfxAlpha: vfx.alpha,
-        vfxSat: vfx.sat,
-        vfxGlow: vfx.glow,
+        powerMult: vfx.powerMult,
         isAwk,
-        isHigh: vfx.tier >= 2 || isAwk,
+        isHigh: vfx.tier >= 4 || isAwk,
         hitIds: new Set()
       });
     });
@@ -2348,7 +2363,7 @@
     if (isSkillBusy()) { queueSkill('DOMAIN'); return; }
     const spec = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN, mTier = getMartialTier();
     const m = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
-    const fxCol = (isAwk && m.trueColor) ? m.trueColor : (m.fxColor || '#ffe066');
+    const fxCol = getRealmFxColor(vfx, m, isAwk);
     if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#fcc419', 14); return; }
     player.stamina -= spec.COST;
     player.domainTimer = spec.DURATION + (mTier >= 3 ? 0.8 : 0);
@@ -2357,18 +2372,18 @@
     player.skillCastLock = 0.30;
     player.invulnTimer = Math.max(player.invulnTimer, 0.9);
     sound.playBreakthrough();
-    triggerShake(6 + vfx.tier * 1.5, 0.25);
-    shockwaves.push({ x: player.x, y: player.y, maxR: spec.RADIUS * (0.78 + vfx.tier * 0.11), life: 0.45, maxLife: 0.45, color: fxCol });
+    triggerShake(4 + vfx.tier * 1.2, 0.25);
+    shockwaves.push({ x: player.x, y: player.y, maxR: spec.RADIUS * (0.74 + Math.min(vfx.tier, 6) * 0.08), life: 0.45, maxLife: 0.45, color: fxCol });
     spawnFloatingText(player.x, player.y - 26, `${getActiveSkillName(4)}!`, fxCol, 20);
   }
 
   function executeDomainTick() {
     const spec = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN, gear = getGearStats(), mTier = getMartialTier();
     const m = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
-    const fxCol = (isAwk && m.trueColor) ? m.trueColor : (m.fxColor || state.faction.themeColor);
-    const effRadius = spec.RADIUS * (0.78 + vfx.tier * 0.11);
+    const fxCol = getRealmFxColor(vfx, m, isAwk);
+    const effRadius = spec.RADIUS * (0.74 + Math.min(vfx.tier, 6) * 0.08);
     const healMult = state.faction.key === 'JEONGPA' ? 1.35 : 1.0;
-    player.hp = Math.min(player.maxHp, player.hp + Math.round(spec.HEAL_PER_TICK * healMult * (1 + mTier * 0.15)));
+    player.hp = Math.min(player.maxHp, player.hp + Math.round(spec.HEAL_PER_TICK * healMult * (1 + mTier * 0.12) * Math.max(0.85, vfx.powerMult * 0.75)));
     shockwaves.push({ x: player.x, y: player.y, maxR: effRadius * 0.9, life: 0.28, maxLife: 0.28, color: fxCol });
     sound.playWhirlTick();
     for (const e of enemies) {
@@ -2376,8 +2391,8 @@
       const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
       if (dist <= effRadius + e.radius) {
         const isCrit = Math.random() < (gear.critChance + (state.faction.key === 'SAPA' ? 0.15 : 0));
-        const dmgMult = (state.faction.key === 'CHEONMA' ? 1.2 : 1.0) * (1 + mTier * 0.15);
-        damageEnemy(e, Math.round((spec.DMG_PER_TICK * dmgMult + gear.bonusAtk * 0.85) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx), isCrit, 65, 0.22);
+        const dmgMult = (state.faction.key === 'CHEONMA' ? 1.2 : 1.0) * (1 + mTier * 0.12) * vfx.powerMult;
+        damageEnemy(e, Math.round((spec.DMG_PER_TICK * dmgMult + gear.bonusAtk * 0.85 * vfx.powerMult) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx), isCrit, 65, 0.22);
       }
     }
   }
@@ -2391,26 +2406,26 @@
     const atk = CONFIG.PLAYER.ATTACKS[player.comboStep - 1], gear = getGearStats(), mTier = getMartialTier();
     const m = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
     const swingDur = Math.max(0.24, atk.cd * (player.realmIdx >= 5 ? 0.88 : 1.05));
-    const isHighSlash = vfx.tier >= 2 || (vfx.tier >= 1 && player.comboStep === 3) || isAwk;
-    const effRange = atk.range * (0.86 + vfx.tier * 0.08) * (player.realmIdx >= 3 ? 1.18 : 1.0) * (isAwk ? 1.12 : 1.0);
+    const isHighSlash = vfx.tier >= 4 || isAwk;
+    const effRange = atk.range * (0.82 + Math.min(vfx.tier, 6) * 0.06) * (player.realmIdx >= 3 ? 1.15 : 1.0) * (isAwk ? 1.12 : 1.0);
     const effArc = atk.arc * (m.arcMult || 1.0);
     player.attackCooldown = atk.cd * (player.realmIdx >= 5 ? 0.82 : 1.0); player.comboWindow = CONFIG.PLAYER.COMBO_RESET_TIME; player.swingAnim = swingDur; player.swingMax = swingDur; player.swingDir = player.comboStep === 2 ? -1 : 1;
     player.vx += Math.cos(player.angle) * atk.lunge * 1.45; player.vy += Math.sin(player.angle) * atk.lunge * 1.45;
     sound.playSlash(player.comboStep);
-    const fxCol = (isAwk && m.trueColor) ? m.trueColor : (vfx.tier >= 1 ? (m.fxColor || state.faction.themeColor) : atk.color);
-    slashes.push({ x: player.x, y: player.y, angle: player.angle, range: effRange, arc: effArc, step: player.comboStep, isHigh: isHighSlash, martialId: m.iconId || m.id, fxStyle: m.fxStyle, isAwk, vfxTier: vfx.tier, vfxScale: vfx.scale, vfxAlpha: vfx.alpha, vfxSat: vfx.sat, vfxGlow: vfx.glow, color: fxCol, life: 0.24, maxLife: 0.24 });
+    const fxCol = getRealmFxColor(vfx, m, isAwk);
+    slashes.push({ x: player.x, y: player.y, angle: player.angle, range: effRange, arc: effArc, step: player.comboStep, isHigh: isHighSlash, martialId: m.iconId || m.id, fxStyle: m.fxStyle, isAwk, vfxTier: vfx.tier, qiStage: vfx.qiStage, vfxScale: vfx.scale, vfxAlpha: vfx.alpha, color: fxCol, life: 0.24, maxLife: 0.24 });
 
     if (vfx.pCount > 0) {
-      const pCount = isAwk ? vfx.pCount + 4 : vfx.pCount;
+      const pCount = isAwk ? vfx.pCount + 3 : vfx.pCount;
       for (let pi = 0; pi < pCount; pi++) {
         const pa = player.angle + (Math.random() - 0.5) * effArc * 0.85;
-        const spd = 120 + Math.random() * (120 + vfx.tier * 30);
-        particles.push({ x: player.x + Math.cos(pa) * 28, y: player.y + Math.sin(pa) * 28, vx: Math.cos(pa) * spd, vy: Math.sin(pa) * spd, size: 2.0 + vfx.tier * 0.55, color: fxCol, life: 0.30 + vfx.tier * 0.03, maxLife: 0.30 + vfx.tier * 0.03 });
+        const spd = 110 + Math.random() * (110 + vfx.tier * 22);
+        particles.push({ x: player.x + Math.cos(pa) * 28, y: player.y + Math.sin(pa) * 28, vx: Math.cos(pa) * spd, vy: Math.sin(pa) * spd, size: 1.8 + Math.min(vfx.tier, 6) * 0.45, color: fxCol, life: 0.26 + vfx.tier * 0.02, maxLife: 0.26 + vfx.tier * 0.02 });
       }
     }
 
     let hitAny = false, maxHitstop = 0;
-    const stepBonusMult = (player.comboStep === 3 ? 1.5 : (player.comboStep === 2 ? 1.15 : 1.0)) * (1 + mTier * 0.1) * (m.atkMult || 1.0);
+    const stepBonusMult = (player.comboStep === 3 ? 1.5 : (player.comboStep === 2 ? 1.15 : 1.0)) * (1 + mTier * 0.08) * (m.atkMult || 1.0);
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
@@ -2420,7 +2435,7 @@
         if (Math.abs(diff) <= effArc * 0.55 || dist < 48) {
           hitAny = true;
           const isCrit = player.comboStep === 3 || Math.random() < gear.critChance;
-          damageEnemy(e, Math.round((atk.dmg + Math.round(gear.bonusAtk * stepBonusMult)) * (isCrit ? 1.5 : 1)), player.angle, isCrit, player.comboStep === 3 ? 280 : 140, 0.18);
+          damageEnemy(e, Math.round(((atk.dmg + Math.round(gear.bonusAtk * stepBonusMult)) * vfx.powerMult) * (isCrit ? 1.5 : 1)), player.angle, isCrit, player.comboStep === 3 ? 280 : 140, 0.18);
           maxHitstop = Math.max(maxHitstop, atk.hitstop);
         }
       }
@@ -2455,7 +2470,7 @@
         sound.playLoot(true);
         spawnFloatingText(player.x, player.y - 46, `📜 임무 달성! 수련도 +${bonusExp}`, '#74c0fc', 18);
       }
-      if (player.exp >= player.nextExp && player.realmIdx < 6 && !player.canBreakthrough) {
+      if (player.exp >= player.nextExp && player.realmIdx < 7 && !player.canBreakthrough) {
         player.canBreakthrough = true; document.getElementById('btnBreakthrough').style.display = 'block';
         spawnFloatingText(player.x, player.y - 34, '⚡ 내공 충만! 경지 돌파 가능!', '#ffe066', 19);
       }
@@ -2575,7 +2590,7 @@
     if (!state.autoHunt || !state.running || state.invOpen) return;
 
     // 1. 자동 경지 돌파
-    if (player.canBreakthrough && player.realmIdx < 6) {
+    if (player.canBreakthrough && player.realmIdx < 7) {
       triggerBreakthrough();
       return;
     }
@@ -2729,7 +2744,7 @@
         if (Math.hypot(e.x - pr.x, e.y - pr.y) <= pr.radius + e.radius) {
           pr.hitIds.add(e);
           const isCrit = Math.random() < gear.critChance;
-          damageEnemy(e, Math.round((CONFIG.PLAYER.SKILLS.SWORD_WAVE.DMG * (pr.isHigh ? 1.3 : 1.0) + gear.bonusAtk * 1.1) * (isCrit ? 1.5 : 1)), pr.angle, isCrit, 120, 0.2);
+          damageEnemy(e, Math.round((CONFIG.PLAYER.SKILLS.SWORD_WAVE.DMG * (pr.isHigh ? 1.3 : 1.0) + gear.bonusAtk * 1.1) * (pr.powerMult || 1.0) * (isCrit ? 1.5 : 1)), pr.angle, isCrit, 120, 0.2);
           if (state.faction.key === 'SAPA') { e.poisonTimer = 2.8; e.poisonTick = 0.5; e.poisonDmg = Math.round(7 + gear.bonusAtk * 0.25); }
         }
       }
@@ -2836,35 +2851,38 @@
     ctx.restore();
 
     if (player.domainTimer > 0) {
-      const dp = toScreen(player.x, player.y), mTier = getMartialTier();
+      const dp = toScreen(player.x, player.y);
       const curM = getCurrentMartial(), isAwk = player.awakened && curM.tier === '상승', vfx = getRealmVfxLevel();
-      const fxCol = (isAwk && curM.trueColor) ? curM.trueColor : (curM.fxColor || state.faction.themeColor);
-      const effR = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.RADIUS * (0.78 + vfx.tier * 0.11);
+      const fxCol = getRealmFxColor(vfx, curM, isAwk);
+      const effR = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.RADIUS * (0.74 + Math.min(vfx.tier, 6) * 0.08);
       const mKey = curM.iconId || curM.id;
-      const domImg = spriteAssets.vfx[`domain_${mKey}`] || spriteAssets.vfx[`domain_${state.faction.key.toLowerCase()}`];
+      const domImg = vfx.tier >= 4 ? (spriteAssets.vfx[`domain_${mKey}`] || spriteAssets.vfx[`domain_${state.faction.key.toLowerCase()}`]) : null;
       ctx.save(); ctx.translate(dp.x, dp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
       if (domImg) {
-        ctx.globalAlpha = (0.52 + vfx.tier * 0.1) + Math.sin(state.time * 6) * 0.1;
+        ctx.globalAlpha = (0.48 + (vfx.tier - 3) * 0.1) + Math.sin(state.time * 6) * 0.08;
         ctx.rotate(state.time * 0.9);
         ctx.drawImage(domImg, -effR, -effR, effR * 2, effR * 2);
       }
       ctx.strokeStyle = fxCol;
-      ctx.globalAlpha = (0.38 + vfx.tier * 0.11) + Math.sin(state.time * 7) * 0.12;
-      ctx.lineWidth = isAwk ? 4.2 : (1.5 + vfx.tier * 0.65);
+      ctx.globalAlpha = (vfx.tier <= 2 ? 0.34 : (vfx.tier === 3 ? 0.48 : 0.62)) + Math.sin(state.time * 7) * 0.1;
+      ctx.lineWidth = vfx.tier >= 5 ? 3.8 : (vfx.tier === 4 ? 2.8 : (vfx.tier === 3 ? 2.0 : 1.5));
       ctx.beginPath(); ctx.arc(0, 0, effR * 0.94, 0, Math.PI * 2); ctx.stroke();
-      if (vfx.tier >= 2 && curM.fxStyle === 'maehwa') {
+      if (vfx.tier === 3) {
+        ctx.globalAlpha = 0.28; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.arc(0, 0, effR * 0.76, state.time * 1.5, state.time * 1.5 + Math.PI * 1.3); ctx.stroke();
+      } else if (vfx.tier >= 4 && curM.fxStyle === 'maehwa') {
         ctx.fillStyle = '#ff85b3';
-        for (let p = 0; p < 4 + vfx.tier; p++) {
-          const pa = state.time * 1.6 + (p * Math.PI * 2) / (4 + vfx.tier);
-          ctx.beginPath(); ctx.arc(Math.cos(pa) * effR * 0.78, Math.sin(pa) * effR * 0.78, 4 + vfx.tier * 0.6, 0, Math.PI * 2); ctx.fill();
+        for (let p = 0; p < 4 + Math.min(vfx.tier, 5); p++) {
+          const pa = state.time * 1.6 + (p * Math.PI * 2) / (4 + Math.min(vfx.tier, 5));
+          ctx.beginPath(); ctx.arc(Math.cos(pa) * effR * 0.78, Math.sin(pa) * effR * 0.78, 4 + Math.min(vfx.tier, 5) * 0.5, 0, Math.PI * 2); ctx.fill();
         }
-      } else if (vfx.tier >= 2 && curM.fxStyle === 'taegeuk') {
+      } else if (vfx.tier >= 4 && curM.fxStyle === 'taegeuk') {
         ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.arc(0, 0, effR * 0.62, state.time * 2, state.time * 2 + Math.PI); ctx.stroke();
         ctx.strokeStyle = '#38bdf8';
         ctx.beginPath(); ctx.arc(0, 0, effR * 0.62, state.time * 2 + Math.PI, state.time * 2 + Math.PI * 2); ctx.stroke();
-      } else if (vfx.tier >= 1 && (curM.fxStyle === 'blade_basic' || curM.fxStyle === 'dragon' || curM.fxStyle === 'thunder_blade')) {
-        ctx.strokeStyle = fxCol; ctx.lineWidth = 1.8 + vfx.tier * 0.4;
+      } else if (vfx.tier >= 4 && (curM.fxStyle === 'blade_basic' || curM.fxStyle === 'dragon' || curM.fxStyle === 'thunder_blade')) {
+        ctx.strokeStyle = fxCol; ctx.lineWidth = 1.8 + Math.min(vfx.tier, 5) * 0.35;
         ctx.beginPath();
         for (let k = 0; k < 8; k++) {
           const a = state.time * 0.8 + (k * Math.PI) / 4;
@@ -2978,29 +2996,35 @@
     if (player.whirlTimer > 0) {
       const wp = toScreen(player.x, player.y);
       const curM = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(curM), vfx = getRealmVfxLevel();
-      const fxCol = (isAwk && curM.trueColor) ? curM.trueColor : (curM.fxColor || state.faction.themeColor);
+      const fxCol = getRealmFxColor(vfx, curM, isAwk);
       const mKey = curM.iconId || curM.id;
-      const whirlImg = spriteAssets.vfx[`whirl_${mKey}`] || spriteAssets.vfx[`whirl_${state.faction.key.toLowerCase()}`];
-      const wr = CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * (0.76 + vfx.tier * 0.11) * (curM.arcMult ? Math.min(1.18, curM.arcMult) : 1.0);
+      const whirlImg = vfx.tier >= 4 ? (spriteAssets.vfx[`whirl_${mKey}`] || spriteAssets.vfx[`whirl_${state.faction.key.toLowerCase()}`]) : null;
+      const wr = CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * (0.72 + Math.min(vfx.tier, 6) * 0.08) * (curM.arcMult ? Math.min(1.18, curM.arcMult) : 1.0);
       ctx.save(); ctx.translate(wp.x, wp.y - 18); ctx.scale(1, CONFIG.ISO_SCALE_Y);
       ctx.globalAlpha = vfx.alpha * 0.9;
       ctx.rotate(player.whirlSpinAngle);
       if (whirlImg) {
         ctx.drawImage(whirlImg, -wr, -wr, wr * 2, wr * 2);
       }
-      if (vfx.tier >= 1) {
-        ctx.strokeStyle = fxCol; ctx.lineWidth = isAwk ? 5 : (1.6 + vfx.tier * 0.8);
-        ctx.beginPath(); ctx.arc(0, 0, wr * 0.9, 0, Math.PI * 1.4); ctx.stroke();
-        if (vfx.tier >= 2) { ctx.beginPath(); ctx.arc(0, 0, wr * 0.65, Math.PI, Math.PI * 2.35); ctx.stroke(); }
+      ctx.strokeStyle = fxCol;
+      ctx.lineWidth = vfx.tier >= 5 ? 4.8 : (vfx.tier >= 4 ? 3.2 : (vfx.tier === 3 ? 2.4 : (1.5 + vfx.tier * 0.4)));
+      ctx.beginPath(); ctx.arc(0, 0, wr * 0.9, 0, Math.PI * 1.4); ctx.stroke();
+      if (vfx.tier >= 2) {
+        ctx.globalAlpha = vfx.alpha * 0.65;
+        ctx.beginPath(); ctx.arc(0, 0, wr * 0.65, Math.PI, Math.PI * 2.35); ctx.stroke();
+      }
+      if (vfx.tier >= 7) {
+        ctx.strokeStyle = '#fff9db'; ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.arc(0, 0, wr * 1.02, 0.3, Math.PI * 1.7); ctx.stroke();
       }
       ctx.restore();
     }
 
     for (const gb of groundBursts) {
       const gp = toScreen(gb.x, gb.y), ratio = gb.life / gb.maxLife;
-      const bImg = spriteAssets.vfx[gb.vfxKey];
-      const sc = gb.scale * (0.7 + (1 - ratio) * 0.55);
       const gTier = gb.vfxTier !== undefined ? gb.vfxTier : 2;
+      const bImg = gTier >= 4 ? spriteAssets.vfx[gb.vfxKey] : null;
+      const sc = gb.scale * (0.7 + (1 - ratio) * 0.55);
       const gAlpha = gb.vfxAlpha !== undefined ? gb.vfxAlpha : 1.0;
       ctx.save(); ctx.translate(gp.x, gp.y - 12);
       ctx.globalAlpha = Math.min(1, ratio * 1.6) * gAlpha;
@@ -3010,10 +3034,12 @@
         const dh = bImg.height * 1.1 * sc * resNorm;
         ctx.drawImage(bImg, -dw * 0.5, -dh * 0.6, dw, dh);
       }
-      if (gTier >= 1) {
-        ctx.strokeStyle = gb.color || state.faction.themeColor;
-        ctx.lineWidth = (1.5 + gTier * 0.8) * ratio;
-        ctx.beginPath(); ctx.ellipse(0, 8, 68 * sc, 68 * sc * CONFIG.ISO_SCALE_Y, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = gb.color || '#dee2e6';
+      ctx.lineWidth = (gTier >= 5 ? 4.2 : (gTier >= 3 ? 2.8 : 1.8)) * ratio;
+      ctx.beginPath(); ctx.ellipse(0, 8, 68 * sc, 68 * sc * CONFIG.ISO_SCALE_Y, 0, 0, Math.PI * 2); ctx.stroke();
+      if (gTier >= 5) {
+        ctx.strokeStyle = '#fff9db'; ctx.lineWidth = 2.0 * ratio;
+        ctx.beginPath(); ctx.ellipse(0, 8, 44 * sc, 44 * sc * CONFIG.ISO_SCALE_Y, 0, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
     }
@@ -3024,10 +3050,12 @@
       const sTier = s.vfxTier !== undefined ? s.vfxTier : 2;
       const sScale = s.vfxScale !== undefined ? s.vfxScale : 1.0;
       const sAlpha = s.vfxAlpha !== undefined ? s.vfxAlpha : 1.0;
-      // 삼류(sTier === 0): 소박한 기본 참격 스프라이트 우선, 이류(1) 이상부터 무공 고유 화려한 검강/도강 발현
-      const sImg = (sTier === 0 && spriteAssets.vfx.slash_low)
-        ? spriteAssets.vfx.slash_low
-        : ((s.martialId && spriteAssets.vfx['slash_' + s.martialId]) || (s.isHigh ? spriteAssets.vfx[`slash_high_${fLower}`] : spriteAssets.vfx.slash_low));
+      // 삼류~일류(<=2): 검기 스프라이트 미사용 (순수 물리 검풍/강철 궤적)
+      // 절정(3): 푸르스름한 검기 응축 (얇은 청광 호)
+      // 초절정(4)~생사경(7): 무공 고유 검기·검강 스프라이트 발현
+      const sImg = sTier >= 4
+        ? ((s.martialId && spriteAssets.vfx['slash_' + s.martialId]) || (s.isHigh ? spriteAssets.vfx[`slash_high_${fLower}`] : spriteAssets.vfx.slash_low))
+        : null;
       if (sImg) {
         ctx.save(); ctx.translate(sp.x, sp.y - 22); ctx.scale(1, CONFIG.ISO_SCALE_Y);
         ctx.rotate(s.angle);
@@ -3035,25 +3063,40 @@
         ctx.globalAlpha = Math.min(1, ratio * 1.5) * sAlpha;
         const r = s.range * sScale * (1.04 - ratio * 0.1);
         ctx.drawImage(sImg, -r, -r, r * 2, r * 2);
-        if (sTier >= 2 || s.isAwk) {
-          ctx.strokeStyle = s.color; ctx.lineWidth = (s.isAwk ? 4.2 : 2.2 + sTier * 0.4) * ratio;
-          ctx.beginPath(); ctx.arc(0, 0, r * 0.92, -s.arc * 0.45, s.arc * 0.45); ctx.stroke();
-          if (s.isAwk && s.fxStyle === 'maehwa') {
-            ctx.fillStyle = '#ff85b3';
-            for (let p = 0; p < 5; p++) {
-              const pa = (-0.5 + p * 0.25) * s.arc;
-              const pr = r * (0.65 + (1 - ratio) * 0.35);
-              ctx.beginPath(); ctx.arc(Math.cos(pa) * pr, Math.sin(pa) * pr, 5 * ratio, 0, Math.PI * 2); ctx.fill();
-            }
-          } else if (s.isAwk && s.fxStyle === 'taegeuk') {
-            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3 * ratio;
-            ctx.beginPath(); ctx.arc(0, 0, r * 0.72, -s.arc * 0.38, s.arc * 0.38); ctx.stroke();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = (sTier >= 5 ? 4.6 : 2.8) * ratio;
+        ctx.beginPath(); ctx.arc(0, 0, r * 0.92, -s.arc * 0.45, s.arc * 0.45); ctx.stroke();
+        if (sTier >= 7) {
+          ctx.strokeStyle = '#fff9db'; ctx.lineWidth = 2.4 * ratio;
+          ctx.beginPath(); ctx.arc(0, 0, r * 1.02, -s.arc * 0.38, s.arc * 0.38); ctx.stroke();
+        } else if (s.isAwk && s.fxStyle === 'maehwa') {
+          ctx.fillStyle = '#ff85b3';
+          for (let p = 0; p < 5; p++) {
+            const pa = (-0.5 + p * 0.25) * s.arc;
+            const pr = r * (0.65 + (1 - ratio) * 0.35);
+            ctx.beginPath(); ctx.arc(Math.cos(pa) * pr, Math.sin(pa) * pr, 5 * ratio, 0, Math.PI * 2); ctx.fill();
           }
+        } else if (s.isAwk && s.fxStyle === 'taegeuk') {
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3 * ratio;
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.72, -s.arc * 0.38, s.arc * 0.38); ctx.stroke();
         }
         ctx.restore();
       } else {
-        ctx.save(); ctx.translate(sp.x, sp.y - 20); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = s.color; ctx.globalAlpha = ratio * sAlpha; ctx.lineWidth = (s.step === 3 ? 16 : 10) * sScale * ratio; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.arc(0, 0, s.range * sScale * (1.05 - ratio * 0.15), s.angle - s.arc * 0.5, s.angle + s.arc * 0.5); ctx.stroke(); ctx.restore();
+        // 삼류~절정: 경지에 맞는 절제된 물리 궤적 / 푸르스름한 검기 맺힘
+        const r = s.range * (1.04 - ratio * 0.12);
+        ctx.save(); ctx.translate(sp.x, sp.y - 20); ctx.scale(1, CONFIG.ISO_SCALE_Y);
+        ctx.strokeStyle = s.color;
+        ctx.globalAlpha = ratio * sAlpha;
+        ctx.lineWidth = (sTier === 3 ? 6.5 : (sTier === 2 ? 5.0 : 3.5)) * ratio;
+        ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.arc(0, 0, r, s.angle - s.arc * 0.48, s.angle + s.arc * 0.48); ctx.stroke();
+        if (sTier >= 1) {
+          ctx.strokeStyle = sTier === 3 ? '#d0ebff' : '#ffffff';
+          ctx.globalAlpha = ratio * sAlpha * 0.65;
+          ctx.lineWidth = (sTier === 3 ? 2.5 : 1.4) * ratio;
+          ctx.beginPath(); ctx.arc(0, 0, r * 0.86, s.angle - s.arc * 0.36, s.angle + s.arc * 0.36); ctx.stroke();
+        }
+        ctx.restore();
       }
     }
     for (const pr of projectiles) {
@@ -3061,19 +3104,21 @@
       const pTier = pr.vfxTier !== undefined ? pr.vfxTier : 2;
       const pScale = pr.vfxScale !== undefined ? pr.vfxScale : 1.0;
       const pAlpha = pr.vfxAlpha !== undefined ? pr.vfxAlpha : 1.0;
-      const wImg = (pTier === 0 && spriteAssets.vfx.slash_low)
-        ? spriteAssets.vfx.slash_low
-        : ((pr.martialId && spriteAssets.vfx['slash_' + pr.martialId]) || (pr.vfxKey ? spriteAssets.vfx[pr.vfxKey] : null));
+      const wImg = pTier >= 4
+        ? ((pr.martialId && spriteAssets.vfx['slash_' + pr.martialId]) || (pr.vfxKey ? spriteAssets.vfx[pr.vfxKey] : null))
+        : null;
       ctx.save(); ctx.translate(pp.x, pp.y - 18); ctx.rotate(pr.angle);
       ctx.globalAlpha = pAlpha;
       if (wImg) {
-        const baseSc = (pr.martialId && spriteAssets.vfx['slash_' + pr.martialId] && pTier > 0) ? 0.28 : 0.42;
+        const baseSc = (pr.martialId && spriteAssets.vfx['slash_' + pr.martialId]) ? 0.28 : 0.42;
         const sc = baseSc * pScale;
         ctx.drawImage(wImg, -wImg.width * sc * 0.5, -wImg.height * sc * 0.5, wImg.width * sc, wImg.height * sc);
       } else {
-        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = pr.color; ctx.lineWidth = 2 + pTier * 0.5;
-        ctx.beginPath(); ctx.arc(0, 0, 14 * pScale, -0.85, 0.85); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(14 * pScale, 0); ctx.lineTo(-9 * pScale, -6 * pScale); ctx.lineTo(-3 * pScale, 0); ctx.lineTo(-9 * pScale, 6 * pScale); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = pTier === 3 ? '#d0ebff' : '#f1f3f5';
+        ctx.strokeStyle = pr.color;
+        ctx.lineWidth = pTier === 3 ? 2.8 : 1.8;
+        ctx.beginPath(); ctx.arc(0, 0, (pTier === 3 ? 14 : 10) * pScale, -0.85, 0.85); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(13 * pScale, 0); ctx.lineTo(-8 * pScale, -5 * pScale); ctx.lineTo(-3 * pScale, 0); ctx.lineTo(-8 * pScale, 5 * pScale); ctx.closePath(); ctx.fill();
       }
       ctx.restore();
     }
@@ -3220,28 +3265,36 @@
     const curM = getCurrentMartial();
     const isBlade = curM.kind === '도법';
     const isAwk = player.awakened && curM.tier === '상승';
-    const shadowScale = Math.max(0.55, 1 - player.z / 120);
+    const vfx = getRealmVfxLevel();
+    const walkSpd = Math.hypot(player.vx, player.vy);
+    const isMoving = walkSpd > 38 && player.dashTimer <= 0;
+    const hoverZ = vfx.tier === 6 ? (isMoving ? 11 + Math.sin(state.time * 5.2) * 2.5 : 5 + Math.sin(state.time * 2.8) * 1.5) : 0;
+    const totalZ = player.z + hoverZ;
+    const shadowScale = Math.max(0.52, 1 - totalZ / 120);
 
     drawUniversalCastShadow(ctx, sp.x, sp.y, (isBlade ? 16 : 14) * shadowScale, (isBlade ? 9.5 : 8.5) * shadowScale, 1.1, 0.62);
 
+    // 경지별 발밑 진기 링 (삼류~일류: 절제, 절정: 푸르스름, 초절정: 푸른 검기, 화경: 검강, 현경: 어검, 생사경: 자연기)
     ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
-    ctx.strokeStyle = isBlade ? (curM.trueColor || '#ffa94d') : (w ? w.runeColor : state.faction.auraColor);
-    ctx.lineWidth = (w && w.rarity.key !== 'COMMON') || isBlade ? 2.3 : 1.7;
-    ctx.beginPath();
-    ctx.arc(0, 0, player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.85 : (isBlade ? 19 : 17), 0, Math.PI * 2);
-    ctx.stroke();
-    if (player.awakened) {
-      ctx.strokeStyle = curM.trueColor || '#ffe066';
+    if (vfx.tier >= 3) {
+      ctx.strokeStyle = getRealmFxColor(vfx, curM, isAwk);
+      ctx.globalAlpha = vfx.tier === 3 ? 0.42 : (vfx.tier === 4 ? 0.65 : 0.85);
+      ctx.lineWidth = vfx.tier >= 5 ? 2.6 : (vfx.tier === 4 ? 2.1 : 1.5);
+      ctx.beginPath();
+      ctx.arc(0, 0, player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.82 : (isBlade ? 19 : 17), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    if (vfx.tier >= 5) {
+      ctx.strokeStyle = vfx.tier >= 7 ? '#b2f2bb' : (curM.trueColor || '#ffe066');
+      ctx.globalAlpha = vfx.tier >= 6 ? 0.78 : 0.55;
       ctx.lineWidth = 2.0;
       ctx.setLineDash([7, 5]);
-      ctx.rotate(state.time * 1.4);
-      ctx.beginPath(); ctx.arc(0, 0, isBlade ? 28 : 26, 0, Math.PI * 2); ctx.stroke();
+      ctx.rotate(state.time * (vfx.tier >= 7 ? 0.9 : 1.4));
+      ctx.beginPath(); ctx.arc(0, 0, isBlade ? 27 : 25, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
     }
     ctx.restore();
 
-    const walkSpd = Math.hypot(player.vx, player.vy);
-    const isMoving = walkSpd > 38 && player.dashTimer <= 0;
     const stridePhase = isMoving ? player.walkAnimTime * 12 : 0;
     const swingRatio = (player.swingAnim > 0 && player.swingMax > 0) ? Math.max(0, player.swingAnim / player.swingMax) : 0;
     const heroKey = getHeroSkinKey();
@@ -3249,29 +3302,54 @@
     const assetFrames = spriteAssets.loaded && spriteAssets[heroKey] ? spriteAssets[heroKey][animKey] : null;
     const wImg = getActiveWeaponSprite();
 
-    // 검법 운용 시 등 뒤 호신검기(어검) 연출
-    if (!isBlade && wImg) {
-      const spiritCount = isAwk ? 3 : (curM.tier === '상승' ? 2 : 1);
-      for (let si = 0; si < spiritCount; si++) {
-        const orbitA = state.time * 2.2 + (si * Math.PI * 2) / spiritCount;
-        const ox = sp.x + Math.cos(orbitA) * 24;
-        const oy = sp.y - player.z - 42 + Math.sin(orbitA) * 7;
+    // 절정(3): 무기에 푸르스름한 검기가 은은히 맺힘
+    if (vfx.tier === 3) {
+      ctx.save();
+      ctx.translate(sp.x + (player.facingLeft ? -14 : 14), sp.y - totalZ - 32);
+      ctx.globalAlpha = 0.34 + Math.sin(state.time * 5) * 0.1;
+      ctx.strokeStyle = '#74c0fc';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.ellipse(0, 0, 8, 18, player.facingLeft ? -0.35 : 0.35, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 현경(6): 어검 비행(발밑 비행검) & 어검술(의지로 조종하는 3자루 영검)
+    if (vfx.tier === 6 && wImg) {
+      ctx.save();
+      ctx.translate(sp.x, sp.y - totalZ + 4);
+      ctx.rotate(player.facingLeft ? Math.PI * 0.72 : -Math.PI * 0.28);
+      ctx.globalAlpha = 0.92;
+      ctx.drawImage(wImg, -18, -18, 36, 36);
+      ctx.restore();
+
+      const lunge = player.swingAnim > 0 ? Math.sin((1 - swingRatio) * Math.PI) * 34 : 0;
+      for (let si = 0; si < 3; si++) {
+        const orbitA = state.time * 2.6 + (si * Math.PI * 2) / 3;
+        const ox = sp.x + Math.cos(orbitA) * 26 + Math.cos(player.angle) * lunge;
+        const oy = sp.y - totalZ - 42 + Math.sin(orbitA) * 8 + Math.sin(player.angle) * lunge * 0.55;
         ctx.save();
-        ctx.globalAlpha = isAwk ? 0.78 : 0.45;
+        ctx.globalAlpha = 0.85;
         ctx.translate(ox, oy);
-        ctx.rotate(Math.PI * 0.25 + Math.sin(orbitA) * 0.18);
-        ctx.drawImage(wImg, -11, -11, 22, 22);
+        ctx.rotate(player.swingAnim > 0 ? player.angle + Math.PI * 0.25 : Math.PI * 0.25 + Math.sin(orbitA) * 0.22);
+        ctx.drawImage(wImg, -12, -12, 24, 24);
         ctx.restore();
       }
     }
 
-    if (w && w.rarity.key !== 'COMMON') {
+    // 생사경(7): 손에 든 나뭇가지 무기화 (초목개병)
+    if (vfx.tier >= 7) {
+      const dir = player.facingLeft ? -1 : 1;
+      const swingRot = player.swingAnim > 0 ? Math.sin((1 - swingRatio) * Math.PI) * 1.15 * dir : 0;
       ctx.save();
-      ctx.translate(sp.x, sp.y - player.z - 26);
-      ctx.globalAlpha = w.rarity.key === 'LEGEND' ? 0.22 : 0.14;
-      ctx.strokeStyle = w.runeColor;
-      ctx.lineWidth = w.rarity.key === 'LEGEND' ? 3 : 2;
-      ctx.beginPath(); ctx.ellipse(0, 24, 24, 11, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.translate(sp.x + dir * 13, sp.y - totalZ - 30);
+      ctx.rotate(dir * -0.45 + swingRot);
+      ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(0, 8); ctx.quadraticCurveTo(dir * 5, -8, dir * 12, -24); ctx.stroke();
+      ctx.fillStyle = '#69db7c';
+      ctx.beginPath(); ctx.ellipse(dir * 9, -18, 4.5, 2.2, 0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(dir * 13, -24, 3.8, 1.8, -0.4, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(178, 242, 187, 0.72)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(0, 8); ctx.quadraticCurveTo(dir * 5, -8, dir * 14, -27); ctx.stroke();
       ctx.restore();
     }
 
@@ -3352,7 +3430,7 @@
         const ax = img._ax !== undefined ? img._ax : 0.5;
         const ay = img._ay !== undefined ? img._ay : (isBladeHero ? 0.96 : 0.95);
 
-        ctx.translate(sp.x + cosA * stepFwd, sp.y - player.z);
+        ctx.translate(sp.x + cosA * stepFwd, sp.y - totalZ);
         if (animKey === 'slash' && player.whirlTimer <= 0 && player.comboStep === 2) {
           ctx.rotate(cosA >= 0 ? -0.04 : 0.04);
         }
@@ -3363,11 +3441,11 @@
       }
     } else {
       const sprite = getBakedHDWarriorSprite(player.angle, stridePhase, swingRatio, player.swingDir, gear, player.whirlTimer > 0);
-      ctx.drawImage(sprite, sp.x - 62, sp.y - player.z - 122);
+      ctx.drawImage(sprite, sp.x - 62, sp.y - totalZ - 122);
     }
     ctx.restore();
 
-    const headY = sp.y - player.z - 72;
+    const headY = sp.y - totalZ - 72;
     ctx.font = '700 11px "Noto Serif KR", sans-serif'; ctx.textAlign = 'center';
     ctx.fillStyle = '#000'; ctx.fillText(state.faction.guildTitle, sp.x + 1, headY - 12);
     ctx.fillStyle = state.faction.themeColor; ctx.fillText(state.faction.guildTitle, sp.x, headY - 13);
