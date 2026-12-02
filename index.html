@@ -1564,6 +1564,7 @@
   }
 
   function isSimbeopMatched() {
+    if (player.realmIdx >= 7) return true; // 생사경: 자연공 자동 습득·대체
     const m = getCurrentMartial();
     const r = player.equipped.RELIC;
     if (!r) return false;
@@ -1615,11 +1616,12 @@
     const list = MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA;
     const target = list.find(m => m.id === id);
     if (!target || player.realmIdx < target.reqRealm || !player.unlockedWeapons.includes(target.kind)) return;
+    if (player.chosenHighMartialId && target.reqRealm >= 3 && target.id !== player.chosenHighMartialId) return;
     player.martialId = target.id;
     state.weaponKind = target.kind;
     state.martialTab = target.kind;
-    if (target.reqRealm >= 3 && player.realmIdx >= 3) player.chosenHighMartialId = target.id;
-    player.activeSimbeop = getCurrentSimbeop();
+    if (target.reqRealm >= 3 && player.realmIdx >= 3 && !player.chosenHighMartialId) player.chosenHighMartialId = target.id;
+    player.activeSimbeop = getDisplaySimbeopName(target);
     if (!player.martialStars[target.id]) player.martialStars[target.id] = 1;
     recalcPlayerMaxHp();
     sound.playLoot(target.reqRealm >= 3);
@@ -1644,7 +1646,7 @@
         <div>운용 무공: <b style="color:#ffe066;">${getDisplayMartialName(m)}</b> (${m.kind} · ${star}성/10성) · 심법: <b style="color:#a5f3fc;">${curSim}</b> · 보법: <b style="color:#8ce99a;">${curBo}</b>${enlText}</div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;">
           <span style="font-size:11px;color:#d0c4a8;">🔓 경지 효과: ${feat}</span>
-          <span class="syn-badge ${matched ? 'syn-on' : 'syn-off'}">${matched ? `✨ ${curSim} 일체 시너지 (위력 +25%)` : `권장 심법 비급: ${m.simbeop}`}</span>
+          <span class="syn-badge ${matched ? 'syn-on' : 'syn-off'}">${player.realmIdx >= 7 ? '🌿 자연공 일체 (자동 습득 완료)' : (matched ? `✨ ${curSim} 일체 시너지 (위력 +25%)` : `필수 심법 비급: ${m.simbeop}`)}</span>
         </div>
       `;
     }
@@ -1662,7 +1664,7 @@
       tb.disabled = !hasWeapon;
       tb.textContent = hasWeapon
         ? (k === '검법' ? '⚔️ 검법 (劍)' : '🪓 도법 (刀)')
-        : (k === '검법' ? '🔒 검법 (절정 시 1회 선택)' : '🔒 도법 (절정 시 1회 선택)');
+        : (k === '검법' ? '🔒 검법 (선택 불가)' : '🔒 도법 (선택 불가)');
       if (hasWeapon) tb.addEventListener('click', () => { state.martialTab = k; renderMartialUI(); });
       tabs.appendChild(tb);
     }
@@ -1671,7 +1673,8 @@
     const list = (MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA).filter(item => item.kind === state.martialTab);
     for (const item of list) {
       const hasWeapon = player.unlockedWeapons.includes(item.kind);
-      const unlocked = hasWeapon && player.realmIdx >= item.reqRealm;
+      const lockedOtherHigh = Boolean(player.chosenHighMartialId && item.reqRealm >= 3 && item.id !== player.chosenHighMartialId);
+      const unlocked = hasWeapon && player.realmIdx >= item.reqRealm && !lockedOtherHigh;
       const isCur = item.id === m.id;
       const iStar = getMartialStar(item.id);
       const isAwk = isJinMartial(item);
@@ -1680,6 +1683,9 @@
       const dName = (player.realmIdx >= 7 && isCur) ? getDisplayMartialName(item) : (isAwk ? `진(眞).${item.name}` : item.name);
       const reqName = state.faction.realms[item.reqRealm] || '초입';
       const iconKey = item.iconId || item.id;
+      const btnText = !hasWeapon
+        ? '🔒 미선택 무기'
+        : (lockedOtherHigh ? '🔒 타 상승 무공 불가' : (!unlocked ? `🔒 ${reqName} 해금` : (isCur ? '✓ 현재 운용 중' : '이 무공 수련하기')));
       card.innerHTML = `
         <div>
           <div class="mc-head">
@@ -1692,7 +1698,7 @@
           <div class="mc-meta" style="margin:6px 0 4px;">해금: ${reqName} · 심법: ${item.simbeop} · ${iStar}/10성</div>
           <div class="mc-desc">${item.desc}</div>
         </div>
-        <button class="mc-btn" ${(!unlocked || isCur) ? 'disabled' : ''}>${!hasWeapon ? '🔒 미해금 무기' : (!unlocked ? `🔒 ${reqName} 해금` : (isCur ? '✓ 현재 운용 중' : '이 무공 수련하기'))}</button>
+        <button class="mc-btn" ${(!unlocked || isCur) ? 'disabled' : ''}>${btnText}</button>
       `;
       const btn = card.querySelector('.mc-btn');
       if (unlocked && !isCur) btn.addEventListener('click', () => selectMartialArt(item.id));
@@ -1720,10 +1726,10 @@
     const desc = document.getElementById('jjModalDesc');
     const body = document.getElementById('jjModalBody');
     const list = (MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA)
-      .filter(m => player.unlockedWeapons.includes(m.kind) && m.reqRealm >= 3 && m.reqRealm <= 5);
+      .filter(m => m.kind === state.weaponKind && m.reqRealm >= 3 && m.reqRealm <= 5);
 
-    title.textContent = '⚡ 절정(絕頂) 돌파 · 상승 무공 선택';
-    desc.textContent = '화경(극마) 경지까지 주력으로 수련할 상승 무공을 선택하십시오.';
+    title.textContent = `⚡ 절정(絕頂) 돌파 · ${state.weaponKind} 상승 무공 선택`;
+    desc.textContent = '생사경까지 함께할 상승 무공을 1종 선택하십시오. (선택 후 다른 상승 무공은 배울 수 없습니다)';
     const grid = document.createElement('div');
     grid.className = 'jj-high-grid';
     for (const item of list) {
@@ -1759,27 +1765,30 @@
       const otherW = curW === '검법' ? '도법' : '검법';
       const otherLabel = otherW === '검법' ? '검 (劍)' : '도 (刀)';
       const curLabel = curW === '검법' ? '검 (劍)' : '도 (刀)';
-      title.textContent = '⚡ 절정(絕頂) 돌파 · 추가 무기 선택';
-      desc.textContent = `기초무공 10성을 달성했습니다! ${otherLabel} 무공도 추가로 익히시겠습니까? (이 선택은 단 한 번만 주어집니다)`;
+      title.textContent = '⚡ 절정(絕頂) 돌파 · 무기 최종 선택 (1회)';
+      desc.textContent = `기초무공 10성을 달성했습니다! ${otherLabel}(으)로 완전히 전향하시겠습니까? (선택 후 되돌릴 수 없습니다)`;
       body.innerHTML = `
         <div class="weapon-modal-grid">
-          <button type="button" class="weapon-choice-card" id="jjUnlockOther">
+          <button type="button" class="weapon-choice-card" id="jjSwitchOther">
             <span class="weapon-choice-icon">${otherW === '검법' ? '⚔️' : '🪓'}</span>
-            <span class="weapon-choice-name">${otherLabel} 추가 해금</span>
+            <span class="weapon-choice-name">${otherLabel}(으)로 전향</span>
           </button>
           <button type="button" class="weapon-choice-card" id="jjKeepCurrent">
             <span class="weapon-choice-icon">${curW === '검법' ? '⚔️' : '🪓'}</span>
-            <span class="weapon-choice-name">${curLabel} 외길 전념</span>
+            <span class="weapon-choice-name">${curLabel} 유지</span>
           </button>
         </div>
       `;
-      document.getElementById('jjUnlockOther').addEventListener('click', () => {
+      document.getElementById('jjSwitchOther').addEventListener('click', () => {
         player.askedSecondWeapon = true;
-        if (!player.unlockedWeapons.includes(otherW)) player.unlockedWeapons.push(otherW);
+        state.weaponKind = otherW;
+        state.martialTab = otherW;
+        player.unlockedWeapons = [otherW]; // 아예 선택한 무기로 영구 전환 (왕래 불가)
         renderJeoljeongHighMartialStep();
       });
       document.getElementById('jjKeepCurrent').addEventListener('click', () => {
         player.askedSecondWeapon = true;
+        player.unlockedWeapons = [curW];
         renderJeoljeongHighMartialStep();
       });
     } else {
@@ -1800,9 +1809,10 @@
     if (chosenArt) {
       state.weaponKind = chosenArt.kind;
       state.martialTab = chosenArt.kind;
+      player.unlockedWeapons = [chosenArt.kind];
     }
     if (!player.martialStars[chosenArtId]) player.martialStars[chosenArtId] = 1;
-    player.activeSimbeop = getCurrentSimbeop();
+    player.activeSimbeop = getDisplaySimbeopName();
     recalcPlayerMaxHp(); player.hp = player.maxHp; player.stamina = player.maxStamina;
     sound.playBreakthrough(); triggerShake(16, 0.35);
     shockwaves.push({ x: player.x, y: player.y, maxR: 240, life: 0.5, maxLife: 0.5, color: '#74c0fc' });
@@ -1827,6 +1837,14 @@
       return;
     }
 
+    if (player.realmIdx >= 3 && player.realmIdx < 7) {
+      const curM = getCurrentMartial();
+      if (!isSimbeopMatched()) {
+        spawnFloatingText(player.x, player.y - 38, `⚠️ 일치하는 심법 비급(${curM.simbeop}) 장착 필요!`, '#ffa94d', 16);
+        return;
+      }
+    }
+
     player.canBreakthrough = false; player.realmIdx += 1; player.exp = 0;
     player.nextExp = Math.round(player.nextExp * 1.75 + 95);
 
@@ -1844,7 +1862,7 @@
       // 초절정(4)~화경/극마(5): 절정 때 선택한 상승 무공 유지
       if (player.chosenHighMartialId) player.martialId = player.chosenHighMartialId;
     } else if (player.realmIdx >= 6) {
-      // 현경/탈마(6) 이상: 상승 무공 10성 달성 시 진(眞) 각성, 생사경(7)은 자연공·무형무공
+      // 현경/탈마(6) 이상: 상승 무공 10성 달성 시 진(眞) 각성, 생사경(7)은 자연공·무형무공 자동 습득
       if (player.chosenHighMartialId) player.martialId = player.chosenHighMartialId;
       if (getMartialStar(player.martialId) >= 10 || player.realmIdx >= 7) player.awakened = true;
     }
@@ -1856,7 +1874,10 @@
     shockwaves.push({ x: player.x, y: player.y, maxR: player.awakened ? 320 : 220, life: 0.5, maxLife: 0.5, color: '#ffe066' });
     spawnParticles(player.x, player.y, '#ffe066', player.awakened ? 48 : 32, 340);
     const feat = REALM_UNLOCK_FEATURES[player.realmIdx] || '';
-    spawnFloatingText(player.x, player.y - 44, `⚡ 경지 돌파! [${state.faction.realms[player.realmIdx]}] · ${getDisplayMartialName(m)}!`, '#ffe066', 20);
+    const btText = player.realmIdx >= 7
+      ? `🌿 생사경 돌파! [자연공] 자동 습득 · ${getDisplayMartialName(m)} 개화!`
+      : `⚡ 경지 돌파! [${state.faction.realms[player.realmIdx]}] · ${getDisplayMartialName(m)}!`;
+    spawnFloatingText(player.x, player.y - 44, btText, player.realmIdx >= 7 ? '#b2f2bb' : '#ffe066', 20);
     if (feat) spawnFloatingText(player.x, player.y - 22, `🔓 ${feat}`, '#a5f3fc', 14);
     document.getElementById('btnBreakthrough').style.display = 'none';
     if (state.invOpen) renderInventoryUI();
@@ -2056,12 +2077,15 @@
 
   function autoEquipBest() {
     let changed = false;
+    const curM = getCurrentMartial();
+    const itemEffScore = (it) => it.score + (it.type === 'RELIC' && it.simbeopKey === curM.simbeop ? 10000 : 0);
     for (const type of ['WEAPON', 'ARMOR', 'RELIC', 'HEADBAND', 'BRACELET', 'RING', 'BOOTS']) {
       let bestItem = null;
       for (const it of player.inventory) {
         if (it.type === type) {
-          const curScore = player.equipped[type] ? player.equipped[type].score : -1;
-          if (it.score > curScore && (!bestItem || it.score > bestItem.score)) bestItem = it;
+          const curScore = player.equipped[type] ? itemEffScore(player.equipped[type]) : -1;
+          const candScore = itemEffScore(it);
+          if (candScore > curScore && (!bestItem || candScore > itemEffScore(bestItem))) bestItem = it;
         }
       }
       if (bestItem) { equipItem(bestItem.id); changed = true; }
@@ -2783,7 +2807,7 @@
 
     // 1. 자동 경지 돌파
     if (player.canBreakthrough && player.realmIdx < 7) {
-      if (player.realmIdx !== 2 || has10StarBasicMartial()) {
+      if ((player.realmIdx < 3 || isSimbeopMatched()) && (player.realmIdx !== 2 || has10StarBasicMartial())) {
         triggerBreakthrough();
         return;
       }
