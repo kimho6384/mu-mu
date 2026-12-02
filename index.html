@@ -4513,7 +4513,7 @@
   let lastTime = performance.now();
   function loop(now) {
     const elapsed = now - lastTime;
-    if (_isMobilePerf && elapsed < 15.5) {
+    if (_isMobilePerf && elapsed < 12) {
       requestAnimationFrame(loop);
       return;
     }
