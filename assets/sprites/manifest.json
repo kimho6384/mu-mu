@@ -1076,5 +1076,51 @@
     "slam": [
       "assets/sprites/hero_blade_cheonma_slam_0.webp"
     ]
+  },
+  "miniboss": {
+    "idle": [
+      "assets/sprites/miniboss_idle_0.webp",
+      "assets/sprites/miniboss_idle_1.webp",
+      "assets/sprites/miniboss_idle_2.webp",
+      "assets/sprites/miniboss_idle_3.webp"
+    ],
+    "walk": [
+      "assets/sprites/miniboss_walk_0.webp",
+      "assets/sprites/miniboss_walk_1.webp",
+      "assets/sprites/miniboss_walk_2.webp",
+      "assets/sprites/miniboss_walk_3.webp"
+    ],
+    "slash": [
+      "assets/sprites/miniboss_slash_0.webp",
+      "assets/sprites/miniboss_slash_1.webp",
+      "assets/sprites/miniboss_slash_2.webp",
+      "assets/sprites/miniboss_slash_3.webp"
+    ],
+    "aura": [
+      "assets/sprites/miniboss_aura_0.webp",
+      "assets/sprites/miniboss_aura_1.webp",
+      "assets/sprites/miniboss_aura_2.webp",
+      "assets/sprites/miniboss_aura_3.webp"
+    ],
+    "burst": [
+      "assets/sprites/miniboss_burst_0.webp",
+      "assets/sprites/miniboss_burst_1.webp",
+      "assets/sprites/miniboss_burst_2.webp",
+      "assets/sprites/miniboss_burst_3.webp"
+    ],
+    "dash": [
+      "assets/sprites/miniboss_dash_0.webp",
+      "assets/sprites/miniboss_dash_1.webp",
+      "assets/sprites/miniboss_dash_2.webp",
+      "assets/sprites/miniboss_dash_3.webp"
+    ],
+    "hit": [
+      "assets/sprites/miniboss_hit_0.webp",
+      "assets/sprites/miniboss_hit_1.webp"
+    ],
+    "down": [
+      "assets/sprites/miniboss_down_0.webp",
+      "assets/sprites/miniboss_down_1.webp"
+    ]
   }
 }

@@ -648,6 +648,7 @@
     hero_blade_cheonma: { idle: [], walk: [], slash: [], slam: [] },
     heroAnchors: {},
     monsters: { RABBIT: [], DEER: [], WOLF: [] },
+    miniboss: { idle: [], walk: [], slash: [], aura: [], burst: [], dash: [], hit: [], down: [] },
     items: {},
     tiles: {},
     sanctum: {},
@@ -695,6 +696,14 @@
           spriteAssets.monsters[mKey] = new Array(list.length);
           list.forEach((src, i) => {
             tasks.push(loadImg(src).then(img => { spriteAssets.monsters[mKey][i] = img; }));
+          });
+        }
+      }
+      if (manifest.miniboss) {
+        for (const [anim, list] of Object.entries(manifest.miniboss)) {
+          spriteAssets.miniboss[anim] = new Array(list.length);
+          list.forEach((src, i) => {
+            tasks.push(loadImg(src).then(img => { spriteAssets.miniboss[anim][i] = img; }));
           });
         }
       }
@@ -1359,7 +1368,8 @@
     RABBIT: { name: '회색 들토끼', tier: 1, hp: 38, speed: 95, radius: 11, dmg: 5, exp: 14, aggroRange: 110, leashRange: 320, attackRange: 42, windup: 0.45, recover: 0.85, scale: 0.44 },
     DEER:   { name: '뿔 산사슴', tier: 2, hp: 74, speed: 125, radius: 17, dmg: 11, exp: 24, aggroRange: 165, leashRange: 380, attackRange: 56, windup: 0.52, recover: 0.78, scale: 0.72 },
     WOLF:   { name: '회색 산늑대', tier: 3, hp: 125, speed: 152, radius: 18, dmg: 18, exp: 42, aggroRange: 220, leashRange: 430, attackRange: 64, windup: 0.48, recover: 0.68, scale: 0.74 },
-    ALPHA_WOLF: { name: '흉포한 흑늑대왕', tier: 4, hp: 260, speed: 132, radius: 25, dmg: 28, exp: 120, aggroRange: 250, leashRange: 480, attackRange: 84, windup: 0.68, recover: 0.85, scale: 0.96 }
+    ALPHA_WOLF: { name: '흉포한 흑늑대왕', tier: 4, hp: 260, speed: 132, radius: 25, dmg: 28, exp: 120, aggroRange: 250, leashRange: 480, attackRange: 84, windup: 0.68, recover: 0.85, scale: 0.96 },
+    MINI_BOSS: { name: '적풍 · 혈검사범 [미니보스]', tier: 5, hp: 580, speed: 148, radius: 24, dmg: 38, exp: 260, aggroRange: 300, leashRange: 560, attackRange: 96, windup: 0.62, recover: 0.72, scale: 1.0 }
   };
 
   const CONFIG = {
@@ -2414,11 +2424,11 @@
 
   function spawnWildCreature(typeKey) {
     const spec = WILD_CREATURES[typeKey], angle = Math.random() * Math.PI * 2;
-    const minD = typeKey === 'ALPHA_WOLF' ? 540 : 250;
-    const maxD = typeKey === 'ALPHA_WOLF' ? (CONFIG.ARENA_RADIUS - 140) : (CONFIG.ARENA_RADIUS - 90);
+    const minD = typeKey === 'MINI_BOSS' ? 620 : (typeKey === 'ALPHA_WOLF' ? 540 : 250);
+    const maxD = (typeKey === 'ALPHA_WOLF' || typeKey === 'MINI_BOSS') ? (CONFIG.ARENA_RADIUS - 140) : (CONFIG.ARENA_RADIUS - 90);
     const dist = minD + Math.random() * Math.max(80, maxD - minD);
     const sx = Math.cos(angle) * dist, sy = Math.sin(angle) * dist;
-    enemies.push({ type: typeKey, name: spec.name, tier: spec.tier, x: sx, y: sy, homeX: sx, homeY: sy, vx: 0, vy: 0, angle: Math.random() * Math.PI * 2, radius: spec.radius, hp: spec.hp, maxHp: spec.hp, speed: spec.speed, dmg: spec.dmg, expReward: spec.exp, aggroRange: spec.aggroRange, leashRange: spec.leashRange, attackRange: spec.attackRange, aiState: 'IDLE', aiTimer: 1 + Math.random() * 2, attackAngle: 0, hitFlash: 0, stunTimer: 0, animPhase: Math.random() * 6 });
+    enemies.push({ type: typeKey, name: spec.name, tier: spec.tier, x: sx, y: sy, homeX: sx, homeY: sy, vx: 0, vy: 0, angle: Math.random() * Math.PI * 2, radius: spec.radius, hp: spec.hp, maxHp: spec.hp, speed: spec.speed, dmg: spec.dmg, expReward: spec.exp, aggroRange: spec.aggroRange, leashRange: spec.leashRange, attackRange: spec.attackRange, aiState: 'IDLE', aiTimer: 1 + Math.random() * 2, attackAngle: 0, hitFlash: 0, stunTimer: 0, animPhase: Math.random() * 6, bossPattern: 0, attackAnimTimer: 0 });
   }
 
   function updateLootDrops(dt) {
@@ -2444,15 +2454,15 @@
   }
 
   function updateEnemies(dt) {
-    const targetCounts = { RABBIT: 12, DEER: 10, WOLF: 8, ALPHA_WOLF: 3 };
+    const targetCounts = { RABBIT: 12, DEER: 10, WOLF: 8, ALPHA_WOLF: 3, MINI_BOSS: 1 };
     for (const [tKey, count] of Object.entries(targetCounts)) {
-      const rate = tKey === 'ALPHA_WOLF' ? 0.25 : 1.4;
+      const rate = tKey === 'MINI_BOSS' ? 0.12 : (tKey === 'ALPHA_WOLF' ? 0.25 : 1.4);
       if (enemies.filter(e => e.type === tKey && e.hp > 0).length < count && Math.random() < dt * rate) spawnWildCreature(tKey);
     }
     const gear = getGearStats();
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i]; if (e.hp <= 0) { enemies.splice(i, 1); continue; }
-      e.animPhase += dt * 7; if (e.hitFlash > 0) e.hitFlash -= dt;
+      e.animPhase += dt * 7; if (e.hitFlash > 0) e.hitFlash -= dt; if (e.attackAnimTimer > 0) e.attackAnimTimer -= dt;
       if (e.poisonTimer > 0) {
         e.poisonTimer -= dt; e.poisonTick = (e.poisonTick || 0) - dt;
         if (e.poisonTick <= 0) {
@@ -2479,7 +2489,7 @@
         if (distToPlayer <= e.aggroRange) e.aiState = 'CHASE';
       } else if (e.aiState === 'CHASE') {
         if (distFromHome > e.leashRange || distToPlayer > e.aggroRange * 1.95) e.aiState = 'RETURN';
-        else { e.angle = Math.atan2(dy, dx); if (distToPlayer > e.attackRange * 0.85) { e.vx += Math.cos(e.angle) * e.speed * 6 * dt; e.vy += Math.sin(e.angle) * e.speed * 6 * dt; } else { e.aiState = 'WINDUP'; e.aiTimer = spec.windup; e.attackAngle = e.angle; } }
+        else { e.angle = Math.atan2(dy, dx); if (distToPlayer > e.attackRange * 0.85) { e.vx += Math.cos(e.angle) * e.speed * 6 * dt; e.vy += Math.sin(e.angle) * e.speed * 6 * dt; } else { e.aiState = 'WINDUP'; e.aiTimer = spec.windup; e.attackAngle = e.angle; if (e.type === 'MINI_BOSS') e.bossPattern = (e.bossPattern + 1) % 3; } }
       } else if (e.aiState === 'RETURN') {
         const hdx = e.homeX - e.x, hdy = e.homeY - e.y, hdist = Math.hypot(hdx, hdy);
         e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.25 * dt);
@@ -2487,13 +2497,21 @@
       } else if (e.aiState === 'WINDUP') {
         e.aiTimer -= dt;
         if (e.aiTimer <= 0) {
-          e.vx += Math.cos(e.attackAngle) * 240; e.vy += Math.sin(e.attackAngle) * 240;
+          const isBoss = e.type === 'MINI_BOSS';
+          const lungeSpd = (isBoss && e.bossPattern === 1) ? 520 : 240;
+          e.vx += Math.cos(e.attackAngle) * lungeSpd; e.vy += Math.sin(e.attackAngle) * lungeSpd;
+          e.attackAnimTimer = 0.45;
+          if (isBoss && e.bossPattern === 2) {
+            shockwaves.push({ x: e.x, y: e.y, maxR: 135, life: 0.35, maxLife: 0.35, color: '#ff4d4d' });
+            spawnParticles(e.x, e.y, '#ff4d4d', 16, 220);
+          }
           const hitDist = Math.hypot(player.x - e.x, player.y - e.y);
           let angleDiff = Math.atan2(player.y - e.y, player.x - e.x) - e.attackAngle;
           while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
           while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-          if (hitDist <= e.attackRange + player.radius && (Math.abs(angleDiff) < 1.1 || hitDist < 45)) {
-            if (player.invulnTimer <= 0) { const mitigated = Math.max(1, e.dmg - gear.defense); player.hp = Math.max(0, player.hp - mitigated); player.invulnTimer = 0.45; player.hitFlash = 0.2; sound.playPlayerHurt(); triggerShake(8, 0.18); spawnFloatingText(player.x, player.y, `-${mitigated}`, '#ff6b6b', 19); if (player.hp <= 0) gameOver(); }
+          const aoeHit = isBoss && e.bossPattern === 2 && hitDist <= 135 + player.radius;
+          if (aoeHit || (hitDist <= e.attackRange + player.radius && (Math.abs(angleDiff) < 1.1 || hitDist < 45))) {
+            if (player.invulnTimer <= 0) { const dmgAmt = (isBoss && e.bossPattern === 2) ? Math.round(e.dmg * 1.25) : e.dmg; const mitigated = Math.max(1, dmgAmt - gear.defense); player.hp = Math.max(0, player.hp - mitigated); player.invulnTimer = 0.45; player.hitFlash = 0.2; sound.playPlayerHurt(); triggerShake(isBoss ? 12 : 8, 0.2); spawnFloatingText(player.x, player.y, `-${mitigated}`, '#ff6b6b', 19); if (player.hp <= 0) gameOver(); }
             else spawnFloatingText(player.x, player.y, '신법 회피!', '#4dabf7', 15);
           }
           e.aiState = 'RECOVER'; e.aiTimer = spec.recover;
@@ -3333,13 +3351,39 @@
 
     const mKey = e.type === 'ALPHA_WOLF' ? 'WOLF' : e.type;
     const mobFrames = spriteAssets.loaded ? spriteAssets.monsters[mKey] : null;
+    const isBoss = e.type === 'MINI_BOSS';
+    const bossFrames = isBoss && spriteAssets.loaded ? spriteAssets.miniboss : null;
+
+    if (isBoss) {
+      ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
+      ctx.strokeStyle = e.aiState === 'WINDUP' ? '#ff4d4d' : 'rgba(255, 77, 77, 0.75)';
+      ctx.lineWidth = e.aiState === 'WINDUP' ? 3.2 : 2.2;
+      ctx.beginPath(); ctx.arc(0, 0, 25, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
 
     ctx.save();
     ctx.translate(sp.x, sp.y);
     ctx.scale(sc, sc);
     if (e.hitFlash > 0) ctx.filter = 'brightness(2.3)';
+    else if (isBoss) ctx.filter = 'drop-shadow(0 0 8px rgba(255,60,60,0.65))';
     else if (e.type === 'ALPHA_WOLF' && mobFrames && mobFrames.length > 0) ctx.filter = 'brightness(0.72) contrast(1.25) drop-shadow(0 0 6px rgba(255,60,60,0.75))';
-    if (customSheets.monster) {
+    if (isBoss && bossFrames && bossFrames.idle && bossFrames.idle.length > 0) {
+      let anim = 'idle';
+      if (e.hitFlash > 0 && bossFrames.hit.length > 0) anim = 'hit';
+      else if (e.aiState === 'WINDUP' && bossFrames.aura.length > 0) anim = 'aura';
+      else if (e.attackAnimTimer > 0) anim = e.bossPattern === 1 ? 'dash' : (e.bossPattern === 2 ? 'burst' : 'slash');
+      else if (isMoving) anim = 'walk';
+      const list = bossFrames[anim] && bossFrames[anim].length > 0 ? bossFrames[anim] : bossFrames.idle;
+      const fIdx = Math.floor((e.animPhase * (anim === 'idle' ? 0.55 : 1.35)) % list.length);
+      const img = list[fIdx] || list[0];
+      if (img) {
+        const bScale = 0.50;
+        const dw = img.width * bScale, dh = img.height * bScale;
+        if (Math.cos(e.angle) < 0) ctx.scale(-1, 1);
+        ctx.drawImage(img, -dw / 2, -dh + 6, dw, dh);
+      }
+    } else if (customSheets.monster) {
       const cols = 4, rows = 4;
       const fw = customSheets.monster.width / cols, fh = customSheets.monster.height / rows;
       const col = isMoving ? Math.floor((e.animPhase * 1.2) % cols) : 0;
@@ -3361,16 +3405,16 @@
     }
     ctx.restore();
 
-    const topY = sp.y - 46 * sc;
-    ctx.font = '700 11px sans-serif'; ctx.textAlign = 'center';
+    const topY = isBoss ? (sp.y - 84) : (sp.y - 46 * sc);
+    ctx.font = isBoss ? '800 12px "Noto Serif KR", sans-serif' : '700 11px sans-serif'; ctx.textAlign = 'center';
     const stateMark = e.aiState === 'CHASE' ? ' [경계]' : (e.aiState === 'RETURN' ? ' [복귀]' : '');
     ctx.fillStyle = '#000'; ctx.fillText(e.name + stateMark, sp.x + 1, topY - 6);
-    ctx.fillStyle = e.tier >= 3 ? '#ffa94d' : '#d8cfa8'; ctx.fillText(e.name + stateMark, sp.x, topY - 7);
+    ctx.fillStyle = isBoss ? '#ff6b6b' : (e.tier >= 3 ? '#ffa94d' : '#d8cfa8'); ctx.fillText(e.name + stateMark, sp.x, topY - 7);
 
-    const bw = 34 * sc;
-    ctx.fillStyle = '#111'; ctx.fillRect(sp.x - bw / 2, topY - 3, bw, 4);
-    ctx.fillStyle = e.tier >= 3 ? '#e03131' : '#51cf66';
-    ctx.fillRect(sp.x - bw / 2, topY - 3, bw * Math.max(0, e.hp / e.maxHp), 4);
+    const bw = isBoss ? 58 : (34 * sc);
+    ctx.fillStyle = '#111'; ctx.fillRect(sp.x - bw / 2, topY - 3, bw, isBoss ? 5 : 4);
+    ctx.fillStyle = isBoss ? '#ff3b3b' : (e.tier >= 3 ? '#e03131' : '#51cf66');
+    ctx.fillRect(sp.x - bw / 2, topY - 3, bw * Math.max(0, e.hp / e.maxHp), isBoss ? 5 : 4);
   }
 
   function renderMinimap() {
@@ -3391,8 +3435,15 @@
       }
     }
     for (const e of enemies) {
-      miniCtx.fillStyle = e.tier >= 3 ? '#ff4d4d' : '#74c0fc';
-      miniCtx.beginPath(); miniCtx.arc(cx + e.x * scale, cy + e.y * scale, e.tier === 4 ? 3 : 2, 0, Math.PI * 2); miniCtx.fill();
+      if (e.type === 'MINI_BOSS') {
+        miniCtx.fillStyle = '#ff2a2a';
+        miniCtx.strokeStyle = '#ffe066';
+        miniCtx.lineWidth = 1.2;
+        miniCtx.beginPath(); miniCtx.arc(cx + e.x * scale, cy + e.y * scale, 4.2, 0, Math.PI * 2); miniCtx.fill(); miniCtx.stroke();
+      } else {
+        miniCtx.fillStyle = e.tier >= 3 ? '#ff4d4d' : '#74c0fc';
+        miniCtx.beginPath(); miniCtx.arc(cx + e.x * scale, cy + e.y * scale, e.tier === 4 ? 3 : 2, 0, Math.PI * 2); miniCtx.fill();
+      }
     }
     miniCtx.fillStyle = '#ffffff';
     miniCtx.beginPath(); miniCtx.arc(cx + player.x * scale, cy + player.y * scale, 3, 0, Math.PI * 2); miniCtx.fill();
@@ -3486,7 +3537,7 @@
     generateWorldProps(); renderPortrait(); updateHUD();
     state.martialOpen = false;
     document.getElementById('btnBreakthrough').style.display = 'none'; document.getElementById('charWindow').style.display = 'none'; document.getElementById('martialWindow').style.display = 'none'; document.getElementById('modalOverlay').style.display = 'none';
-    for (let i = 0; i < 12; i++) spawnWildCreature('RABBIT'); for (let i = 0; i < 10; i++) spawnWildCreature('DEER'); for (let i = 0; i < 8; i++) spawnWildCreature('WOLF'); for (let i = 0; i < 3; i++) spawnWildCreature('ALPHA_WOLF');
+    for (let i = 0; i < 12; i++) spawnWildCreature('RABBIT'); for (let i = 0; i < 10; i++) spawnWildCreature('DEER'); for (let i = 0; i < 8; i++) spawnWildCreature('WOLF'); for (let i = 0; i < 3; i++) spawnWildCreature('ALPHA_WOLF'); spawnWildCreature('MINI_BOSS');
   }
 
   let lastTime = performance.now();
