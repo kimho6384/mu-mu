@@ -2218,7 +2218,9 @@
     player.x = player.slamTargetX; player.y = player.slamTargetY; player.z = 0; player.vx = 0; player.vy = 0; player.swingAnim = 0.28; player.swingMax = 0.28; player.swingDir = 1; player.skillCastLock = 0.28;
     resolvePropAndArenaCollision(player);
     sound.playSlamExplosion(); state.hitstop = 0.065; triggerShake(8 + vfx.tier * 3.5, 0.25);
-    groundBursts.push({ x: player.x, y: player.y, vfxKey: `slam_${fLower}`, martialId: m.iconId || m.id, fxStyle: m.fxStyle, color: fxCol, isAwk, vfxTier: vfx.tier, vfxAlpha: vfx.alpha, vfxSat: vfx.sat, vfxGlow: vfx.glow, scale: vfx.scale * 1.02, life: 0.45, maxLife: 0.45 });
+    const mKey = m.iconId || m.id;
+    const slamKey = (spriteAssets.vfx && spriteAssets.vfx[`slam_${mKey}`]) ? `slam_${mKey}` : `slam_${fLower}`;
+    groundBursts.push({ x: player.x, y: player.y, vfxKey: slamKey, martialId: mKey, fxStyle: m.fxStyle, color: fxCol, isAwk, vfxTier: vfx.tier, vfxAlpha: vfx.alpha, vfxSat: vfx.sat, vfxGlow: vfx.glow, scale: vfx.scale * 1.02, life: 0.45, maxLife: 0.45 });
     shockwaves.push({ x: player.x, y: player.y, maxR: effRadius, life: 0.38, maxLife: 0.38, color: fxCol });
     if (vfx.tier >= 2 || isAwk) shockwaves.push({ x: player.x, y: player.y, maxR: effRadius * 0.72, life: 0.3, maxLife: 0.3, color: '#ffe066' });
     const crackCount = 4 + vfx.tier * 2;
@@ -2767,7 +2769,8 @@
       const curM = getCurrentMartial(), isAwk = player.awakened && curM.tier === '상승', vfx = getRealmVfxLevel();
       const fxCol = (isAwk && curM.trueColor) ? curM.trueColor : (curM.fxColor || state.faction.themeColor);
       const effR = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.RADIUS * (0.78 + vfx.tier * 0.11);
-      const domImg = spriteAssets.vfx[`domain_${state.faction.key.toLowerCase()}`];
+      const mKey = curM.iconId || curM.id;
+      const domImg = spriteAssets.vfx[`domain_${mKey}`] || spriteAssets.vfx[`domain_${state.faction.key.toLowerCase()}`];
       ctx.save(); ctx.translate(dp.x, dp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
       if (domImg) {
         ctx.globalAlpha = (0.52 + vfx.tier * 0.1) + Math.sin(state.time * 6) * 0.1;
@@ -2908,9 +2911,10 @@
 
     if (player.whirlTimer > 0) {
       const wp = toScreen(player.x, player.y);
-      const curM = getCurrentMartial(), isAwk = player.awakened && curM.tier === '상승', vfx = getRealmVfxLevel();
+      const curM = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(curM), vfx = getRealmVfxLevel();
       const fxCol = (isAwk && curM.trueColor) ? curM.trueColor : (curM.fxColor || state.faction.themeColor);
-      const whirlImg = spriteAssets.vfx[`whirl_${state.faction.key.toLowerCase()}`];
+      const mKey = curM.iconId || curM.id;
+      const whirlImg = spriteAssets.vfx[`whirl_${mKey}`] || spriteAssets.vfx[`whirl_${state.faction.key.toLowerCase()}`];
       const wr = CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * (0.76 + vfx.tier * 0.11) * (curM.arcMult ? Math.min(1.18, curM.arcMult) : 1.0);
       ctx.save(); ctx.translate(wp.x, wp.y - 18); ctx.scale(1, CONFIG.ISO_SCALE_Y);
       ctx.globalAlpha = vfx.alpha * 0.9;
@@ -2939,8 +2943,11 @@
       ctx.save(); ctx.translate(gp.x, gp.y - 12);
       ctx.globalAlpha = Math.min(1, ratio * 1.6) * gAlpha;
       if (bImg) {
+        const resNorm = bImg.width > 0 ? (240 / bImg.width) : 1;
+        const dw = bImg.width * 1.1 * sc * resNorm;
+        const dh = bImg.height * 1.1 * sc * resNorm;
         ctx.filter = (gGlow > 0 && gb.color) ? `saturate(${gSat}) drop-shadow(0 0 ${gGlow}px ${gb.color})` : `saturate(${gSat})`;
-        ctx.drawImage(bImg, -bImg.width * 0.55 * sc, -bImg.height * 0.65 * sc, bImg.width * 1.1 * sc, bImg.height * 1.1 * sc);
+        ctx.drawImage(bImg, -dw * 0.5, -dh * 0.6, dw, dh);
       }
       if (gTier >= 1) {
         ctx.filter = 'none';
