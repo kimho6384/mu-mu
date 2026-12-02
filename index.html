@@ -782,35 +782,44 @@
     reader.readAsDataURL(file);
   };
 
-  // 범용 방향성 투영 그림자(Cast Shadow) & 접지 음영(Ambient Occlusion) 헬퍼
-  // 캐릭터·사물·건물·동산·난간·항아리·전리품 등 모든 입체 대상에 사용
-  function drawUniversalCastShadow(c, sx, sy, baseRadiusX, baseRadiusY, heightFactor = 1.0, alpha = 0.52) {
-    c.save();
-    // 좌상단 광원 -> 우하단 방향성 투영
-    const offsetX = 10 * heightFactor;
-    const offsetY = 4 * heightFactor;
-    c.translate(sx + offsetX, sy + offsetY);
-    c.transform(1, 0, 0.58 * heightFactor, 0.42, 0, 0);
-
-    const grad = c.createRadialGradient(0, 0, baseRadiusX * 0.12, 0, 0, baseRadiusX * 1.25);
-    grad.addColorStop(0, `rgba(6, 6, 5, ${alpha})`);
-    grad.addColorStop(0.65, `rgba(6, 6, 5, ${alpha * 0.55})`);
+  // 범용 방향성 투영 그림자(Cast Shadow) & 접지 음영(Ambient Occlusion) 헬퍼 (사전 베이킹 텍스처로 매 프레임 그라데이션 할당 제거)
+  const _castShadowTex = (() => {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+    grad.addColorStop(0, 'rgba(6, 6, 5, 1)');
+    grad.addColorStop(0.65, 'rgba(6, 6, 5, 0.55)');
     grad.addColorStop(1, 'rgba(6, 6, 5, 0)');
-    c.fillStyle = grad;
-    c.beginPath();
-    c.ellipse(0, 0, baseRadiusX * (0.95 + heightFactor * 0.25), baseRadiusY * (0.95 + heightFactor * 0.2), 0, 0, Math.PI * 2);
-    c.fill();
+    g.fillStyle = grad;
+    g.fillRect(0, 0, 128, 128);
+    return c;
+  })();
+
+  const _aoShadowTex = (() => {
+    const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(0, 0, 0, 1)';
+    g.beginPath(); g.arc(32, 32, 30, 0, Math.PI * 2); g.fill();
+    return c;
+  })();
+
+  function drawUniversalCastShadow(c, sx, sy, baseRadiusX, baseRadiusY, heightFactor = 1.0, alpha = 0.52) {
+    const prevAlpha = c.globalAlpha;
+    const rx = baseRadiusX * (0.95 + heightFactor * 0.25);
+    const ry = baseRadiusY * (0.95 + heightFactor * 0.2);
+
+    c.save();
+    c.translate(sx + 10 * heightFactor, sy + 4 * heightFactor);
+    c.transform(1, 0, 0.58 * heightFactor, 0.42, 0, 0);
+    c.globalAlpha = prevAlpha * alpha;
+    c.drawImage(_castShadowTex, -rx * 1.1, -ry * 1.1, rx * 2.2, ry * 2.2);
     c.restore();
 
-    // 지면과 맞닿는 밀착 접지 음영(Ambient Occlusion)
-    c.save();
-    c.translate(sx, sy + 1);
-    c.scale(1, 0.36);
-    c.fillStyle = `rgba(0, 0, 0, ${Math.min(0.75, alpha * 1.15)})`;
-    c.beginPath();
-    c.ellipse(0, 0, baseRadiusX * 0.72, baseRadiusY * 0.72, 0, 0, Math.PI * 2);
-    c.fill();
-    c.restore();
+    const aoRx = baseRadiusX * 0.72;
+    const aoRy = baseRadiusY * 0.72 * 0.36;
+    c.globalAlpha = prevAlpha * Math.min(0.75, alpha * 1.15);
+    c.drawImage(_aoShadowTex, sx - aoRx, sy + 1 - aoRy, aoRx * 2, aoRy * 2);
+    c.globalAlpha = prevAlpha;
   }
 
   function getBakedHDWarriorSprite(facingAngle, stridePhase, swingRatio, swingDir, gear, isWhirl) {
@@ -2734,51 +2743,58 @@
       ctx.fillRect(vx0, vy0, viewHalfW * 2, viewHalfH * 2);
     }
 
-    // 2. 자연스러운 흙길/공터 패치 (고정 좌표)
+    // 2. 자연스러운 흙길/공터 패치 (사전 베이킹 + 뷰포트 컬링)
     if (dirtTile && dirtTile.width > 0) {
-      if (!tileCache._patDirt || tileCache._patDirtSrc !== dirtTile) {
-        tileCache._patDirt = ctx.createPattern(dirtTile, 'repeat');
+      if (!tileCache._dirtPatchCanvas || tileCache._patDirtSrc !== dirtTile) {
+        const dc = document.createElement('canvas'); dc.width = 256; dc.height = 256;
+        const dctx = dc.getContext('2d');
+        dctx.beginPath(); dctx.arc(128, 128, 126, 0, Math.PI * 2); dctx.clip();
+        dctx.fillStyle = dctx.createPattern(dirtTile, 'repeat');
+        dctx.fillRect(0, 0, 256, 256);
+        tileCache._dirtPatchCanvas = dc;
         tileCache._patDirtSrc = dirtTile;
       }
       const dirtSpots = [
         [0, 320, 145], [340, 110, 130], [-360, -140, 135], [220, -340, 120],
         [-240, 420, 140], [560, -280, 150], [-580, 260, 145], [480, 460, 160]
       ];
+      ctx.globalAlpha = 0.72;
       for (const [dx, dy, dr] of dirtSpots) {
-        ctx.save();
-        ctx.beginPath(); ctx.arc(dx, dy, dr, 0, Math.PI * 2); ctx.clip();
-        ctx.globalAlpha = 0.72;
-        ctx.fillStyle = tileCache._patDirt;
-        ctx.fillRect(dx - dr, dy - dr, dr * 2, dr * 2);
-        ctx.restore();
+        if (dx + dr < vx0 || dx - dr > vx0 + viewHalfW * 2 || dy + dr < vy0 || dy - dr > vy0 + viewHalfH * 2) continue;
+        ctx.drawImage(tileCache._dirtPatchCanvas, dx - dr, dy - dr, dr * 2, dr * 2);
       }
+      ctx.globalAlpha = 1;
     }
 
-    // 3. 거점 연무장 석판: 부드러운 가장자리 전환
+    // 3. 거점 연무장 석판: 사전 베이킹 캐시로 매 프레임 clip/gradient 제거
     if (courtTile && courtTile.width > 0) {
-      if (!tileCache._patCourt || tileCache._patCourtSrc !== courtTile || tileCache._patCourtKey !== baseTileKey) {
-        tileCache._patCourt = ctx.createPattern(courtTile, 'repeat');
+      if (!tileCache._courtCanvas || tileCache._patCourtSrc !== courtTile || tileCache._patCourtKey !== baseTileKey) {
+        const cc = document.createElement('canvas'); cc.width = 560; cc.height = 560;
+        const cctx = cc.getContext('2d');
+        cctx.beginPath(); cctx.arc(280, 280, 275, 0, Math.PI * 2); cctx.clip();
+        cctx.fillStyle = cctx.createPattern(courtTile, 'repeat');
+        cctx.fillRect(0, 0, 560, 560);
+        const edgeGrad = cctx.createRadialGradient(280, 280, 205, 280, 280, 275);
+        edgeGrad.addColorStop(0, 'rgba(18, 22, 14, 0)');
+        edgeGrad.addColorStop(1, 'rgba(18, 22, 14, 0.75)');
+        cctx.fillStyle = edgeGrad;
+        cctx.fillRect(0, 0, 560, 560);
+        tileCache._courtCanvas = cc;
         tileCache._patCourtSrc = courtTile;
         tileCache._patCourtKey = baseTileKey;
       }
-      ctx.save();
-      ctx.beginPath(); ctx.arc(0, 0, 275, 0, Math.PI * 2); ctx.clip();
-      ctx.fillStyle = tileCache._patCourt;
-      ctx.fillRect(-280, -280, 560, 560);
-      const edgeGrad = ctx.createRadialGradient(0, 0, 205, 0, 0, 275);
-      edgeGrad.addColorStop(0, 'rgba(18, 22, 14, 0)');
-      edgeGrad.addColorStop(1, 'rgba(18, 22, 14, 0.75)');
-      ctx.fillStyle = edgeGrad;
-      ctx.fillRect(-280, -280, 560, 560);
-      ctx.restore();
+      ctx.drawImage(tileCache._courtCanvas, -280, -280);
     }
 
-    // 4. 아레나 외곽 안개 경계
-    const borderGrad = ctx.createRadialGradient(0, 0, CONFIG.ARENA_RADIUS - 70, 0, 0, CONFIG.ARENA_RADIUS + 40);
-    borderGrad.addColorStop(0, 'rgba(12, 16, 10, 0)');
-    borderGrad.addColorStop(0.7, 'rgba(12, 16, 10, 0.55)');
-    borderGrad.addColorStop(1, 'rgba(8, 10, 7, 0.92)');
-    ctx.strokeStyle = borderGrad; ctx.lineWidth = 110;
+    // 4. 아레나 외곽 안개 경계 (그라데이션 캐싱)
+    if (!tileCache._borderGrad) {
+      const bg = ctx.createRadialGradient(0, 0, CONFIG.ARENA_RADIUS - 70, 0, 0, CONFIG.ARENA_RADIUS + 40);
+      bg.addColorStop(0, 'rgba(12, 16, 10, 0)');
+      bg.addColorStop(0.7, 'rgba(12, 16, 10, 0.55)');
+      bg.addColorStop(1, 'rgba(8, 10, 7, 0.92)');
+      tileCache._borderGrad = bg;
+    }
+    ctx.strokeStyle = tileCache._borderGrad; ctx.lineWidth = 110;
     ctx.beginPath(); ctx.arc(0, 0, CONFIG.ARENA_RADIUS, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
 
@@ -2792,11 +2808,9 @@
       ctx.save(); ctx.translate(dp.x, dp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
       if (domImg) {
         ctx.globalAlpha = (0.52 + vfx.tier * 0.1) + Math.sin(state.time * 6) * 0.1;
-        ctx.filter = vfx.glow > 0 ? `saturate(${vfx.sat}) drop-shadow(0 0 ${vfx.glow}px ${fxCol})` : `saturate(${vfx.sat})`;
         ctx.rotate(state.time * 0.9);
         ctx.drawImage(domImg, -effR, -effR, effR * 2, effR * 2);
       }
-      ctx.filter = 'none';
       ctx.strokeStyle = fxCol;
       ctx.globalAlpha = (0.38 + vfx.tier * 0.11) + Math.sin(state.time * 7) * 0.12;
       ctx.lineWidth = isAwk ? 4.2 : (1.5 + vfx.tier * 0.65);
@@ -2881,10 +2895,7 @@
       const iconSz = isLeg ? 38 : (isEpic ? 34 : (isRare ? 31 : 27));
       const dropImg = spriteAssets.items[drop.item.type] && spriteAssets.items[drop.item.type][rKey];
       if (dropImg) {
-        ctx.save();
-        if (isLeg || isEpic) ctx.filter = `drop-shadow(0 0 ${isLeg ? 8 : 5}px ${rColor})`;
         ctx.drawImage(dropImg, dp.x - iconSz / 2, dp.y - iconSz + 2 + bob, iconSz, iconSz);
-        ctx.restore();
       } else {
         ctx.font = `${isLeg ? 21 : 17}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(drop.item.icon, dp.x, dp.y - 8 + bob);
       }
@@ -2938,11 +2949,9 @@
       ctx.globalAlpha = vfx.alpha * 0.9;
       ctx.rotate(player.whirlSpinAngle);
       if (whirlImg) {
-        ctx.filter = vfx.glow > 0 ? `saturate(${vfx.sat}) drop-shadow(0 0 ${vfx.glow}px ${fxCol})` : `saturate(${vfx.sat})`;
         ctx.drawImage(whirlImg, -wr, -wr, wr * 2, wr * 2);
       }
       if (vfx.tier >= 1) {
-        ctx.filter = 'none';
         ctx.strokeStyle = fxCol; ctx.lineWidth = isAwk ? 5 : (1.6 + vfx.tier * 0.8);
         ctx.beginPath(); ctx.arc(0, 0, wr * 0.9, 0, Math.PI * 1.4); ctx.stroke();
         if (vfx.tier >= 2) { ctx.beginPath(); ctx.arc(0, 0, wr * 0.65, Math.PI, Math.PI * 2.35); ctx.stroke(); }
@@ -2956,19 +2965,15 @@
       const sc = gb.scale * (0.7 + (1 - ratio) * 0.55);
       const gTier = gb.vfxTier !== undefined ? gb.vfxTier : 2;
       const gAlpha = gb.vfxAlpha !== undefined ? gb.vfxAlpha : 1.0;
-      const gSat = gb.vfxSat !== undefined ? gb.vfxSat : 1.0;
-      const gGlow = gb.vfxGlow !== undefined ? gb.vfxGlow : 10;
       ctx.save(); ctx.translate(gp.x, gp.y - 12);
       ctx.globalAlpha = Math.min(1, ratio * 1.6) * gAlpha;
       if (bImg) {
         const resNorm = bImg.width > 0 ? (240 / bImg.width) : 1;
         const dw = bImg.width * 1.1 * sc * resNorm;
         const dh = bImg.height * 1.1 * sc * resNorm;
-        ctx.filter = (gGlow > 0 && gb.color) ? `saturate(${gSat}) drop-shadow(0 0 ${gGlow}px ${gb.color})` : `saturate(${gSat})`;
         ctx.drawImage(bImg, -dw * 0.5, -dh * 0.6, dw, dh);
       }
       if (gTier >= 1) {
-        ctx.filter = 'none';
         ctx.strokeStyle = gb.color || state.faction.themeColor;
         ctx.lineWidth = (1.5 + gTier * 0.8) * ratio;
         ctx.beginPath(); ctx.ellipse(0, 8, 68 * sc, 68 * sc * CONFIG.ISO_SCALE_Y, 0, 0, Math.PI * 2); ctx.stroke();
@@ -2982,8 +2987,6 @@
       const sTier = s.vfxTier !== undefined ? s.vfxTier : 2;
       const sScale = s.vfxScale !== undefined ? s.vfxScale : 1.0;
       const sAlpha = s.vfxAlpha !== undefined ? s.vfxAlpha : 1.0;
-      const sSat = s.vfxSat !== undefined ? s.vfxSat : 1.0;
-      const sGlow = s.vfxGlow !== undefined ? s.vfxGlow : 8;
       // 삼류(sTier === 0): 소박한 기본 참격 스프라이트 우선, 이류(1) 이상부터 무공 고유 화려한 검강/도강 발현
       const sImg = (sTier === 0 && spriteAssets.vfx.slash_low)
         ? spriteAssets.vfx.slash_low
@@ -2994,10 +2997,8 @@
         if (s.step === 2) ctx.scale(1, -1);
         ctx.globalAlpha = Math.min(1, ratio * 1.5) * sAlpha;
         const r = s.range * sScale * (1.04 - ratio * 0.1);
-        ctx.filter = (sGlow > 0) ? `saturate(${sSat}) drop-shadow(0 0 ${sGlow}px ${s.color})` : `saturate(${sSat})`;
         ctx.drawImage(sImg, -r, -r, r * 2, r * 2);
         if (sTier >= 2 || s.isAwk) {
-          ctx.filter = 'none';
           ctx.strokeStyle = s.color; ctx.lineWidth = (s.isAwk ? 4.2 : 2.2 + sTier * 0.4) * ratio;
           ctx.beginPath(); ctx.arc(0, 0, r * 0.92, -s.arc * 0.45, s.arc * 0.45); ctx.stroke();
           if (s.isAwk && s.fxStyle === 'maehwa') {
@@ -3015,7 +3016,6 @@
         ctx.restore();
       } else {
         ctx.save(); ctx.translate(sp.x, sp.y - 20); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = s.color; ctx.globalAlpha = ratio * sAlpha; ctx.lineWidth = (s.step === 3 ? 16 : 10) * sScale * ratio; ctx.lineCap = 'round';
-        if (sGlow > 0) { ctx.shadowColor = s.color; ctx.shadowBlur = sGlow; }
         ctx.beginPath(); ctx.arc(0, 0, s.range * sScale * (1.05 - ratio * 0.15), s.angle - s.arc * 0.5, s.angle + s.arc * 0.5); ctx.stroke(); ctx.restore();
       }
     }
@@ -3024,8 +3024,6 @@
       const pTier = pr.vfxTier !== undefined ? pr.vfxTier : 2;
       const pScale = pr.vfxScale !== undefined ? pr.vfxScale : 1.0;
       const pAlpha = pr.vfxAlpha !== undefined ? pr.vfxAlpha : 1.0;
-      const pSat = pr.vfxSat !== undefined ? pr.vfxSat : 1.0;
-      const pGlow = pr.vfxGlow !== undefined ? pr.vfxGlow : 8;
       const wImg = (pTier === 0 && spriteAssets.vfx.slash_low)
         ? spriteAssets.vfx.slash_low
         : ((pr.martialId && spriteAssets.vfx['slash_' + pr.martialId]) || (pr.vfxKey ? spriteAssets.vfx[pr.vfxKey] : null));
@@ -3034,10 +3032,8 @@
       if (wImg) {
         const baseSc = (pr.martialId && spriteAssets.vfx['slash_' + pr.martialId] && pTier > 0) ? 0.28 : 0.42;
         const sc = baseSc * pScale;
-        ctx.filter = (pGlow > 0 && pr.color) ? `saturate(${pSat}) drop-shadow(0 0 ${pGlow}px ${pr.color})` : `saturate(${pSat})`;
         ctx.drawImage(wImg, -wImg.width * sc * 0.5, -wImg.height * sc * 0.5, wImg.width * sc, wImg.height * sc);
       } else {
-        if (pGlow > 0) { ctx.shadowColor = pr.color; ctx.shadowBlur = pGlow; }
         ctx.fillStyle = '#ffffff'; ctx.strokeStyle = pr.color; ctx.lineWidth = 2 + pTier * 0.5;
         ctx.beginPath(); ctx.arc(0, 0, 14 * pScale, -0.85, 0.85); ctx.stroke();
         ctx.beginPath(); ctx.moveTo(14 * pScale, 0); ctx.lineTo(-9 * pScale, -6 * pScale); ctx.lineTo(-3 * pScale, 0); ctx.lineTo(-9 * pScale, 6 * pScale); ctx.closePath(); ctx.fill();
@@ -3225,7 +3221,6 @@
         const oy = sp.y - player.z - 42 + Math.sin(orbitA) * 7;
         ctx.save();
         ctx.globalAlpha = isAwk ? 0.78 : 0.45;
-        if (isAwk && curM.trueColor) ctx.filter = `drop-shadow(0 0 6px ${curM.trueColor})`;
         ctx.translate(ox, oy);
         ctx.rotate(Math.PI * 0.25 + Math.sin(orbitA) * 0.18);
         ctx.drawImage(wImg, -11, -11, 22, 22);
@@ -3233,16 +3228,20 @@
       }
     }
 
+    if (w && w.rarity.key !== 'COMMON') {
+      ctx.save();
+      ctx.translate(sp.x, sp.y - player.z - 26);
+      ctx.globalAlpha = w.rarity.key === 'LEGEND' ? 0.22 : 0.14;
+      ctx.strokeStyle = w.runeColor;
+      ctx.lineWidth = w.rarity.key === 'LEGEND' ? 3 : 2;
+      ctx.beginPath(); ctx.ellipse(0, 24, 24, 11, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
     ctx.save();
     const isBladeHero = heroKey.startsWith('hero_blade_');
-    const bladeTone = player.realmIdx < 2 ? 'brightness(0.84) saturate(0.86)' : 'brightness(0.94) saturate(0.92)';
     if (player.hitFlash > 0) {
-      ctx.filter = 'brightness(2.2)';
-    } else if (w && w.rarity.key !== 'COMMON') {
-      const glowPx = w.rarity.key === 'LEGEND' ? 10 : (w.rarity.key === 'EPIC' ? 7 : 5);
-      ctx.filter = `drop-shadow(0 0 ${glowPx}px ${w.runeColor})${isBladeHero ? ' ' + bladeTone : ''}`;
-    } else if (isBladeHero) {
-      ctx.filter = bladeTone;
+      ctx.globalAlpha = 0.58;
     }
 
     if (customSheets.hero) {
@@ -3343,7 +3342,9 @@
   }
 
   function drawWildCreatureEntity(e) {
-    const sp = toScreen(e.x, e.y), spec = WILD_CREATURES[e.type], sc = spec.scale;
+    const sp = toScreen(e.x, e.y);
+    if (sp.x < -160 || sp.x > width + 160 || sp.y < -160 || sp.y > height + 160) return;
+    const spec = WILD_CREATURES[e.type], sc = spec.scale;
     const isMoving = Math.hypot(e.vx, e.vy) > 12;
     const stridePhase = isMoving ? e.animPhase * 1.4 : e.animPhase * 0.4;
 
@@ -3354,20 +3355,18 @@
     const isBoss = e.type === 'MINI_BOSS';
     const bossFrames = isBoss && spriteAssets.loaded ? spriteAssets.miniboss : null;
 
-    if (isBoss) {
+    if (isBoss || e.type === 'ALPHA_WOLF') {
       ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
-      ctx.strokeStyle = e.aiState === 'WINDUP' ? '#ff4d4d' : 'rgba(255, 77, 77, 0.75)';
-      ctx.lineWidth = e.aiState === 'WINDUP' ? 3.2 : 2.2;
-      ctx.beginPath(); ctx.arc(0, 0, 25, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = isBoss ? (e.aiState === 'WINDUP' ? '#ff4d4d' : 'rgba(255, 77, 77, 0.75)') : 'rgba(255, 60, 60, 0.5)';
+      ctx.lineWidth = isBoss ? (e.aiState === 'WINDUP' ? 3.2 : 2.2) : 1.8;
+      ctx.beginPath(); ctx.arc(0, 0, isBoss ? 25 : 18, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
     ctx.save();
     ctx.translate(sp.x, sp.y);
     ctx.scale(sc, sc);
-    if (e.hitFlash > 0) ctx.filter = 'brightness(2.3)';
-    else if (isBoss) ctx.filter = 'drop-shadow(0 0 8px rgba(255,60,60,0.65))';
-    else if (e.type === 'ALPHA_WOLF' && mobFrames && mobFrames.length > 0) ctx.filter = 'brightness(0.72) contrast(1.25) drop-shadow(0 0 6px rgba(255,60,60,0.75))';
+    if (e.hitFlash > 0) ctx.globalAlpha = 0.55;
     if (isBoss && bossFrames && bossFrames.idle && bossFrames.idle.length > 0) {
       let anim = 'idle';
       if (e.hitFlash > 0 && bossFrames.hit.length > 0) anim = 'hit';
@@ -3417,7 +3416,11 @@
     ctx.fillRect(sp.x - bw / 2, topY - 3, bw * Math.max(0, e.hp / e.maxHp), isBoss ? 5 : 4);
   }
 
-  function renderMinimap() {
+  let _lastMinimapTime = 0;
+  function renderMinimap(force = false) {
+    const now = performance.now();
+    if (!force && now - _lastMinimapTime < 50) return;
+    _lastMinimapTime = now;
     miniCtx.fillStyle = '#171c14';
     miniCtx.fillRect(0, 0, 156, 116);
 
@@ -3460,55 +3463,102 @@
     portCtx.fillStyle = state.faction.robeColor; portCtx.fillRect(14, 48, 34, 14);
   }
 
-  function updateSkillSlot(cd, maxCd, maskId, txtId) {
-    const ratio = Math.max(0, cd / maxCd);
-    document.getElementById(maskId).style.height = `${ratio * 100}%`;
-    const txt = document.getElementById(txtId);
-    if (txt) txt.textContent = cd > 0.05 ? cd.toFixed(1) : '';
+  const _hudEls = {};
+  const _hudCache = {};
+  function _getEl(id) { return _hudEls[id] || (_hudEls[id] = document.getElementById(id)); }
+  function _setText(id, val) {
+    const s = String(val);
+    if (_hudCache[id] === s) return;
+    _hudCache[id] = s;
+    const el = _getEl(id);
+    if (el) el.textContent = s;
+  }
+  function _setWidth(id, pct) {
+    const s = `${pct.toFixed(1)}%`;
+    const k = id + '_w';
+    if (_hudCache[k] === s) return;
+    _hudCache[k] = s;
+    const el = _getEl(id);
+    if (el) el.style.width = s;
+  }
+  function _setHeight(id, pct) {
+    const s = `${pct.toFixed(1)}%`;
+    const k = id + '_h';
+    if (_hudCache[k] === s) return;
+    _hudCache[k] = s;
+    const el = _getEl(id);
+    if (el) el.style.height = s;
   }
 
-  function updateHUD() {
+  function updateSkillSlot(cd, maxCd, maskId, txtId) {
+    const ratio = Math.max(0, cd / maxCd);
+    _setHeight(maskId, ratio * 100);
+    _setText(txtId, cd > 0.05 ? cd.toFixed(1) : '');
+  }
+
+  let _lastHudTime = 0;
+  function updateHUD(force = false) {
+    const now = performance.now();
+    if (!force && now - _lastHudTime < 80) return;
+    _lastHudTime = now;
+
     const gear = getGearStats(), f = state.faction, realmName = f.realms[player.realmIdx];
-    document.getElementById('uiFactionTag').textContent = f.name; document.getElementById('uiFactionTag').style.color = f.themeColor;
-    document.getElementById('uiMapName').textContent = f.baseMapName; document.getElementById('uiRealmShort').textContent = realmName;
-    document.getElementById('uiPortraitRealm').textContent = realmName.split('·').pop().trim();
-    document.getElementById('uiCoords').textContent = `<${Math.round(player.x / 10)}, ${Math.round(player.y / 10)}> · 토벌 ${state.kills}`;
+    _setText('uiFactionTag', f.name);
+    if (_hudCache._fCol !== f.themeColor) { _hudCache._fCol = f.themeColor; _getEl('uiFactionTag').style.color = f.themeColor; }
+    _setText('uiMapName', f.baseMapName); _setText('uiRealmShort', realmName);
+    _setText('uiPortraitRealm', realmName.split('·').pop().trim());
+    _setText('uiCoords', `<${Math.round(player.x / 10)}, ${Math.round(player.y / 10)}> · 토벌 ${state.kills}`);
     const qData = f.quests[Math.min(player.questIdx, f.quests.length - 1)];
-    document.getElementById('uiQuestTitle').textContent = `📜 ${qData.title}`; document.getElementById('uiQuestDesc').textContent = qData.desc;
+    _setText('uiQuestTitle', `📜 ${qData.title}`); _setText('uiQuestDesc', qData.desc);
     const qKillsShown = Math.min(state.kills, qData.targetKills);
-    document.getElementById('uiQuestProg').textContent = state.kills >= qData.targetKills && player.questIdx >= f.quests.length - 1
+    _setText('uiQuestProg', state.kills >= qData.targetKills && player.questIdx >= f.quests.length - 1
       ? `✅ 모든 초입 임무 완료! (${state.kills} 마리 토벌)`
-      : `토벌: ${qKillsShown} / ${qData.targetKills} 마리 · 수련도: ${Math.min(100, Math.floor((player.exp / player.nextExp) * 100))}%`;
-    document.getElementById('uiHpText').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`; document.getElementById('uiHpBar').style.width = `${(player.hp / player.maxHp) * 100}%`;
-    document.getElementById('uiMpText').textContent = `내공 ${Math.floor(player.stamina)} / ${player.maxStamina}`; document.getElementById('uiStaminaBar').style.width = `${(player.stamina / player.maxStamina) * 100}%`;
+      : `토벌: ${qKillsShown} / ${qData.targetKills} 마리 · 수련도: ${Math.min(100, Math.floor((player.exp / player.nextExp) * 100))}%`);
+    _setText('uiHpText', `${Math.ceil(player.hp)} / ${player.maxHp}`); _setWidth('uiHpBar', (player.hp / player.maxHp) * 100);
+    _setText('uiMpText', `내공 ${Math.floor(player.stamina)} / ${player.maxStamina}`); _setWidth('uiStaminaBar', (player.stamina / player.maxStamina) * 100);
     const expPct = Math.min(100, (player.exp / player.nextExp) * 100);
-    document.getElementById('uiExpBar').style.width = `${expPct}%`;
-    document.getElementById('uiExpText').textContent = player.canBreakthrough ? '⚡ 돌파 가능 (R키 또는 좌상단 버튼)' : `경지 수련 ${Math.floor(expPct)}%`;
+    _setWidth('uiExpBar', expPct);
+    _setText('uiExpText', player.canBreakthrough ? '⚡ 돌파 가능 (R키 또는 좌상단 버튼)' : `경지 수련 ${Math.floor(expPct)}%`);
     const minDc = 24 + gear.bonusAtk, maxDc = 58 + Math.round(gear.bonusAtk * 1.5);
-    document.getElementById('uiStatFaction').textContent = f.shortName; document.getElementById('uiStatAtk').textContent = `${minDc}-${maxDc}`;
-    document.getElementById('uiStatDef').textContent = `${4 + gear.defense}-${8 + gear.defense * 2}`; document.getElementById('uiStatCrit').textContent = `${Math.round(gear.critChance * 100)}%`;
-    document.getElementById('potionCount').textContent = `단약 ${player.potions}`;
-    document.getElementById('skName1').textContent = getActiveSkillName(0); document.getElementById('skName2').textContent = getActiveSkillName(1); document.getElementById('skName3').textContent = getActiveSkillName(2);
-    document.getElementById('skName4').textContent = getActiveSkillName(3); document.getElementById('skName5').textContent = getActiveSkillName(4);
+    _setText('uiStatFaction', f.shortName); _setText('uiStatAtk', `${minDc}-${maxDc}`);
+    _setText('uiStatDef', `${4 + gear.defense}-${8 + gear.defense * 2}`); _setText('uiStatCrit', `${Math.round(gear.critChance * 100)}%`);
+    _setText('potionCount', `단약 ${player.potions}`);
+    _setText('skName1', getActiveSkillName(0)); _setText('skName2', getActiveSkillName(1)); _setText('skName3', getActiveSkillName(2));
+    _setText('skName4', getActiveSkillName(3)); _setText('skName5', getActiveSkillName(4));
     const curM = getCurrentMartial();
-    const atkIconEl = document.querySelector('#slotAttack .q-icon');
+    const atkIconEl = _hudEls._atkIcon || (_hudEls._atkIcon = document.querySelector('#slotAttack .q-icon'));
     const iconKey = curM ? (curM.iconId || curM.id) : 'jp_yukap';
     if (atkIconEl && curM && atkIconEl.dataset.mid !== curM.id) {
       atkIconEl.dataset.mid = curM.id;
       atkIconEl.innerHTML = `<img src="assets/sprites/icon_${iconKey}.webp" style="width:24px;height:24px;object-fit:contain;border-radius:4px;vertical-align:middle;">`;
     }
-    const dashNameEl = document.querySelector('#slotDash .q-name');
-    if (dashNameEl) dashNameEl.textContent = getCurrentBobeop();
-    const badge = document.getElementById('bagBadge'); if (player.unseenLootCount > 0) { badge.style.display = 'inline-block'; badge.textContent = player.unseenLootCount; } else badge.style.display = 'none';
-    const comboBox = document.getElementById('comboBox'); if (state.combo >= 2) { comboBox.classList.add('active'); document.getElementById('comboNum').textContent = state.combo; } else comboBox.classList.remove('active');
-    const slotWhirl = document.getElementById('slotWhirl'); if (player.whirlTimer > 0) slotWhirl.classList.add('active-glow'); else slotWhirl.classList.remove('active-glow');
-    const slotDomain = document.getElementById('slotDomain'); if (player.domainTimer > 0) slotDomain.classList.add('active-glow'); else slotDomain.classList.remove('active-glow');
+    const dashNameEl = _hudEls._dashName || (_hudEls._dashName = document.querySelector('#slotDash .q-name'));
+    const bobeopName = getCurrentBobeop();
+    if (dashNameEl && _hudCache._bobeop !== bobeopName) { _hudCache._bobeop = bobeopName; dashNameEl.textContent = bobeopName; }
+    const badge = _getEl('bagBadge');
+    if (player.unseenLootCount > 0) {
+      if (_hudCache._bagVis !== '1') { _hudCache._bagVis = '1'; badge.style.display = 'inline-block'; }
+      _setText('bagBadge', player.unseenLootCount);
+    } else if (_hudCache._bagVis !== '0') {
+      _hudCache._bagVis = '0'; badge.style.display = 'none';
+    }
+    const comboBox = _getEl('comboBox');
+    if (state.combo >= 2) {
+      if (_hudCache._comboOn !== '1') { _hudCache._comboOn = '1'; comboBox.classList.add('active'); }
+      _setText('comboNum', state.combo);
+    } else if (_hudCache._comboOn !== '0') {
+      _hudCache._comboOn = '0'; comboBox.classList.remove('active');
+    }
+    const whirlOn = player.whirlTimer > 0;
+    if (_hudCache._whirlOn !== whirlOn) { _hudCache._whirlOn = whirlOn; _getEl('slotWhirl').classList.toggle('active-glow', whirlOn); }
+    const domOn = player.domainTimer > 0;
+    if (_hudCache._domOn !== domOn) { _hudCache._domOn = domOn; _getEl('slotDomain').classList.toggle('active-glow', domOn); }
     updateSkillSlot(player.whirlCooldown, CONFIG.PLAYER.SKILLS.WHIRLWIND.COOLDOWN, 'cdWhirl', 'txtWhirl');
     updateSkillSlot(player.slamCooldown, CONFIG.PLAYER.SKILLS.RIFT_SLAM.COOLDOWN, 'cdSlam', 'txtSlam');
     updateSkillSlot(player.waveCooldown, CONFIG.PLAYER.SKILLS.SWORD_WAVE.COOLDOWN, 'cdWave', 'txtWave');
     updateSkillSlot(player.domainCooldown, CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COOLDOWN, 'cdDomain', 'txtDomain');
     updateSkillSlot(player.dashCooldown, CONFIG.PLAYER.DASH_COOLDOWN, 'cdDash', 'txtDash');
-    document.getElementById('cdPotion').style.height = `${Math.max(0, player.potionCooldown / 3.0) * 100}%`;
+    _setHeight('cdPotion', Math.max(0, player.potionCooldown / 3.0) * 100);
   }
 
   function gameOver() { state.running = false; toggleInventory(false); document.getElementById('modalStats').textContent = `도달 경지: ${state.faction.realms[player.realmIdx]} · 토벌 수: ${state.kills}마리`; document.getElementById('modalOverlay').style.display = 'flex'; }
@@ -3534,7 +3584,7 @@
     player.slamCastTimer = 0; player.slamCooldown = 0;
     player.waveCooldown = 0; player.domainTimer = 0; player.domainTickTimer = 0; player.domainCooldown = 0;
     enemies = []; lootDrops = []; slashes = []; shockwaves = []; riftCracks = []; projectiles = []; groundBursts = []; particles = []; floatingTexts = []; afterimages = []; groundDecals = [];
-    generateWorldProps(); renderPortrait(); updateHUD();
+    generateWorldProps(); renderPortrait(); updateHUD(true); renderMinimap(true);
     state.martialOpen = false;
     document.getElementById('btnBreakthrough').style.display = 'none'; document.getElementById('charWindow').style.display = 'none'; document.getElementById('martialWindow').style.display = 'none'; document.getElementById('modalOverlay').style.display = 'none';
     for (let i = 0; i < 12; i++) spawnWildCreature('RABBIT'); for (let i = 0; i < 10; i++) spawnWildCreature('DEER'); for (let i = 0; i < 8; i++) spawnWildCreature('WOLF'); for (let i = 0; i < 3; i++) spawnWildCreature('ALPHA_WOLF'); spawnWildCreature('MINI_BOSS');
