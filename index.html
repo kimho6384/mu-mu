@@ -670,7 +670,7 @@
 <script>
 (() => {
   const canvas = document.getElementById('gameCanvas');
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }) || canvas.getContext('2d');
   const miniCanvas = document.getElementById('minimapCanvas');
   const miniCtx = miniCanvas.getContext('2d');
   const pdCanvas = document.getElementById('paperdollCanvas');
@@ -1243,19 +1243,8 @@
       breath.connect(bf); bf.connect(bGain); bGain.connect(this.ctx.destination);
       breath.start(now); breath.stop(now + 0.07);
     }
-    speakSkill(skillName) {
-      if (!this.enabled || !skillName || !window.speechSynthesis) return;
-      try {
-        const clean = String(skillName).replace(/진\(眞\)\./g, '진 ').replace(/\([^)]*\)/g, '').trim();
-        if (!clean) return;
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(`${clean}!`);
-        u.lang = 'ko-KR';
-        u.rate = 1.28;
-        u.pitch = 0.88;
-        u.volume = 0.92;
-        window.speechSynthesis.speak(u);
-      } catch (_) {}
+    speakSkill(_skillName) {
+      // 모바일/데스크탑 TTS 제거: 기계음(국어책 낭독) 및 안드로이드 오디오 스레드 스터터링 방지
     }
     playWhirlTick() {
       if (!this.enabled) return; this.init(); if (!this.ctx) return;
@@ -3141,6 +3130,24 @@
     const dirtTile = getBakedIsoTile('FOREST_DIRT');
     const courtTile = getBakedIsoTile(baseTileKey);
 
+    // 1. 전체 숲 바닥: ISO_SCALE_Y 사전 스케일 패턴으로 매 프레임 비균일 리샘플링 제거
+    if (grassTile && grassTile.width > 0) {
+      if (!tileCache._patGrassScaled || tileCache._patGrassSrc !== grassTile) {
+        const sc = document.createElement('canvas');
+        sc.width = grassTile.width;
+        sc.height = Math.max(1, Math.round(grassTile.height * CONFIG.ISO_SCALE_Y));
+        const sctx = sc.getContext('2d');
+        sctx.drawImage(grassTile, 0, 0, sc.width, sc.height);
+        tileCache._patGrassScaled = ctx.createPattern(sc, 'repeat');
+        tileCache._patGrassSrc = grassTile;
+      }
+      ctx.save();
+      ctx.translate(width / 2 - state.camera.x, height / 2 - state.camera.y);
+      ctx.fillStyle = tileCache._patGrassScaled;
+      ctx.fillRect(state.camera.x - width / 2 - 32, state.camera.y - height / 2 - 32, width + 64, height + 64);
+      ctx.restore();
+    }
+
     ctx.save();
     ctx.translate(width / 2 - state.camera.x, height / 2 - state.camera.y);
     ctx.scale(1, CONFIG.ISO_SCALE_Y);
@@ -3148,16 +3155,6 @@
     const viewHalfW = width * 0.6 + 64;
     const viewHalfH = (height * 0.6) / CONFIG.ISO_SCALE_Y + 64;
     const vx0 = state.camera.x - viewHalfW, vy0 = (state.camera.y / CONFIG.ISO_SCALE_Y) - viewHalfH;
-
-    // 1. 전체 숲 바닥: 512x512 심리스 패턴으로 격자 이음새 완전 제거
-    if (grassTile && grassTile.width > 0) {
-      if (!tileCache._patGrass || tileCache._patGrassSrc !== grassTile) {
-        tileCache._patGrass = ctx.createPattern(grassTile, 'repeat');
-        tileCache._patGrassSrc = grassTile;
-      }
-      ctx.fillStyle = tileCache._patGrass;
-      ctx.fillRect(vx0, vy0, viewHalfW * 2, viewHalfH * 2);
-    }
 
     // 2. 자연스러운 흙길/공터 패치 (사전 베이킹 + 뷰포트 컬링)
     if (dirtTile && dirtTile.width > 0) {
@@ -3304,7 +3301,9 @@
     }
 
     for (const drop of lootDrops) {
-      const dp = toScreen(drop.x, drop.y), rKey = drop.item.rarity.key, rColor = drop.item.rarity.color, bob = Math.sin(drop.bobPhase) * 3.5;
+      const dp = toScreen(drop.x, drop.y);
+      if (dp.x < -120 || dp.x > width + 120 || dp.y < -150 || dp.y > height + 120) continue;
+      const rKey = drop.item.rarity.key, rColor = drop.item.rarity.color, bob = Math.sin(drop.bobPhase) * 3.5;
       const isLeg = rKey === 'LEGEND', isEpic = rKey === 'EPIC', isRare = rKey === 'RARE';
       drawUniversalCastShadow(ctx, dp.x, dp.y, isLeg ? 15 : 10, isLeg ? 9 : 6, 0.5, 0.45);
 
@@ -3320,21 +3319,31 @@
       }
       ctx.restore();
 
-      // 등급별 수직 빛기둥
+      // 등급별 수직 빛기둥 (오프스크린 캐시 재사용)
       if (rKey !== 'COMMON') {
+        if (!tileCache._lootBeams) tileCache._lootBeams = {};
+        let beamImg = tileCache._lootBeams[rKey];
         const beamH = isLeg ? 125 : (isEpic ? 84 : 54);
         const beamW = isLeg ? 18 : (isEpic ? 11 : 6);
-        const grad = ctx.createLinearGradient(dp.x, dp.y, dp.x, dp.y - beamH);
-        grad.addColorStop(0, rColor);
-        grad.addColorStop(0.4, drop.item.rarity.glow);
-        grad.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(dp.x - beamW / 2, dp.y - beamH, beamW, beamH);
-        if (isLeg) {
-          const coreGrad = ctx.createLinearGradient(dp.x, dp.y, dp.x, dp.y - beamH * 0.85);
-          coreGrad.addColorStop(0, '#ffffff'); coreGrad.addColorStop(1, 'rgba(255,255,255,0)');
-          ctx.fillStyle = coreGrad; ctx.fillRect(dp.x - 1.5, dp.y - beamH * 0.85, 3, beamH * 0.85);
+        if (!beamImg) {
+          beamImg = document.createElement('canvas');
+          beamImg.width = beamW; beamImg.height = beamH;
+          const bctx = beamImg.getContext('2d');
+          const grad = bctx.createLinearGradient(0, beamH, 0, 0);
+          grad.addColorStop(0, rColor);
+          grad.addColorStop(0.4, drop.item.rarity.glow);
+          grad.addColorStop(1, 'rgba(0,0,0,0)');
+          bctx.fillStyle = grad;
+          bctx.fillRect(0, 0, beamW, beamH);
+          if (isLeg) {
+            const coreGrad = bctx.createLinearGradient(0, beamH, 0, beamH * 0.15);
+            coreGrad.addColorStop(0, '#ffffff'); coreGrad.addColorStop(1, 'rgba(255,255,255,0)');
+            bctx.fillStyle = coreGrad;
+            bctx.fillRect(beamW / 2 - 1.5, beamH * 0.15, 3, beamH * 0.85);
+          }
+          tileCache._lootBeams[rKey] = beamImg;
         }
+        ctx.drawImage(beamImg, dp.x - beamW / 2, dp.y - beamH);
       }
 
       // 절세/상급 회전 성광
@@ -3356,11 +3365,12 @@
         ctx.font = `${isLeg ? 21 : 17}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText(drop.item.icon, dp.x, dp.y - 8 + bob);
       }
 
-      // 직관적 등급 배너 이름표
+      // 직관적 등급 배너 이름표 (measureText 최초 1회 캐싱)
       const label = isLeg ? `★ ${drop.item.name}` : drop.item.name;
       ctx.font = `${isLeg || isEpic ? '800' : '700'} ${isLeg ? 12 : 11}px sans-serif`;
       ctx.textAlign = 'center';
-      const tw = ctx.measureText(label).width + 12;
+      if (drop._labelWidth === undefined) drop._labelWidth = ctx.measureText(label).width + 12;
+      const tw = drop._labelWidth;
       const ly = dp.y - iconSz - 6 + bob;
       ctx.fillStyle = isLeg ? 'rgba(32, 22, 6, 0.88)' : 'rgba(12, 13, 11, 0.76)';
       ctx.fillRect(dp.x - tw / 2, ly - 11, tw, 15);
@@ -3382,7 +3392,24 @@
     }
     for (const sw of shockwaves) { const sp = toScreen(sw.x, sw.y), progress = 1 - (sw.life / sw.maxLife); ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = sw.color; ctx.globalAlpha = 1 - progress; ctx.lineWidth = 9 * (1 - progress); ctx.beginPath(); ctx.arc(0, 0, sw.maxR * (0.2 + progress * 0.85), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
 
-    const renderList = [{ kind: 'player', y: player.y, obj: player }, ...enemies.map(e => ({ kind: 'enemy', y: e.y, obj: e })), ...worldProps.map(p => ({ kind: 'prop', y: p.y, obj: p }))];
+    if (!tileCache._renderList) tileCache._renderList = [];
+    const renderList = tileCache._renderList;
+    renderList.length = 0;
+    renderList.push({ kind: 'player', y: player.y, obj: player });
+    const cullMinX = vx0 - 220, cullMaxX = vx0 + viewHalfW * 2 + 220;
+    const cullMinY = vy0 - 220, cullMaxY = vy0 + viewHalfH * 2 + 220;
+    for (let i = 0; i < enemies.length; i++) {
+      const e = enemies[i];
+      if (e.x >= cullMinX && e.x <= cullMaxX && e.y >= cullMinY && e.y <= cullMaxY) {
+        renderList.push({ kind: 'enemy', y: e.y, obj: e });
+      }
+    }
+    for (let i = 0; i < worldProps.length; i++) {
+      const p = worldProps[i];
+      if (p.x >= cullMinX && p.x <= cullMaxX && p.y >= cullMinY && p.y <= cullMaxY) {
+        renderList.push({ kind: 'prop', y: p.y, obj: p });
+      }
+    }
     renderList.sort((a, b) => a.y - b.y);
 
     for (const ai of afterimages) { const sp = toScreen(ai.x, ai.y); ctx.fillStyle = ai.color || '#adb5bd'; ctx.globalAlpha = ai.alpha * 0.4; ctx.beginPath(); ctx.arc(sp.x, sp.y - 24, 15, 0, Math.PI * 2); ctx.fill(); }
@@ -4482,9 +4509,15 @@
     tctx.restore();
   }
 
+  const _isMobilePerf = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   let lastTime = performance.now();
   function loop(now) {
-    const dt = Math.min(0.05, (now - lastTime) / 1000);
+    const elapsed = now - lastTime;
+    if (_isMobilePerf && elapsed < 15.5) {
+      requestAnimationFrame(loop);
+      return;
+    }
+    const dt = Math.min(0.05, elapsed / 1000);
     lastTime = now;
     if (!state.started) {
       renderTitleDuel(dt);
