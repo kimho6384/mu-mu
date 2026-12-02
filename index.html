@@ -102,6 +102,20 @@
   .mt-tab { padding: 5px 12px; border-radius: 4px; border: 1px solid #4a3f2d; background: #191611; color: #b5aa92; font-size: 12px; font-weight: 800; cursor: pointer; }
   .mt-tab.active { border-color: #f5b942; background: #2d2415; color: #ffe066; }
   .mt-tab:disabled { opacity: 0.42; cursor: not-allowed; }
+  .martial-section-head {
+    grid-column: 1 / -1;
+    display: flex; align-items: center; gap: 10px;
+    margin: 6px 0 2px; padding: 6px 10px;
+    border-top: 1.5px solid #4a3f2d; border-bottom: 1px solid #332b1e;
+    background: rgba(28, 24, 18, 0.75);
+    font-family: 'Noto Serif KR', serif; font-size: 12px; font-weight: 800; color: #d6ccb2;
+  }
+  .martial-section-head.high {
+    margin-top: 12px;
+    border-top: 2px solid #c5a358; border-bottom: 1px solid rgba(197, 163, 88, 0.35);
+    background: linear-gradient(90deg, rgba(64, 48, 18, 0.65), rgba(24, 20, 14, 0.85));
+    color: #ffe066;
+  }
   .jj-high-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; max-height: 52vh; overflow-y: auto; margin-top: 8px; }
   .jj-card { background: linear-gradient(180deg, #282218, #15120d); border: 1.5px solid #6b593c; border-radius: 6px; padding: 12px 10px; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 6px; transition: all 0.15s; }
   .jj-card:hover { border-color: #f5b942; background: #30281c; transform: translateY(-2px); }
@@ -1711,16 +1725,18 @@
   function selectMartialArt(id) {
     const list = MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA;
     const target = list.find(m => m.id === id);
-    if (!target || player.realmIdx < target.reqRealm || !player.unlockedWeapons.includes(target.kind)) return;
-    if (player.chosenHighMartialId && target.reqRealm >= 3 && target.id !== player.chosenHighMartialId) return;
+    const isHigh = target && target.reqRealm >= 3;
+    const realmOk = target && (isHigh ? player.realmIdx >= 3 : player.realmIdx >= target.reqRealm);
+    if (!target || !realmOk || !player.unlockedWeapons.includes(target.kind)) return;
+    if (player.chosenHighMartialId && isHigh && target.id !== player.chosenHighMartialId) return;
     player.martialId = target.id;
     state.weaponKind = target.kind;
     state.martialTab = target.kind;
-    if (target.reqRealm >= 3 && player.realmIdx >= 3 && !player.chosenHighMartialId) player.chosenHighMartialId = target.id;
+    if (isHigh && player.realmIdx >= 3 && !player.chosenHighMartialId) player.chosenHighMartialId = target.id;
     player.activeSimbeop = getDisplaySimbeopName(target);
     if (!player.martialStars[target.id]) player.martialStars[target.id] = 1;
     recalcPlayerMaxHp();
-    sound.playLoot(target.reqRealm >= 3);
+    sound.playLoot(isHigh);
     spawnFloatingText(player.x, player.y - 38, `⚔️ ${getDisplayMartialName(target)} · ${getDisplaySimbeopName(target)} 운용!`, '#ffe066', 18);
     renderMartialUI();
     updateHUD(true);
@@ -1767,39 +1783,65 @@
     grid.appendChild(tabs);
 
     const list = (MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA).filter(item => item.kind === state.martialTab);
-    for (const item of list) {
-      const hasWeapon = player.unlockedWeapons.includes(item.kind);
-      const lockedOtherHigh = Boolean(player.chosenHighMartialId && item.reqRealm >= 3 && item.id !== player.chosenHighMartialId);
-      const unlocked = hasWeapon && player.realmIdx >= item.reqRealm && !lockedOtherHigh;
-      const isCur = item.id === m.id;
-      const iStar = getMartialStar(item.id);
-      const isAwk = isJinMartial(item);
-      const card = document.createElement('div');
-      card.className = `martial-card${isCur ? ' active' : ''}${isAwk ? ' awakened' : ''}`;
-      const dName = (player.realmIdx >= 7 && isCur) ? getDisplayMartialName(item) : (isAwk ? `진(眞).${item.name}` : item.name);
-      const reqName = state.faction.realms[item.reqRealm] || '초입';
-      const iconKey = item.iconId || item.id;
-      const btnText = !hasWeapon
-        ? '🔒 미선택 무기'
-        : (lockedOtherHigh ? '🔒 타 상승 무공 불가' : (!unlocked ? `🔒 ${reqName} 해금` : (isCur ? '✓ 현재 운용 중' : '이 무공 수련하기')));
-      card.innerHTML = `
-        <div>
-          <div class="mc-head">
-            <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-              <img class="mc-icon" src="assets/sprites/icon_${iconKey}.webp" alt="${dName}">
-              <span class="mc-title">${dName}</span>
+    const basicList = list.filter(item => item.reqRealm <= 2);
+    const highList = list.filter(item => item.reqRealm >= 3);
+
+    const renderSectionCards = (items, isHighSection) => {
+      for (const item of items) {
+        const hasWeapon = player.unlockedWeapons.includes(item.kind);
+        const lockedOtherHigh = Boolean(player.chosenHighMartialId && isHighSection && item.id !== player.chosenHighMartialId);
+        const realmUnlocked = isHighSection ? player.realmIdx >= 3 : player.realmIdx >= item.reqRealm;
+        const unlocked = hasWeapon && realmUnlocked && !lockedOtherHigh;
+        const isCur = item.id === m.id;
+        const iStar = getMartialStar(item.id);
+        const isAwk = isJinMartial(item);
+        const card = document.createElement('div');
+        card.className = `martial-card${isCur ? ' active' : ''}${isAwk ? ' awakened' : ''}`;
+        const dName = (player.realmIdx >= 7 && isCur) ? getDisplayMartialName(item) : (isAwk ? `진(眞).${item.name}` : item.name);
+        const reqName = state.faction.realms[item.reqRealm] || '초입';
+        const iconKey = item.iconId || item.id;
+        const tagText = isHighSection ? `${item.kind} · 상승 무공` : `${item.kind} · ${item.tier}`;
+        const metaText = isHighSection
+          ? `심법: ${item.simbeop} · ${iStar}/10성 · 생사경까지 수련 가능`
+          : `해금: ${reqName} · 심법: ${item.simbeop} · ${iStar}/10성`;
+        const btnText = !hasWeapon
+          ? '🔒 미선택 무기'
+          : (lockedOtherHigh
+            ? '🔒 타 상승 무공 불가'
+            : (!unlocked
+              ? (isHighSection ? '🔒 절정 돌파 시 선택' : `🔒 ${reqName} 해금`)
+              : (isCur ? '✓ 현재 운용 중' : '이 무공 수련하기')));
+        card.innerHTML = `
+          <div>
+            <div class="mc-head">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                <img class="mc-icon" src="assets/sprites/icon_${iconKey}.webp" alt="${dName}">
+                <span class="mc-title">${dName}</span>
+              </div>
+              <span class="mc-tag">${tagText}</span>
             </div>
-            <span class="mc-tag">${item.kind} · ${item.tier}</span>
+            <div class="mc-meta" style="margin:6px 0 4px;">${metaText}</div>
+            <div class="mc-desc">${item.desc}</div>
           </div>
-          <div class="mc-meta" style="margin:6px 0 4px;">해금: ${reqName} · 심법: ${item.simbeop} · ${iStar}/10성</div>
-          <div class="mc-desc">${item.desc}</div>
-        </div>
-        <button class="mc-btn" ${(!unlocked || isCur) ? 'disabled' : ''}>${btnText}</button>
-      `;
-      const btn = card.querySelector('.mc-btn');
-      if (unlocked && !isCur) btn.addEventListener('click', () => selectMartialArt(item.id));
-      grid.appendChild(card);
-    }
+          <button class="mc-btn" ${(!unlocked || isCur) ? 'disabled' : ''}>${btnText}</button>
+        `;
+        const btn = card.querySelector('.mc-btn');
+        if (unlocked && !isCur) btn.addEventListener('click', () => selectMartialArt(item.id));
+        grid.appendChild(card);
+      }
+    };
+
+    const basicHead = document.createElement('div');
+    basicHead.className = 'martial-section-head';
+    basicHead.textContent = '⚔️ 기초 무공 (삼류 · 이류 · 일류)';
+    grid.appendChild(basicHead);
+    renderSectionCards(basicList, false);
+
+    const highHead = document.createElement('div');
+    highHead.className = 'martial-section-head high';
+    highHead.textContent = '✨ 상승 무공 (절정 돌파 시 1종 선택 · 모두 생사경까지 수련)';
+    grid.appendChild(highHead);
+    renderSectionCards(highList, true);
   }
 
   function toggleMartialWindow(force) {
@@ -1822,10 +1864,10 @@
     const desc = document.getElementById('jjModalDesc');
     const body = document.getElementById('jjModalBody');
     const list = (MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA)
-      .filter(m => m.kind === state.weaponKind && m.reqRealm >= 3 && m.reqRealm <= 5);
+      .filter(m => m.kind === state.weaponKind && m.reqRealm >= 3);
 
     title.textContent = `⚡ 절정(絕頂) 돌파 · ${state.weaponKind} 상승 무공 선택`;
-    desc.textContent = '생사경까지 함께할 상승 무공을 1종 선택하십시오. (선택 후 다른 상승 무공은 배울 수 없습니다)';
+    desc.textContent = '선택한 상승 무공은 모두 생사경까지 오를 수 있습니다. 무공의 묘리와 특장을 살펴 1종을 선택하십시오.';
     const grid = document.createElement('div');
     grid.className = 'jj-high-grid';
     for (const item of list) {
@@ -1834,7 +1876,7 @@
       btn.className = 'jj-card';
       btn.innerHTML = `
         <div class="jj-card-title">${item.name}</div>
-        <div class="jj-card-meta">${item.kind} · ${item.tier} · ${item.simbeop}</div>
+        <div class="jj-card-meta">${item.kind} · 상승 무공 · 심법: ${item.simbeop}</div>
         <div class="jj-card-desc">${item.desc}</div>
       `;
       btn.addEventListener('click', () => {
