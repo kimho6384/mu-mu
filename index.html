@@ -63,16 +63,33 @@
   .game-main-title { font-family: 'Noto Serif KR', serif; font-size: clamp(46px, 7vw, 76px); font-weight: 900; color: #f7e8c4; text-shadow: 0 4px 24px rgba(197, 163, 88, 0.55), 0 3px 0 #3d2b12; letter-spacing: 12px; line-height: 1.1; }
   .game-desc-line { font-size: 13px; color: #a89b7e; margin-top: 8px; }
 
-  .weapon-pick-bar {
-    display: flex; align-items: center; justify-content: center; gap: 10px;
-    margin-bottom: 12px; width: min(980px, 96vw);
+  .weapon-modal-backdrop {
+    position: fixed; inset: 0; z-index: 120;
+    background: rgba(6, 7, 5, 0.86);
+    display: none; align-items: center; justify-content: center; padding: 20px;
   }
-  .wp-btn {
-    padding: 8px 18px; border-radius: 5px; border: 1.5px solid #594b34;
-    background: #1a1712; color: #b5aa92; font-family: 'Noto Serif KR', serif;
-    font-size: 13px; font-weight: 800; cursor: pointer; transition: all 0.16s;
+  .weapon-modal-box {
+    width: min(560px, 94vw);
+    background: linear-gradient(180deg, #211d16 0%, #110f0c 100%);
+    border: 2px solid #8c734b; border-radius: 8px;
+    padding: 22px 20px; text-align: center;
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.85);
+    animation: fadeUp 0.25s ease-out;
   }
-  .wp-btn.active { border-color: #f5b942; background: #2c2416; color: #ffe066; box-shadow: 0 0 14px rgba(245, 185, 66, 0.28); }
+  .weapon-modal-title { font-family: 'Noto Serif KR', serif; font-size: 22px; font-weight: 900; color: #f7e8c4; margin-bottom: 16px; }
+  .weapon-modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .weapon-choice-card {
+    background: linear-gradient(180deg, #2a241b, #17140f);
+    border: 2px solid #6b593c; border-radius: 6px; padding: 20px 14px;
+    cursor: pointer; transition: transform 0.16s, border-color 0.16s, box-shadow 0.16s;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .weapon-choice-card:hover { transform: translateY(-3px); border-color: #f5b942; box-shadow: 0 8px 22px rgba(245, 185, 66, 0.28); }
+  .weapon-choice-icon { font-size: 36px; }
+  .weapon-choice-name { font-family: 'Noto Serif KR', serif; font-size: 20px; font-weight: 900; color: #ffe066; }
+  .weapon-back-btn { background: transparent; border: 1px solid #594b34; color: #b5aa92; padding: 6px 14px; border-radius: 4px; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .weapon-back-btn:hover { border-color: #c5a358; color: #f7e8c4; }
+
   .martial-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
   .mt-tab { padding: 5px 12px; border-radius: 4px; border: 1px solid #4a3f2d; background: #191611; color: #b5aa92; font-size: 12px; font-weight: 800; cursor: pointer; }
   .mt-tab.active { border-color: #f5b942; background: #2d2415; color: #ffe066; }
@@ -81,34 +98,23 @@
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 14px;
-    width: min(980px, 96vw);
+    width: min(880px, 94vw);
     animation: fadeUp 0.45s ease-out;
   }
-  @media (max-width: 780px) { .faction-cards { grid-template-columns: 1fr; max-height: 58vh; overflow-y: auto; } }
+  @media (max-width: 780px) { .faction-cards { grid-template-columns: 1fr; max-height: 62vh; overflow-y: auto; } }
   .f-card {
     background: linear-gradient(180deg, #211e18 0%, #12100d 100%);
-    border: 2px solid #594b34; border-radius: 6px; padding: 16px 15px; cursor: pointer;
+    border: 2px solid #594b34; border-radius: 6px; padding: 20px 16px; cursor: pointer;
     transition: transform 0.18s, border-color 0.18s, box-shadow 0.18s;
-    display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    display: flex; flex-direction: column; justify-content: space-between; gap: 14px;
   }
   .f-card:hover { transform: translateY(-4px); }
   .f-card[data-faction="JEONGPA"]:hover { border-color: #4dabf7; box-shadow: 0 8px 24px rgba(77, 171, 247, 0.3); }
   .f-card[data-faction="SAPA"]:hover { border-color: #ffa94d; box-shadow: 0 8px 24px rgba(255, 169, 77, 0.3); }
   .f-card[data-faction="CHEONMA"]:hover { border-color: #ff6b6b; box-shadow: 0 8px 24px rgba(255, 107, 107, 0.35); }
-  .f-badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 3px; margin-bottom: 6px; }
-  .f-title { font-family: 'Noto Serif KR', serif; font-size: 21px; font-weight: 900; margin-bottom: 5px; }
-  .f-realm-path { font-size: 11px; color: #c5b896; background: rgba(0, 0, 0, 0.45); padding: 6px 8px; border-radius: 4px; border: 1px solid #383022; line-height: 1.45; }
-  .f-desc { font-size: 12px; color: #b5aa92; line-height: 1.48; }
-  .f-start-btn { width: 100%; padding: 8px 0; border-radius: 4px; font-family: 'Noto Serif KR', serif; font-size: 14px; font-weight: 800; border: 1px solid #8c734b; background: #2b251c; color: #f7e8c4; cursor: pointer; }
-
-  .asset-loader-bar {
-    margin-top: 12px; width: min(980px, 96vw); display: flex; flex-wrap: wrap; gap: 6px;
-    justify-content: center; align-items: center; background: rgba(20, 18, 14, 0.94);
-    border: 1px solid #6b593c; padding: 8px 12px; border-radius: 5px; font-size: 11px; color: #cbb994;
-  }
-  .asset-upload-lbl { background: #2c261d; border: 1px solid #8c734b; color: #f2dfa7; padding: 3px 8px; border-radius: 3px; cursor: pointer; font-weight: 700; }
-  .asset-upload-lbl:hover { background: #3d3528; }
-  .asset-upload-lbl.loaded { border-color: #51cf66; color: #8ce99a; background: #1c2e20; }
+  .f-badge { display: inline-block; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 3px; margin-bottom: 8px; }
+  .f-title { font-family: 'Noto Serif KR', serif; font-size: 21px; font-weight: 900; }
+  .f-start-btn { width: 100%; padding: 9px 0; border-radius: 4px; font-family: 'Noto Serif KR', serif; font-size: 14px; font-weight: 800; border: 1px solid #8c734b; background: #2b251c; color: #f7e8c4; cursor: pointer; }
 
   @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
@@ -330,61 +336,51 @@
 
 <div id="titleScreen">
   <div class="game-logo-wrap">
-    <div class="game-sub-ep">CHAPTER 1 · 강호초출(江湖初出)</div>
+    <div class="game-sub-ep">CHAPTER 1 · 강호초출</div>
     <div class="game-main-title">무 협</div>
-    <div class="game-desc-line">세력 3종(정파·사파·천마신교) × 무기 2종(검·도) · 7단계 경지·심법·보법 성장 로드맵</div>
-  </div>
-
-  <div class="weapon-pick-bar">
-    <span style="font-size:12px;color:#cbb994;font-weight:700;">⚔️ 무기 선택:</span>
-    <button type="button" class="wp-btn active" id="wpSword" onclick="selectWeaponKind('검법')">⚔️ 검 (劍) · 유려한 쾌검/살수/마검</button>
-    <button type="button" class="wp-btn" id="wpBlade" onclick="selectWeaponKind('도법')">🪓 도 (刀) · 묵직한 파사/패도/아수라</button>
   </div>
 
   <div class="faction-cards">
     <div class="f-card" data-faction="JEONGPA" onclick="selectFaction('JEONGPA')">
       <div>
         <span class="f-badge" style="background:#183a5a; color:#74c0fc;">정파 (正派) · 무림맹</span>
-        <div class="f-title" style="color:#74c0fc;">조화와 순수 내공의 정통 무학</div>
-        <div class="f-realm-path">경지: 삼류 → 이류 → 일류 → 절정 → 초절정 → 화경 → 현경 → 생사경(生死境)</div>
+        <div class="f-title" style="color:#74c0fc;">정통 무학</div>
       </div>
-      <div class="f-desc">
-        맑고 순수한 진기, 치명타 피해 증폭. <b>검</b>: 만검귀종 쾌검사 / <b>도</b>: 개천벽지도 파사 도객
-      </div>
-      <button class="f-start-btn" style="border-color:#4dabf7; color:#a5d8ff;">정파 무림맹 입문하기</button>
+      <button class="f-start-btn" style="border-color:#4dabf7; color:#a5d8ff;">정파 무림맹 선택</button>
     </div>
 
     <div class="f-card" data-faction="SAPA" onclick="selectFaction('SAPA')">
       <div>
         <span class="f-badge" style="background:#543310; color:#ffa94d;">사파 (邪派) · 흑호채</span>
-        <div class="f-title" style="color:#ffa94d;">극한의 살상력과 변칙 패도 무학</div>
-        <div class="f-realm-path">경지: 삼류 → 이류 → 일류 → 절정 → 초절정 → 화경 → 현경 → 생사경(生死境)</div>
+        <div class="f-title" style="color:#ffa94d;">패도 무학</div>
       </div>
-      <div class="f-desc">
-        출혈·독·급소 타격, 높은 치명타 확률. <b>검</b>: 멸혼절명검 살수 / <b>도</b>: 패왕멸세도 광전사
-      </div>
-      <button class="f-start-btn" style="border-color:#ffa94d; color:#ffd8a8;">사파 흑호채 입문하기</button>
+      <button class="f-start-btn" style="border-color:#ffa94d; color:#ffd8a8;">사파 흑호채 선택</button>
     </div>
 
     <div class="f-card" data-faction="CHEONMA" onclick="selectFaction('CHEONMA')">
       <div>
         <span class="f-badge" style="background:#5c1414; color:#ff8787;">천마신교 (天魔神敎)</span>
-        <div class="f-title" style="color:#ff8787;">절대 힘과 천마의 위압 무학</div>
-        <div class="f-realm-path">경지: 입문 → 입마 → 마장 → 마존 → 진마 → 극마 → 탈마 → 생사경(生死境)</div>
+        <div class="f-title" style="color:#ff8787;">천마 무학</div>
       </div>
-      <div class="f-desc">
-        압도적 파괴력, 내력 흡수·위압 둔화. <b>검</b>: 천마멸세검 마검사 / <b>도</b>: 천마군림멸세도 마도객
-      </div>
-      <button class="f-start-btn" style="border-color:#ff6b6b; color:#ffc9c9;">천마신교 입문하기</button>
+      <button class="f-start-btn" style="border-color:#ff6b6b; color:#ffc9c9;">천마신교 선택</button>
     </div>
   </div>
+</div>
 
-  <div class="asset-loader-bar">
-    <span>🎨 <b>외부 PNG 시트 덮어쓰기(선택)</b>:</span>
-    <label class="asset-upload-lbl" id="lbl_hero">무사 시트<input type="file" accept="image/*" style="display:none" onchange="loadCustomSheet('hero', this)"></label>
-    <label class="asset-upload-lbl" id="lbl_monster">몬스터 시트<input type="file" accept="image/*" style="display:none" onchange="loadCustomSheet('monster', this)"></label>
-    <label class="asset-upload-lbl" id="lbl_prop">거점/필드 시트<input type="file" accept="image/*" style="display:none" onchange="loadCustomSheet('prop', this)"></label>
-    <span id="customAssetStatus" style="color:#8ce99a; font-weight:700;">(전 대상 방향성 투영 그림자·접지 음영 &amp; 2.5D 베이킹 엔진 내장됨!)</span>
+<div class="weapon-modal-backdrop" id="weaponSelectModal">
+  <div class="weapon-modal-box">
+    <div class="weapon-modal-title" id="weaponModalTitle">무기 선택</div>
+    <div class="weapon-modal-grid">
+      <button type="button" class="weapon-choice-card" id="btnPickSword" onclick="confirmWeaponAndStart('검법')">
+        <span class="weapon-choice-icon">⚔️</span>
+        <span class="weapon-choice-name">검 (劍)</span>
+      </button>
+      <button type="button" class="weapon-choice-card" id="btnPickBlade" onclick="confirmWeaponAndStart('도법')">
+        <span class="weapon-choice-icon">🪓</span>
+        <span class="weapon-choice-name">도 (刀)</span>
+      </button>
+    </div>
+    <button type="button" class="weapon-back-btn" onclick="closeWeaponModal()">← 문파 다시 선택</button>
   </div>
 </div>
 
@@ -1492,19 +1488,33 @@
     }
   }
 
-  window.selectWeaponKind = function(kind) {
-    state.weaponKind = kind === '도법' ? '도법' : '검법';
-    state.martialTab = state.weaponKind;
-    const sw = document.getElementById('wpSword');
-    const bl = document.getElementById('wpBlade');
-    if (sw) sw.classList.toggle('active', state.weaponKind === '검법');
-    if (bl) bl.classList.toggle('active', state.weaponKind === '도법');
-  };
+  let pendingFactionKey = 'JEONGPA';
 
   window.selectFaction = function(factionKey) {
     sound.init();
-    state.faction = FACTIONS[factionKey] || FACTIONS.JEONGPA;
+    pendingFactionKey = FACTIONS[factionKey] ? factionKey : 'JEONGPA';
+    const f = FACTIONS[pendingFactionKey];
+    const titleEl = document.getElementById('weaponModalTitle');
+    if (titleEl) {
+      titleEl.textContent = `${f.name} · 무기 선택`;
+      titleEl.style.color = f.themeColor;
+    }
+    const modal = document.getElementById('weaponSelectModal');
+    if (modal) modal.style.display = 'flex';
+  };
+
+  window.closeWeaponModal = function() {
+    const modal = document.getElementById('weaponSelectModal');
+    if (modal) modal.style.display = 'none';
+  };
+
+  window.confirmWeaponAndStart = function(kind) {
+    sound.init();
+    state.weaponKind = kind === '도법' ? '도법' : '검법';
+    state.martialTab = state.weaponKind;
+    state.faction = FACTIONS[pendingFactionKey] || FACTIONS.JEONGPA;
     state.started = true;
+    closeWeaponModal();
     document.getElementById('titleScreen').style.display = 'none';
     resetGame();
     const wLabel = state.weaponKind === '도법' ? '도(刀)' : '검(劍)';
