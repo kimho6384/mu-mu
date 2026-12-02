@@ -93,6 +93,13 @@
   .martial-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
   .mt-tab { padding: 5px 12px; border-radius: 4px; border: 1px solid #4a3f2d; background: #191611; color: #b5aa92; font-size: 12px; font-weight: 800; cursor: pointer; }
   .mt-tab.active { border-color: #f5b942; background: #2d2415; color: #ffe066; }
+  .mt-tab:disabled { opacity: 0.42; cursor: not-allowed; }
+  .jj-high-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; max-height: 52vh; overflow-y: auto; margin-top: 8px; }
+  .jj-card { background: linear-gradient(180deg, #282218, #15120d); border: 1.5px solid #6b593c; border-radius: 6px; padding: 12px 10px; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 6px; transition: all 0.15s; }
+  .jj-card:hover { border-color: #f5b942; background: #30281c; transform: translateY(-2px); }
+  .jj-card-title { font-family: 'Noto Serif KR', serif; font-size: 14px; font-weight: 900; color: #ffe066; }
+  .jj-card-meta { font-size: 11px; color: #a5f3fc; }
+  .jj-card-desc { font-size: 11px; color: #c5b896; line-height: 1.35; }
 
   .faction-cards {
     display: grid;
@@ -381,6 +388,14 @@
       </button>
     </div>
     <button type="button" class="weapon-back-btn" onclick="closeWeaponModal()">← 문파 다시 선택</button>
+  </div>
+</div>
+
+<div class="weapon-modal-backdrop" id="jeoljeongModal">
+  <div class="weapon-modal-box" style="width:min(640px,95vw);">
+    <div class="weapon-modal-title" id="jjModalTitle" style="color:#74c0fc;">⚡ 절정(絕頂) 돌파</div>
+    <div id="jjModalDesc" style="font-size:13px;color:#d6ccb2;margin-bottom:14px;"></div>
+    <div id="jjModalBody"></div>
   </div>
 </div>
 
@@ -1276,17 +1291,20 @@
     JEONGPA: [
       { minRealm: 0, name: '화산·무당 기초심법' },
       { minRealm: 2, name: '자하신공 / 무당구양공' },
-      { minRealm: 4, name: '태극신공 / 순양무극공' }
+      { minRealm: 4, name: '태극신공 / 순양무극공' },
+      { minRealm: 7, name: '자연공 (自然功)' }
     ],
     SAPA: [
       { minRealm: 0, name: '흑풍심법' },
       { minRealm: 2, name: '구음절맥공 / 혈풍심법' },
-      { minRealm: 4, name: '혈마대법 / 만독진경' }
+      { minRealm: 4, name: '혈마대법 / 만독진경' },
+      { minRealm: 7, name: '자연공 (自然功)' }
     ],
     CHEONMA: [
       { minRealm: 0, name: '소마공' },
       { minRealm: 2, name: '대마신공' },
-      { minRealm: 4, name: '천마신공' }
+      { minRealm: 4, name: '천마신공' },
+      { minRealm: 7, name: '자연공 (自然功)' }
     ]
   };
 
@@ -1420,6 +1438,7 @@
     hp: CONFIG.PLAYER.BASE_MAX_HP, maxHp: CONFIG.PLAYER.BASE_MAX_HP, stamina: CONFIG.PLAYER.MAX_STAMINA, maxStamina: CONFIG.PLAYER.MAX_STAMINA,
     realmIdx: 0, questIdx: 0, exp: 0, nextExp: 220, canBreakthrough: false, potions: 3, potionCooldown: 0,
     martialId: 'jp_s_0', activeSimbeop: '화산·무당 기초심법', martialStars: {}, martialExp: {}, awakened: false, enlightenmentKills: 0,
+    unlockedWeapons: ['검법'], askedSecondWeapon: false, chosenHighMartialId: null,
     comboStep: 0, comboWindow: 0, attackCooldown: 0, swingAnim: 0, swingMax: 0.28, swingDir: 1, walkAnimTime: 0, facingLeft: false,
     skillCastLock: 0, queuedSkill: null,
     dashTimer: 0, dashCooldown: 0, dashAngle: 0, invulnTimer: 0, hitFlash: 0,
@@ -1553,16 +1572,22 @@
   }
 
   function isHighestMartial(m = getCurrentMartial()) {
-    return m.reqRealm >= 5 || player.realmIdx >= 6;
+    return (m.reqRealm >= 3 || m.id === player.chosenHighMartialId) && (player.realmIdx >= 6 || m.reqRealm >= 5);
+  }
+
+  function isJinMartial(m = getCurrentMartial()) {
+    return player.realmIdx >= 6 && (m.reqRealm >= 3 || m.id === player.chosenHighMartialId) && (getMartialStar(m.id) >= 10 || player.awakened);
   }
 
   function getDisplayMartialName(m = getCurrentMartial()) {
-    return (player.awakened && isHighestMartial(m)) ? `진(眞).${m.name}` : m.name;
+    if (player.realmIdx >= 7) return m.kind === '도법' ? '무형도법 (無形刀法)' : '무형검법 (無形劍法)';
+    return isJinMartial(m) ? `진(眞).${m.name}` : m.name;
   }
 
   function getDisplaySimbeopName(m = getCurrentMartial()) {
+    if (player.realmIdx >= 7) return '자연공 (自然功)';
     const sim = getCurrentSimbeop();
-    return player.awakened ? `진(眞).${sim}` : sim;
+    return (player.awakened && player.realmIdx >= 6) ? `진(眞).${sim}` : sim;
   }
 
   function gainMartialExp(amount) {
@@ -1570,13 +1595,17 @@
     const curStar = getMartialStar(m.id);
     if (curStar >= 10) return;
     const prev = player.martialExp[m.id] || 0;
-    const req = 40 + curStar * 32;
+    const req = 20 + curStar * 14;
     const next = prev + amount;
     if (next >= req) {
       player.martialStars[m.id] = curStar + 1;
       player.martialExp[m.id] = next - req;
       sound.playLoot(curStar + 1 === 10);
       spawnFloatingText(player.x, player.y - 52, `⚔️ ${m.name} ${curStar + 1}성 달성!`, '#74c0fc', 17);
+      if (curStar + 1 >= 10 && player.realmIdx >= 6 && (m.reqRealm >= 3 || m.id === player.chosenHighMartialId)) {
+        player.awakened = true;
+        spawnFloatingText(player.x, player.y - 72, `✨ 진(眞).${m.name} 각성!`, '#ffe066', 20);
+      }
     } else {
       player.martialExp[m.id] = next;
     }
@@ -1585,17 +1614,18 @@
   function selectMartialArt(id) {
     const list = MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA;
     const target = list.find(m => m.id === id);
-    if (!target || player.realmIdx < target.reqRealm) return;
+    if (!target || player.realmIdx < target.reqRealm || !player.unlockedWeapons.includes(target.kind)) return;
     player.martialId = target.id;
     state.weaponKind = target.kind;
     state.martialTab = target.kind;
+    if (target.reqRealm >= 3 && player.realmIdx >= 3) player.chosenHighMartialId = target.id;
     player.activeSimbeop = getCurrentSimbeop();
     if (!player.martialStars[target.id]) player.martialStars[target.id] = 1;
     recalcPlayerMaxHp();
     sound.playLoot(target.reqRealm >= 3);
     spawnFloatingText(player.x, player.y - 38, `⚔️ ${getDisplayMartialName(target)} · ${getDisplaySimbeopName(target)} 운용!`, '#ffe066', 18);
     renderMartialUI();
-    updateHUD();
+    updateHUD(true);
   }
 
   function renderMartialUI() {
@@ -1607,7 +1637,9 @@
     const feat = REALM_UNLOCK_FEATURES[player.realmIdx] || REALM_UNLOCK_FEATURES[0];
     const sBar = document.getElementById('martialStatusBar');
     if (sBar) {
-      const enlText = player.awakened ? ' | <b style="color:#ffe066;">✨ 최종 경지 초월 완료</b>' : '';
+      const enlText = player.realmIdx >= 7
+        ? ' | <b style="color:#b2f2bb;">🌿 생사경 · 자연공 일체</b>'
+        : (isJinMartial(m) ? ' | <b style="color:#ffe066;">✨ 진(眞) 각성 완료</b>' : '');
       sBar.innerHTML = `
         <div>운용 무공: <b style="color:#ffe066;">${getDisplayMartialName(m)}</b> (${m.kind} · ${star}성/10성) · 심법: <b style="color:#a5f3fc;">${curSim}</b> · 보법: <b style="color:#8ce99a;">${curBo}</b>${enlText}</div>
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px;">
@@ -1624,23 +1656,28 @@
     tabs.className = 'martial-tabs';
     tabs.style.gridColumn = '1 / -1';
     for (const k of ['검법', '도법']) {
+      const hasWeapon = player.unlockedWeapons.includes(k);
       const tb = document.createElement('button');
       tb.className = `mt-tab${state.martialTab === k ? ' active' : ''}`;
-      tb.textContent = k === '검법' ? '⚔️ 검법 (劍) 7단계' : '🪓 도법 (刀) 7단계';
-      tb.addEventListener('click', () => { state.martialTab = k; renderMartialUI(); });
+      tb.disabled = !hasWeapon;
+      tb.textContent = hasWeapon
+        ? (k === '검법' ? '⚔️ 검법 (劍)' : '🪓 도법 (刀)')
+        : (k === '검법' ? '🔒 검법 (절정 시 1회 선택)' : '🔒 도법 (절정 시 1회 선택)');
+      if (hasWeapon) tb.addEventListener('click', () => { state.martialTab = k; renderMartialUI(); });
       tabs.appendChild(tb);
     }
     grid.appendChild(tabs);
 
     const list = (MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA).filter(item => item.kind === state.martialTab);
     for (const item of list) {
-      const unlocked = player.realmIdx >= item.reqRealm;
+      const hasWeapon = player.unlockedWeapons.includes(item.kind);
+      const unlocked = hasWeapon && player.realmIdx >= item.reqRealm;
       const isCur = item.id === m.id;
       const iStar = getMartialStar(item.id);
-      const isAwk = player.awakened && item.reqRealm >= 5;
+      const isAwk = isJinMartial(item);
       const card = document.createElement('div');
       card.className = `martial-card${isCur ? ' active' : ''}${isAwk ? ' awakened' : ''}`;
-      const dName = isAwk ? `진(眞).${item.name}` : item.name;
+      const dName = (player.realmIdx >= 7 && isCur) ? getDisplayMartialName(item) : (isAwk ? `진(眞).${item.name}` : item.name);
       const reqName = state.faction.realms[item.reqRealm] || '초입';
       const iconKey = item.iconId || item.id;
       card.innerHTML = `
@@ -1655,7 +1692,7 @@
           <div class="mc-meta" style="margin:6px 0 4px;">해금: ${reqName} · 심법: ${item.simbeop} · ${iStar}/10성</div>
           <div class="mc-desc">${item.desc}</div>
         </div>
-        <button class="mc-btn" ${(!unlocked || isCur) ? 'disabled' : ''}>${!unlocked ? `🔒 ${reqName} 해금` : (isCur ? '✓ 현재 운용 중' : '이 무공 수련하기')}</button>
+        <button class="mc-btn" ${(!unlocked || isCur) ? 'disabled' : ''}>${!hasWeapon ? '🔒 미해금 무기' : (!unlocked ? `🔒 ${reqName} 해금` : (isCur ? '✓ 현재 운용 중' : '이 무공 수련하기'))}</button>
       `;
       const btn = card.querySelector('.mc-btn');
       if (unlocked && !isCur) btn.addEventListener('click', () => selectMartialArt(item.id));
@@ -1666,26 +1703,152 @@
   function toggleMartialWindow(force) {
     state.martialOpen = typeof force === 'boolean' ? force : !state.martialOpen;
     if (state.martialOpen && state.invOpen) toggleInventory(false);
+    if (!player.unlockedWeapons.includes(state.martialTab)) state.martialTab = state.weaponKind;
     const win = document.getElementById('martialWindow');
     if (win) win.style.display = state.martialOpen ? 'flex' : 'none';
     if (state.martialOpen) renderMartialUI();
   }
 
+  function has10StarBasicMartial() {
+    const list = MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA;
+    return list.some(x => player.unlockedWeapons.includes(x.kind) && x.reqRealm <= 2 && getMartialStar(x.id) >= 10);
+  }
+
+  function renderJeoljeongHighMartialStep() {
+    const modal = document.getElementById('jeoljeongModal');
+    const title = document.getElementById('jjModalTitle');
+    const desc = document.getElementById('jjModalDesc');
+    const body = document.getElementById('jjModalBody');
+    const list = (MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA)
+      .filter(m => player.unlockedWeapons.includes(m.kind) && m.reqRealm >= 3 && m.reqRealm <= 5);
+
+    title.textContent = '⚡ 절정(絕頂) 돌파 · 상승 무공 선택';
+    desc.textContent = '화경(극마) 경지까지 주력으로 수련할 상승 무공을 선택하십시오.';
+    const grid = document.createElement('div');
+    grid.className = 'jj-high-grid';
+    for (const item of list) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'jj-card';
+      btn.innerHTML = `
+        <div class="jj-card-title">${item.name}</div>
+        <div class="jj-card-meta">${item.kind} · ${item.tier} · ${item.simbeop}</div>
+        <div class="jj-card-desc">${item.desc}</div>
+      `;
+      btn.addEventListener('click', () => {
+        if (modal) modal.style.display = 'none';
+        state.jeoljeongOpen = false;
+        completeJeoljeongBreakthrough(item.id);
+      });
+      grid.appendChild(btn);
+    }
+    body.innerHTML = '';
+    body.appendChild(grid);
+  }
+
+  function openJeoljeongModal() {
+    state.jeoljeongOpen = true;
+    const modal = document.getElementById('jeoljeongModal');
+    const title = document.getElementById('jjModalTitle');
+    const desc = document.getElementById('jjModalDesc');
+    const body = document.getElementById('jjModalBody');
+    if (!modal || !body) return;
+
+    if (!player.askedSecondWeapon) {
+      const curW = state.weaponKind;
+      const otherW = curW === '검법' ? '도법' : '검법';
+      const otherLabel = otherW === '검법' ? '검 (劍)' : '도 (刀)';
+      const curLabel = curW === '검법' ? '검 (劍)' : '도 (刀)';
+      title.textContent = '⚡ 절정(絕頂) 돌파 · 추가 무기 선택';
+      desc.textContent = `기초무공 10성을 달성했습니다! ${otherLabel} 무공도 추가로 익히시겠습니까? (이 선택은 단 한 번만 주어집니다)`;
+      body.innerHTML = `
+        <div class="weapon-modal-grid">
+          <button type="button" class="weapon-choice-card" id="jjUnlockOther">
+            <span class="weapon-choice-icon">${otherW === '검법' ? '⚔️' : '🪓'}</span>
+            <span class="weapon-choice-name">${otherLabel} 추가 해금</span>
+          </button>
+          <button type="button" class="weapon-choice-card" id="jjKeepCurrent">
+            <span class="weapon-choice-icon">${curW === '검법' ? '⚔️' : '🪓'}</span>
+            <span class="weapon-choice-name">${curLabel} 외길 전념</span>
+          </button>
+        </div>
+      `;
+      document.getElementById('jjUnlockOther').addEventListener('click', () => {
+        player.askedSecondWeapon = true;
+        if (!player.unlockedWeapons.includes(otherW)) player.unlockedWeapons.push(otherW);
+        renderJeoljeongHighMartialStep();
+      });
+      document.getElementById('jjKeepCurrent').addEventListener('click', () => {
+        player.askedSecondWeapon = true;
+        renderJeoljeongHighMartialStep();
+      });
+    } else {
+      renderJeoljeongHighMartialStep();
+    }
+    modal.style.display = 'flex';
+  }
+
+  function completeJeoljeongBreakthrough(chosenArtId) {
+    player.canBreakthrough = false;
+    player.realmIdx = 3;
+    player.exp = 0;
+    player.nextExp = Math.round(player.nextExp * 1.75 + 95);
+    player.chosenHighMartialId = chosenArtId;
+    player.martialId = chosenArtId;
+    const list = MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA;
+    const chosenArt = list.find(x => x.id === chosenArtId);
+    if (chosenArt) {
+      state.weaponKind = chosenArt.kind;
+      state.martialTab = chosenArt.kind;
+    }
+    if (!player.martialStars[chosenArtId]) player.martialStars[chosenArtId] = 1;
+    player.activeSimbeop = getCurrentSimbeop();
+    recalcPlayerMaxHp(); player.hp = player.maxHp; player.stamina = player.maxStamina;
+    sound.playBreakthrough(); triggerShake(16, 0.35);
+    shockwaves.push({ x: player.x, y: player.y, maxR: 240, life: 0.5, maxLife: 0.5, color: '#74c0fc' });
+    spawnParticles(player.x, player.y, '#74c0fc', 36, 320);
+    const m = getCurrentMartial();
+    spawnFloatingText(player.x, player.y - 44, `⚡ 절정 돌파! [${m.name}] 선택 완료!`, '#74c0fc', 20);
+    document.getElementById('btnBreakthrough').style.display = 'none';
+    if (state.invOpen) renderInventoryUI();
+    if (state.martialOpen) renderMartialUI();
+    updateHUD(true);
+  }
+
   function triggerBreakthrough() {
     if (!player.canBreakthrough || player.realmIdx >= 7) return;
+    if (player.realmIdx === 2) {
+      if (!has10StarBasicMartial()) {
+        const curM = getCurrentMartial();
+        spawnFloatingText(player.x, player.y - 38, `⚠️ 기초무공 10성 필요! (${curM.name} ${getMartialStar(curM.id)}/10성)`, '#ffa94d', 16);
+        return;
+      }
+      openJeoljeongModal();
+      return;
+    }
+
     player.canBreakthrough = false; player.realmIdx += 1; player.exp = 0;
     player.nextExp = Math.round(player.nextExp * 1.75 + 95);
-    if (player.realmIdx >= 6) player.awakened = true;
 
-    // 경지 돌파 시 현재 무기 계열의 해당 경지 신무공이 해금되면 자동 안내/갱신
     const list = MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA;
     const curKind = getCurrentMartial().kind;
-    const nextArt = list.find(item => item.kind === curKind && item.reqRealm === player.realmIdx);
-    if (nextArt) {
-      player.martialId = nextArt.id;
-      if (!player.martialStars[nextArt.id]) player.martialStars[nextArt.id] = 1;
+
+    if (player.realmIdx < 3) {
+      // 삼류~일류: 경지에 맞는 기초무공 자동 갱신
+      const nextArt = list.find(item => item.kind === curKind && item.reqRealm === player.realmIdx);
+      if (nextArt) {
+        player.martialId = nextArt.id;
+        if (!player.martialStars[nextArt.id]) player.martialStars[nextArt.id] = 1;
+      }
+    } else if (player.realmIdx <= 5) {
+      // 초절정(4)~화경/극마(5): 절정 때 선택한 상승 무공 유지
+      if (player.chosenHighMartialId) player.martialId = player.chosenHighMartialId;
+    } else if (player.realmIdx >= 6) {
+      // 현경/탈마(6) 이상: 상승 무공 10성 달성 시 진(眞) 각성, 생사경(7)은 자연공·무형무공
+      if (player.chosenHighMartialId) player.martialId = player.chosenHighMartialId;
+      if (getMartialStar(player.martialId) >= 10 || player.realmIdx >= 7) player.awakened = true;
     }
-    player.activeSimbeop = getCurrentSimbeop();
+    player.activeSimbeop = getDisplaySimbeopName();
 
     const m = getCurrentMartial();
     recalcPlayerMaxHp(); player.hp = player.maxHp; player.stamina = player.maxStamina;
@@ -1693,7 +1856,7 @@
     shockwaves.push({ x: player.x, y: player.y, maxR: player.awakened ? 320 : 220, life: 0.5, maxLife: 0.5, color: '#ffe066' });
     spawnParticles(player.x, player.y, '#ffe066', player.awakened ? 48 : 32, 340);
     const feat = REALM_UNLOCK_FEATURES[player.realmIdx] || '';
-    spawnFloatingText(player.x, player.y - 44, `⚡ 경지 돌파! [${state.faction.realms[player.realmIdx]}] · ${m.name} 해금!`, '#ffe066', 20);
+    spawnFloatingText(player.x, player.y - 44, `⚡ 경지 돌파! [${state.faction.realms[player.realmIdx]}] · ${getDisplayMartialName(m)}!`, '#ffe066', 20);
     if (feat) spawnFloatingText(player.x, player.y - 22, `🔓 ${feat}`, '#a5f3fc', 14);
     document.getElementById('btnBreakthrough').style.display = 'none';
     if (state.invOpen) renderInventoryUI();
@@ -2218,9 +2381,11 @@
   function tryWhirlwind() {
     if (!state.running || state.invOpen || player.whirlCooldown > 0) return;
     if (isSkillBusy()) { queueSkill('WHIRL'); return; }
-    const spec = CONFIG.PLAYER.SKILLS.WHIRLWIND;
+    const spec = CONFIG.PLAYER.SKILLS.WHIRLWIND, vfx = getRealmVfxLevel();
     if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#4dabf7', 14); return; }
-    player.stamina -= spec.COST; player.whirlTimer = spec.DURATION; player.whirlTickTimer = 0; player.whirlCooldown = spec.COOLDOWN; player.whirlSpinAngle = player.angle;
+    const durBonus = vfx.tier >= 7 ? 0.55 : 0; // 생사경: 무형무공 타격 시간 연장
+    player.stamina -= spec.COST; player.whirlTimer = spec.DURATION + durBonus; player.whirlTickTimer = 0; player.whirlCooldown = spec.COOLDOWN; player.whirlSpinAngle = player.angle;
+    gainMartialExp(3);
     spawnFloatingText(player.x, player.y - 20, `${getActiveSkillName(1)}!`, state.faction.themeColor, 17); triggerShake(6, 0.2);
   }
 
@@ -2247,24 +2412,26 @@
     if (vfx.tier <= 2) return vfx.qiColor; // 삼류·이류·일류: 검기 미발현 (강철/바람)
     if (vfx.tier === 3) return vfx.qiColor; // 절정: 푸르스름한 검기 응축
     if (vfx.tier === 4) return vfx.qiColor; // 초절정: 완벽한 푸른 검기
-    return (isAwk && m.trueColor) ? m.trueColor : (vfx.tier >= 7 ? vfx.qiColor : (m.fxColor || vfx.qiColor));
+    return (isAwk && m.trueColor) ? m.trueColor : (vfx.tier >= 7 ? (m.trueColor || m.fxColor || vfx.qiColor) : (m.fxColor || vfx.qiColor));
   }
 
   function executeWhirlwindTick() {
     const spec = CONFIG.PLAYER.SKILLS.WHIRLWIND, gear = getGearStats(), mTier = getMartialTier();
-    const m = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
-    const fxCol = getRealmFxColor(vfx, m, isAwk);
-    const effRadius = spec.RADIUS * (0.72 + Math.min(vfx.tier, 6) * 0.08) * (m.arcMult ? Math.min(1.18, m.arcMult) : 1.0);
+    const m = getCurrentMartial(), isJin = isJinMartial(m), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
+    const fxCol = getRealmFxColor(vfx, m, isAwk || isJin);
+    const jinRangeMult = isJin ? 1.16 : 1.0;
+    const jinPowerMult = isJin ? 1.25 : 1.0;
+    const effRadius = spec.RADIUS * (0.72 + Math.min(vfx.tier, 6) * 0.08) * (m.arcMult ? Math.min(1.18, m.arcMult) : 1.0) * jinRangeMult;
     sound.playWhirlTick(); triggerShake(vfx.tier >= 4 ? 5 : 2.5, 0.08);
-    slashes.push({ x: player.x, y: player.y, angle: player.whirlSpinAngle, range: effRadius, arc: Math.PI * 1.85, step: vfx.tier >= 4 ? 3 : 2, isHigh: vfx.tier >= 4 || isAwk, martialId: m.iconId || m.id, fxStyle: m.fxStyle, isAwk, vfxTier: vfx.tier, qiStage: vfx.qiStage, vfxScale: vfx.scale, vfxAlpha: vfx.alpha, color: fxCol, life: 0.16, maxLife: 0.16 });
+    slashes.push({ x: player.x, y: player.y, angle: player.whirlSpinAngle, range: effRadius, arc: Math.PI * 1.85, step: vfx.tier >= 4 ? 3 : 2, isHigh: vfx.tier >= 4 || isAwk || isJin, martialId: m.iconId || m.id, fxStyle: m.fxStyle, isAwk: isAwk || isJin, vfxTier: vfx.tier, qiStage: vfx.qiStage, vfxScale: vfx.scale * jinRangeMult, vfxAlpha: vfx.alpha, color: fxCol, life: 0.16, maxLife: 0.16 });
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
-      if (dist > 45 && dist <= spec.PULL_RADIUS * (vfx.tier >= 4 ? 1.2 : 0.95) + e.radius) { const pullAngle = Math.atan2(-dy, -dx); e.vx += Math.cos(pullAngle) * spec.PULL_FORCE; e.vy += Math.sin(pullAngle) * spec.PULL_FORCE; }
+      if (dist > 45 && dist <= spec.PULL_RADIUS * (vfx.tier >= 4 ? 1.2 : 0.95) * jinRangeMult + e.radius) { const pullAngle = Math.atan2(-dy, -dx); e.vx += Math.cos(pullAngle) * spec.PULL_FORCE; e.vy += Math.sin(pullAngle) * spec.PULL_FORCE; }
       if (dist <= effRadius + e.radius) {
         const isCrit = Math.random() < gear.critChance;
-        const dmgMult = (1 + mTier * 0.12) * (m.atkMult || 1.0) * vfx.powerMult;
-        damageEnemy(e, Math.round((spec.DMG_PER_TICK * dmgMult + Math.round(gear.bonusAtk * 0.65 * vfx.powerMult)) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx), isCrit, 0, mTier >= 2 ? 0.1 : 0.06);
+        const dmgMult = (1 + mTier * 0.12) * (m.atkMult || 1.0) * vfx.powerMult * jinPowerMult;
+        damageEnemy(e, Math.round((spec.DMG_PER_TICK * dmgMult + Math.round(gear.bonusAtk * 0.65 * vfx.powerMult * jinPowerMult)) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx), isCrit, 0, mTier >= 2 ? 0.1 : 0.06);
       }
     }
   }
@@ -2278,6 +2445,7 @@
     if (isMobileAutoAim || !mouse.active) { if (nearEnemy) player.angle = Math.atan2(nearEnemy.y - player.y, nearEnemy.x - player.x); }
     else { player.angle = Math.atan2((mouse.y - height / 2 + state.camera.y) / CONFIG.ISO_SCALE_Y - player.y, mouse.x - width / 2 + state.camera.x - player.x); }
     player.stamina -= spec.COST; player.slamCastTimer = spec.CAST_DELAY; player.slamCooldown = spec.COOLDOWN; player.invulnTimer = spec.CAST_DELAY + 0.18;
+    gainMartialExp(3);
     const tx = player.x + Math.cos(player.angle) * spec.LEAP_DIST, ty = player.y + Math.sin(player.angle) * spec.LEAP_DIST, d = Math.hypot(tx, ty);
     if (d > CONFIG.ARENA_RADIUS - player.radius) { const a = Math.atan2(ty, tx); player.slamTargetX = Math.cos(a) * (CONFIG.ARENA_RADIUS - player.radius); player.slamTargetY = Math.sin(a) * (CONFIG.ARENA_RADIUS - player.radius); }
     else { player.slamTargetX = tx; player.slamTargetY = ty; }
@@ -2286,18 +2454,21 @@
 
   function executeRiftSlamImpact() {
     const spec = CONFIG.PLAYER.SKILLS.RIFT_SLAM, gear = getGearStats(), mTier = getMartialTier();
-    const m = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
-    const fxCol = getRealmFxColor(vfx, m, isAwk);
-    const effRadius = spec.RADIUS * (0.74 + Math.min(vfx.tier, 6) * 0.08) * (m.kind === '도법' ? 1.12 : 1.0);
+    const m = getCurrentMartial(), isJin = isJinMartial(m), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
+    const fxCol = getRealmFxColor(vfx, m, isAwk || isJin);
+    const jinRangeMult = isJin ? 1.16 : 1.0;
+    const jinPowerMult = isJin ? 1.25 : 1.0;
+    const durBonus = vfx.tier >= 7 ? 0.18 : 0;
+    const effRadius = spec.RADIUS * (0.74 + Math.min(vfx.tier, 6) * 0.08) * (m.kind === '도법' ? 1.12 : 1.0) * jinRangeMult;
     const fLower = state.faction.key.toLowerCase();
     player.x = player.slamTargetX; player.y = player.slamTargetY; player.z = 0; player.vx = 0; player.vy = 0; player.swingAnim = 0.28; player.swingMax = 0.28; player.swingDir = 1; player.skillCastLock = 0.28;
     resolvePropAndArenaCollision(player);
     sound.playSlamExplosion(); state.hitstop = 0.065; triggerShake(6 + vfx.tier * 2.5, 0.25);
     const mKey = m.iconId || m.id;
     const slamKey = (spriteAssets.vfx && spriteAssets.vfx[`slam_${mKey}`]) ? `slam_${mKey}` : `slam_${fLower}`;
-    groundBursts.push({ x: player.x, y: player.y, vfxKey: slamKey, martialId: mKey, fxStyle: m.fxStyle, color: fxCol, isAwk, vfxTier: vfx.tier, qiStage: vfx.qiStage, vfxAlpha: vfx.alpha, scale: vfx.scale * 1.02, life: 0.45, maxLife: 0.45 });
-    shockwaves.push({ x: player.x, y: player.y, maxR: effRadius, life: 0.36, maxLife: 0.36, color: fxCol });
-    if (vfx.tier >= 5 || isAwk) shockwaves.push({ x: player.x, y: player.y, maxR: effRadius * 0.72, life: 0.3, maxLife: 0.3, color: '#ffe066' });
+    groundBursts.push({ x: player.x, y: player.y, vfxKey: slamKey, martialId: mKey, fxStyle: m.fxStyle, color: fxCol, isAwk: isAwk || isJin, vfxTier: vfx.tier, qiStage: vfx.qiStage, vfxAlpha: vfx.alpha, scale: vfx.scale * 1.02 * jinRangeMult, life: 0.45 + durBonus, maxLife: 0.45 + durBonus });
+    shockwaves.push({ x: player.x, y: player.y, maxR: effRadius, life: 0.36 + durBonus, maxLife: 0.36 + durBonus, color: fxCol });
+    if (vfx.tier >= 5 || isAwk || isJin) shockwaves.push({ x: player.x, y: player.y, maxR: effRadius * 0.72, life: 0.3 + durBonus, maxLife: 0.3 + durBonus, color: '#ffe066' });
     const crackCount = vfx.tier <= 2 ? 4 : (4 + Math.min(vfx.tier, 5) * 2);
     const crackLines = [];
     for (let i = 0; i < crackCount; i++) { const a = (Math.PI * 2 / crackCount) * i + (Math.random() - 0.5) * 0.3; crackLines.push({ angle: a, len: effRadius * (0.65 + Math.random() * 0.35) }); }
@@ -2309,10 +2480,10 @@
       if (e.hp <= 0) continue;
       const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
       if (dist <= effRadius + e.radius) {
-        const dmg = Math.round((((spec.DMG * (1 + mTier * 0.14)) + gear.bonusAtk * 2.0) * (m.atkMult || 1.0)) * vfx.powerMult);
-        damageEnemy(e, dmg, dist > 1 ? Math.atan2(dy, dx) : player.angle, true, 340, spec.STUN_DURATION);
+        const dmg = Math.round((((spec.DMG * (1 + mTier * 0.14)) + gear.bonusAtk * 2.0) * (m.atkMult || 1.0)) * vfx.powerMult * jinPowerMult);
+        damageEnemy(e, dmg, dist > 1 ? Math.atan2(dy, dx) : player.angle, true, 340, spec.STUN_DURATION + (vfx.tier >= 7 ? 0.35 : 0));
         if (state.faction.key === 'SAPA') {
-          e.poisonTimer = 3.5; e.poisonTick = 0.5; e.poisonDmg = Math.round((10 + gear.bonusAtk * 0.35 + mTier * 6) * vfx.powerMult);
+          e.poisonTimer = 3.5; e.poisonTick = 0.5; e.poisonDmg = Math.round((10 + gear.bonusAtk * 0.35 + mTier * 6) * vfx.powerMult * jinPowerMult);
           spawnFloatingText(e.x, e.y - 26, '흑살 맹독!', '#20c997', 14);
         } else {
           spawnFloatingText(e.x, e.y - 26, vfx.tier >= 5 ? '검강 파열!' : (vfx.tier >= 3 ? '검기 진동!' : '강타!'), fxCol, 14);
@@ -2325,8 +2496,11 @@
     if (!state.running || state.invOpen || player.waveCooldown > 0) return;
     if (isSkillBusy()) { queueSkill('WAVE', isMobileAutoAim); return; }
     const spec = CONFIG.PLAYER.SKILLS.SWORD_WAVE, mTier = getMartialTier();
-    const m = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
-    const fxCol = getRealmFxColor(vfx, m, isAwk);
+    const m = getCurrentMartial(), isJin = isJinMartial(m), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
+    const fxCol = getRealmFxColor(vfx, m, isAwk || isJin);
+    const jinRangeMult = isJin ? 1.16 : 1.0;
+    const jinPowerMult = isJin ? 1.25 : 1.0;
+    const lifeBonus = vfx.tier >= 7 ? 0.30 : 0; // 생사경: 타격/비행 지속 시간 연장
     if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#74c0fc', 14); return; }
     const nearEnemy = findNearestEnemy(380);
     if (isMobileAutoAim || !mouse.active) { if (nearEnemy) player.angle = Math.atan2(nearEnemy.y - player.y, nearEnemy.x - player.x); }
@@ -2336,6 +2510,7 @@
     player.swingAnim = 0.30;
     player.swingMax = 0.30;
     player.skillCastLock = 0.28;
+    gainMartialExp(3);
     sound.playSlash(3);
     triggerShake(3 + vfx.tier * 1.2, 0.14);
     spawnFloatingText(player.x, player.y - 22, `${getActiveSkillName(3)}!`, fxCol, 17);
@@ -2349,20 +2524,20 @@
         vx: Math.cos(ang) * spec.SPEED * (0.86 + Math.min(vfx.tier, 6) * 0.06),
         vy: Math.sin(ang) * spec.SPEED * (0.86 + Math.min(vfx.tier, 6) * 0.06),
         angle: ang,
-        radius: spec.RADIUS * vfx.scale,
-        life: spec.LIFE,
-        maxLife: spec.LIFE,
+        radius: spec.RADIUS * vfx.scale * jinRangeMult,
+        life: spec.LIFE + lifeBonus,
+        maxLife: spec.LIFE + lifeBonus,
         color: fxCol,
         vfxKey: `wave_${fLower}`,
         martialId: m.iconId || m.id,
         fxStyle: m.fxStyle,
         vfxTier: vfx.tier,
         qiStage: vfx.qiStage,
-        vfxScale: vfx.scale,
+        vfxScale: vfx.scale * jinRangeMult,
         vfxAlpha: vfx.alpha,
-        powerMult: vfx.powerMult,
-        isAwk,
-        isHigh: vfx.tier >= 4 || isAwk,
+        powerMult: vfx.powerMult * jinPowerMult,
+        isAwk: isAwk || isJin,
+        isHigh: vfx.tier >= 4 || isAwk || isJin,
         hitIds: new Set()
       });
     });
@@ -2372,26 +2547,31 @@
     if (!state.running || state.invOpen || player.domainCooldown > 0) return;
     if (isSkillBusy()) { queueSkill('DOMAIN'); return; }
     const spec = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN, mTier = getMartialTier();
-    const m = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
-    const fxCol = getRealmFxColor(vfx, m, isAwk);
+    const m = getCurrentMartial(), isJin = isJinMartial(m), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
+    const fxCol = getRealmFxColor(vfx, m, isAwk || isJin);
+    const jinRangeMult = isJin ? 1.16 : 1.0;
     if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#fcc419', 14); return; }
+    const durBonus = (mTier >= 3 ? 0.8 : 0) + (vfx.tier >= 7 ? 1.0 : 0); // 생사경: 타격 지속 시간 연장
     player.stamina -= spec.COST;
-    player.domainTimer = spec.DURATION + (mTier >= 3 ? 0.8 : 0);
+    player.domainTimer = spec.DURATION + durBonus;
     player.domainTickTimer = 0;
     player.domainCooldown = spec.COOLDOWN;
     player.skillCastLock = 0.30;
     player.invulnTimer = Math.max(player.invulnTimer, 0.9);
+    gainMartialExp(4);
     sound.playBreakthrough();
     triggerShake(4 + vfx.tier * 1.2, 0.25);
-    shockwaves.push({ x: player.x, y: player.y, maxR: spec.RADIUS * (0.74 + Math.min(vfx.tier, 6) * 0.08), life: 0.45, maxLife: 0.45, color: fxCol });
+    shockwaves.push({ x: player.x, y: player.y, maxR: spec.RADIUS * (0.74 + Math.min(vfx.tier, 6) * 0.08) * jinRangeMult, life: 0.45, maxLife: 0.45, color: fxCol });
     spawnFloatingText(player.x, player.y - 26, `${getActiveSkillName(4)}!`, fxCol, 20);
   }
 
   function executeDomainTick() {
     const spec = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN, gear = getGearStats(), mTier = getMartialTier();
-    const m = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
-    const fxCol = getRealmFxColor(vfx, m, isAwk);
-    const effRadius = spec.RADIUS * (0.74 + Math.min(vfx.tier, 6) * 0.08);
+    const m = getCurrentMartial(), isJin = isJinMartial(m), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
+    const fxCol = getRealmFxColor(vfx, m, isAwk || isJin);
+    const jinRangeMult = isJin ? 1.16 : 1.0;
+    const jinPowerMult = isJin ? 1.25 : 1.0;
+    const effRadius = spec.RADIUS * (0.74 + Math.min(vfx.tier, 6) * 0.08) * jinRangeMult;
     const healMult = state.faction.key === 'JEONGPA' ? 1.35 : 1.0;
     player.hp = Math.min(player.maxHp, player.hp + Math.round(spec.HEAL_PER_TICK * healMult * (1 + mTier * 0.12) * Math.max(0.85, vfx.powerMult * 0.75)));
     shockwaves.push({ x: player.x, y: player.y, maxR: effRadius * 0.9, life: 0.28, maxLife: 0.28, color: fxCol });
@@ -2401,8 +2581,8 @@
       const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
       if (dist <= effRadius + e.radius) {
         const isCrit = Math.random() < (gear.critChance + (state.faction.key === 'SAPA' ? 0.15 : 0));
-        const dmgMult = (state.faction.key === 'CHEONMA' ? 1.2 : 1.0) * (1 + mTier * 0.12) * vfx.powerMult;
-        damageEnemy(e, Math.round((spec.DMG_PER_TICK * dmgMult + gear.bonusAtk * 0.85 * vfx.powerMult) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx), isCrit, 65, 0.22);
+        const dmgMult = (state.faction.key === 'CHEONMA' ? 1.2 : 1.0) * (1 + mTier * 0.12) * vfx.powerMult * jinPowerMult;
+        damageEnemy(e, Math.round((spec.DMG_PER_TICK * dmgMult + gear.bonusAtk * 0.85 * vfx.powerMult * jinPowerMult) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx), isCrit, 65, 0.22);
       }
     }
   }
@@ -2414,10 +2594,12 @@
     else { player.angle = Math.atan2((mouse.y - height / 2 + state.camera.y) / CONFIG.ISO_SCALE_Y - player.y, mouse.x - width / 2 + state.camera.x - player.x); }
     player.comboStep = (player.comboWindow > 0 && player.comboStep < 3) ? player.comboStep + 1 : 1;
     const atk = CONFIG.PLAYER.ATTACKS[player.comboStep - 1], gear = getGearStats(), mTier = getMartialTier();
-    const m = getCurrentMartial(), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
+    const m = getCurrentMartial(), isJin = isJinMartial(m), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
+    const jinRangeMult = isJin ? 1.16 : 1.0;
+    const jinPowerMult = isJin ? 1.25 : 1.0;
     const swingDur = Math.max(0.24, atk.cd * (player.realmIdx >= 5 ? 0.88 : 1.05));
-    const isHighSlash = vfx.tier >= 4 || isAwk;
-    const effRange = atk.range * (0.82 + Math.min(vfx.tier, 6) * 0.06) * (player.realmIdx >= 3 ? 1.15 : 1.0) * (isAwk ? 1.12 : 1.0);
+    const isHighSlash = vfx.tier >= 4 || isAwk || isJin;
+    const effRange = atk.range * (0.82 + Math.min(vfx.tier, 6) * 0.06) * (player.realmIdx >= 3 ? 1.15 : 1.0) * (isAwk ? 1.12 : 1.0) * jinRangeMult;
     const effArc = atk.arc * (m.arcMult || 1.0);
     player.attackCooldown = atk.cd * (player.realmIdx >= 5 ? 0.82 : 1.0); player.comboWindow = CONFIG.PLAYER.COMBO_RESET_TIME; player.swingAnim = swingDur; player.swingMax = swingDur; player.swingDir = player.comboStep === 2 ? -1 : 1;
     player.vx += Math.cos(player.angle) * atk.lunge * 1.45; player.vy += Math.sin(player.angle) * atk.lunge * 1.45;
@@ -2601,8 +2783,10 @@
 
     // 1. 자동 경지 돌파
     if (player.canBreakthrough && player.realmIdx < 7) {
-      triggerBreakthrough();
-      return;
+      if (player.realmIdx !== 2 || has10StarBasicMartial()) {
+        triggerBreakthrough();
+        return;
+      }
     }
 
     // 2. 자동 단약 회복 (HP 55% 이하)
@@ -2672,7 +2856,7 @@
   }
 
   function update(dt) {
-    if (!state.started || !state.running || state.invOpen) return;
+    if (!state.started || !state.running || state.invOpen || state.jeoljeongOpen) return;
     if (state.hitstop > 0) { state.hitstop -= dt; return; }
     state.time += dt;
     if (state.shakeTime > 0) state.shakeTime -= dt;
@@ -3701,6 +3885,8 @@
     const startArt = fList.find(m => m.kind === state.weaponKind) || fList[0];
     player.martialId = startArt.id; player.activeSimbeop = getCurrentSimbeop(0);
     player.martialStars = { [startArt.id]: 1 }; player.martialExp = {}; player.awakened = false; player.enlightenmentKills = 0;
+    player.unlockedWeapons = [state.weaponKind]; player.askedSecondWeapon = false; player.chosenHighMartialId = null;
+    state.jeoljeongOpen = false;
     state.martialTab = startArt.kind;
     recalcPlayerMaxHp(); player.hp = player.maxHp; player.stamina = player.maxStamina;
     player.comboStep = 0; player.comboWindow = 0; player.attackCooldown = 0; player.swingAnim = 0; player.swingMax = 0.28; player.walkAnimTime = 0; player.facingLeft = false; player.skillCastLock = 0; player.queuedSkill = null;
@@ -3711,7 +3897,7 @@
     enemies = []; lootDrops = []; slashes = []; shockwaves = []; riftCracks = []; projectiles = []; groundBursts = []; particles = []; floatingTexts = []; afterimages = []; groundDecals = [];
     generateWorldProps(); renderPortrait(); updateHUD(true); renderMinimap(true);
     state.martialOpen = false;
-    document.getElementById('btnBreakthrough').style.display = 'none'; document.getElementById('charWindow').style.display = 'none'; document.getElementById('martialWindow').style.display = 'none'; document.getElementById('modalOverlay').style.display = 'none';
+    document.getElementById('btnBreakthrough').style.display = 'none'; document.getElementById('charWindow').style.display = 'none'; document.getElementById('martialWindow').style.display = 'none'; document.getElementById('modalOverlay').style.display = 'none'; document.getElementById('jeoljeongModal').style.display = 'none';
     for (let i = 0; i < 12; i++) spawnWildCreature('RABBIT'); for (let i = 0; i < 10; i++) spawnWildCreature('DEER'); for (let i = 0; i < 8; i++) spawnWildCreature('WOLF'); for (let i = 0; i < 3; i++) spawnWildCreature('ALPHA_WOLF'); spawnWildCreature('MINI_BOSS');
   }
 
