@@ -1122,5 +1122,15 @@
       "assets/sprites/miniboss_down_0.webp",
       "assets/sprites/miniboss_down_1.webp"
     ]
+  },
+  "npcs": {
+    "JEONGPA": "assets/sprites/npc_jeongpa.webp",
+    "SAPA": "assets/sprites/npc_sapa.webp",
+    "CHEONMA": "assets/sprites/npc_cheonma.webp"
+  },
+  "npcPortraits": {
+    "JEONGPA": "assets/sprites/npc_jeongpa_portrait.webp",
+    "SAPA": "assets/sprites/npc_sapa_portrait.webp",
+    "CHEONMA": "assets/sprites/npc_cheonma_portrait.webp"
   }
 }
