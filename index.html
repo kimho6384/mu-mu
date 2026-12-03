@@ -466,11 +466,11 @@
     <div class="weapon-modal-title" id="weaponModalTitle">무기 선택</div>
     <div class="weapon-modal-grid">
       <button type="button" class="weapon-choice-card" id="btnPickSword" onclick="confirmWeaponAndStart('검법')">
-        <span class="weapon-choice-icon">⚔️</span>
+        <span class="weapon-choice-icon"><img id="weaponPickSwordImg" src="assets/sprites/weapon_sword_jeongpa.webp" alt="검 (劍)" style="width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,0.7));"></span>
         <span class="weapon-choice-name">검 (劍)</span>
       </button>
       <button type="button" class="weapon-choice-card" id="btnPickBlade" onclick="confirmWeaponAndStart('도법')">
-        <span class="weapon-choice-icon">🪓</span>
+        <span class="weapon-choice-icon"><img id="weaponPickBladeImg" src="assets/sprites/weapon_blade_dark.webp" alt="도 (刀)" style="width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 3px 8px rgba(0,0,0,0.7));"></span>
         <span class="weapon-choice-name">도 (刀)</span>
       </button>
     </div>
@@ -1781,6 +1781,18 @@
     if (titleEl) {
       titleEl.textContent = `${f.name} · 무기 선택`;
       titleEl.style.color = f.themeColor;
+    }
+    const swordImgEl = document.getElementById('weaponPickSwordImg');
+    const bladeImgEl = document.getElementById('weaponPickBladeImg');
+    if (swordImgEl) {
+      swordImgEl.src = pendingFactionKey === 'CHEONMA'
+        ? 'assets/sprites/weapon_sword_cheonma.webp'
+        : (pendingFactionKey === 'SAPA' ? 'assets/sprites/weapon_sword_sapa.webp' : 'assets/sprites/weapon_sword_jeongpa.webp');
+    }
+    if (bladeImgEl) {
+      bladeImgEl.src = pendingFactionKey === 'JEONGPA'
+        ? 'assets/sprites/weapon_blade_dragon.webp'
+        : 'assets/sprites/weapon_blade_dark.webp';
     }
     const modal = document.getElementById('weaponSelectModal');
     if (modal) modal.style.display = 'flex';
