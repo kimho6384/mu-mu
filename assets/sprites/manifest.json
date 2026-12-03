@@ -934,7 +934,22 @@
     "domain_cm_noejon": "assets/sprites/domain_cm_noejon.webp",
     "whirl_sp_gwangpung": "assets/sprites/whirl_sp_sura.webp",
     "slam_sp_gwangpung": "assets/sprites/slam_sp_sura.webp",
-    "domain_sp_gwangpung": "assets/sprites/domain_sp_sura.webp"
+    "domain_sp_gwangpung": "assets/sprites/domain_sp_sura.webp",
+    "domain_jp_s_3": "assets/sprites/domain_jp_s_3.webp",
+    "domain_jp_s_4": "assets/sprites/domain_jp_s_4.webp",
+    "domain_jp_s_5": "assets/sprites/domain_jp_s_5.webp",
+    "domain_jp_b_3": "assets/sprites/domain_jp_b_3.webp",
+    "domain_jp_b_4": "assets/sprites/domain_jp_b_4.webp",
+    "domain_jp_b_5": "assets/sprites/domain_jp_b_5.webp",
+    "domain_sp_s_3": "assets/sprites/domain_sp_s_3.webp",
+    "domain_sp_s_4": "assets/sprites/domain_sp_s_4.webp",
+    "domain_sp_s_5": "assets/sprites/domain_sp_s_5.webp",
+    "domain_sp_b_3": "assets/sprites/domain_sp_b_3.webp",
+    "domain_sp_b_4": "assets/sprites/domain_sp_b_4.webp",
+    "domain_sp_b_5": "assets/sprites/domain_sp_b_5.webp",
+    "domain_cm_s_3": "assets/sprites/domain_cm_s_3.webp",
+    "domain_cm_s_4": "assets/sprites/domain_cm_s_4.webp",
+    "domain_cm_s_5": "assets/sprites/domain_cm_s_5.webp"
   },
   "hero_jeongpa_high": {
     "idle": [
@@ -1013,7 +1028,21 @@
     "cm_mahyeol": "assets/sprites/icon_cm_mahyeol.webp",
     "cm_sura": "assets/sprites/icon_cm_sura.webp",
     "cm_hyulryong": "assets/sprites/icon_cm_hyulryong.webp",
-    "cm_noejon": "assets/sprites/icon_cm_noejon.webp"
+    "cm_noejon": "assets/sprites/icon_cm_noejon.webp",
+    "jp_s_3": "assets/sprites/icon_jp_s_3.webp",
+    "jp_s_4": "assets/sprites/icon_jp_s_4.webp",
+    "jp_s_5": "assets/sprites/icon_jp_s_5.webp",
+    "jp_b_3": "assets/sprites/icon_jp_b_3.webp",
+    "jp_b_4": "assets/sprites/icon_jp_b_4.webp",
+    "jp_b_5": "assets/sprites/icon_jp_b_5.webp",
+    "sp_s_3": "assets/sprites/icon_sp_s_3.webp",
+    "sp_s_4": "assets/sprites/icon_sp_s_4.webp",
+    "sp_s_5": "assets/sprites/icon_sp_s_5.webp",
+    "sp_b_3": "assets/sprites/icon_sp_b_3.webp",
+    "sp_b_4": "assets/sprites/icon_sp_b_4.webp",
+    "sp_b_5": "assets/sprites/icon_sp_b_5.webp",
+    "cm_s_3": "assets/sprites/icon_cm_s_3.webp",
+    "cm_s_4": "assets/sprites/icon_cm_s_4.webp"
   },
   "weapons": {
     "sword_jeongpa": "assets/sprites/weapon_sword_jeongpa.webp",
@@ -1132,5 +1161,12 @@
     "JEONGPA": "assets/sprites/npc_jeongpa_portrait.webp",
     "SAPA": "assets/sprites/npc_sapa_portrait.webp",
     "CHEONMA": "assets/sprites/npc_cheonma_portrait.webp"
+  },
+  "skillIcons": {
+    "q": "assets/sprites/skill_q.webp",
+    "e": "assets/sprites/skill_e.webp",
+    "f": "assets/sprites/skill_f.webp",
+    "v": "assets/sprites/skill_v.webp",
+    "dash": "assets/sprites/skill_dash.webp"
   }
 }

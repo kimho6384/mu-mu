@@ -271,10 +271,12 @@
   .q-slot:hover { border-color: #f5b942; }
   .q-slot.active-glow { border-color: #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.75); }
   .q-key { position: absolute; top: 1px; left: 3px; font-size: 9px; font-weight: 800; color: #e5c687; text-shadow: 1px 1px 0 #000; }
-  .q-icon { font-size: 17px; margin-top: 4px; }
+  .q-icon { font-size: 17px; margin-top: 4px; display: flex; align-items: center; justify-content: center; }
+  .q-icon img { width: 26px; height: 26px; object-fit: contain; border-radius: 4px; display: block; }
   .q-name { font-size: 8.5px; font-weight: 700; color: #d6ccb2; white-space: nowrap; }
   .cd-mask { position: absolute; bottom: 0; left: 0; width: 100%; height: 0%; background: rgba(0, 0, 0, 0.78); }
   .cd-num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: #fff; text-shadow: 1px 1px 0 #000; }
+  .skill-lock-mask { position: absolute; inset: 0; background: rgba(8, 8, 10, 0.84); display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 800; color: #adb5bd; text-align: center; pointer-events: none; }
 
   .hud-menu-btns { display: flex; gap: 4px; }
   .menu-sq-btn { width: 42px; height: 56px; background: linear-gradient(180deg, #2e281f, #191611); border: 1px solid #7d6946; border-radius: 3px; color: #e6d5a7; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; position: relative; font-size: 9px; font-weight: 700; gap: 2px; }
@@ -571,37 +573,38 @@
         <span class="q-icon">⚔️</span>
         <span class="q-name" id="skName1">기초태극검</span>
       </div>
-      <div class="q-slot" id="slotWhirl" title="광역 회전 검기 (Q)">
+      <div class="q-slot" id="slotWhirl" title="단일 타겟 필살 일격 (Q)">
         <span class="q-key">Q</span>
-        <span class="q-icon">🌪️</span>
-        <span class="q-name" id="skName2">선풍검무</span>
+        <span class="q-icon"><img src="assets/sprites/skill_q.webp" alt="Q"></span>
+        <span class="q-name" id="skName2">단기필살</span>
         <div class="cd-mask" id="cdWhirl"></div>
         <div class="cd-num" id="txtWhirl"></div>
       </div>
-      <div class="q-slot" id="slotSlam" title="강기 내려찍기 (E)">
+      <div class="q-slot" id="slotSlam" title="정면·근접 근거리 일섬 (E)">
         <span class="q-key">E</span>
-        <span class="q-icon">💥</span>
-        <span class="q-name" id="skName3">오기배원참</span>
+        <span class="q-icon"><img src="assets/sprites/skill_e.webp" alt="E"></span>
+        <span class="q-name" id="skName3">근접강타</span>
         <div class="cd-mask" id="cdSlam"></div>
         <div class="cd-num" id="txtSlam"></div>
       </div>
-      <div class="q-slot" id="slotWave" title="관통 검기 발사 (F)">
+      <div class="q-slot" id="slotWave" title="중거리 강기·어검술 (F · 화경 이상 해금)">
         <span class="q-key">F</span>
-        <span class="q-icon">⚡</span>
-        <span class="q-name" id="skName4">태극검기</span>
+        <span class="q-icon"><img src="assets/sprites/skill_f.webp" alt="F"></span>
+        <span class="q-name" id="skName4">강기외방</span>
         <div class="cd-mask" id="cdWave"></div>
         <div class="cd-num" id="txtWave"></div>
+        <div class="skill-lock-mask" id="lockWave">🔒 화경</div>
       </div>
-      <div class="q-slot" id="slotDomain" title="호신검진 절대영역 (V)">
+      <div class="q-slot" id="slotDomain" title="문파·무공 고유 대 광역기 (V)">
         <span class="q-key">V</span>
-        <span class="q-icon">🌀</span>
-        <span class="q-name" id="skName5">만검귀종</span>
+        <span class="q-icon"><img src="assets/sprites/skill_v.webp" alt="V"></span>
+        <span class="q-name" id="skName5">대광역진</span>
         <div class="cd-mask" id="cdDomain"></div>
         <div class="cd-num" id="txtDomain"></div>
       </div>
       <div class="q-slot" id="slotDash" title="경공 신법 도약 (Space)">
         <span class="q-key">SPC</span>
-        <span class="q-icon">💨</span>
+        <span class="q-icon"><img src="assets/sprites/skill_dash.webp" alt="Space"></span>
         <span class="q-name">경공신법</span>
         <div class="cd-mask" id="cdDash"></div>
         <div class="cd-num" id="txtDash"></div>
@@ -1441,7 +1444,7 @@
       baseMapName: '혈풍 협곡', themeColor: '#ff8787', auraColor: 'rgba(255, 107, 107, 0.6)',
       robeColor: '#4a1218', trimColor: '#fcc419', bladeColor: '#ffe3e3', runeColor: '#ff4d4d',
       skills: ['마도초식', '흑염선풍', '천마강타', '마기외방', '천마결계'],
-      realms: ['입문 · 하급마병', '입마 (入魔)', '마장 (魔將)', '마존 (魔尊)', '진마 (眞魔)', '극마 (極魔)', '탈마 (脫魔)', '생사경 · 천마(天魔)'],
+      realms: ['삼류 (三流)', '이류 (二流)', '일류 (一流)', '절정 (絕頂)', '초절정 (超絕頂)', '화경 · 극마(極魔)', '현경 · 탈마(脫魔)', '생사경 · 천마(天魔)'],
       quests: [
         { title: '마도 입문: 혈기의 시초', desc: '혈풍 협곡 외곽 숲에서 들토끼와 사슴을 사냥해 기초 마공을 운용하십시오.', targetKills: 5 },
         { title: '천마심법: 포식자의 본능', desc: '회색 늑대들을 도륙하고 내공과 마공 비급을 흡수하십시오.', targetKills: 12 },
@@ -1460,9 +1463,9 @@
       stepDialogs: [
         '무릇 무인의 기본은 발놀림이니라. 먼저 연무장을 거닐며 보법과 경공(Space)을 익혀 보거라.',
         '몸놀림이 제법 가볍구나! 이제 곁에 있는 목인장이나 허공을 향해 기본 3연격(좌클릭 / J)을 펼쳐 보아라.',
-        '초식이 바르다! 이제 내공을 실은 절기인 회전 무공(Q)과 강기 내려찍기(E)를 한 번씩 시전해 보거라.',
-        '기세가 솟구치는구나! 마지막으로 검기 외방(F)과 호신 결계(V)를 펼쳐 정파 5대 무공을 모두 익히거라.',
-        '모든 무공의 틀을 잡았구나. 이제 외곽 숲으로 나가 야수 3마리를 토벌한 뒤, 내게 돌아와 [G] 키로 보고하거라!'
+        '초식이 바르다! 이제 단일 필살 일격(Q)과 근접·정면 강타(E)를 한 번씩 시전해 보거라.',
+        '기세가 솟구치는구나! 이제 문파의 대 광역기(V)를 펼쳐 보거라. (중거리 강기 F는 화경 경지에서 해금되느니라)',
+        '모든 기초 무공의 틀을 잡았구나. 이제 외곽 숲으로 나가 야수 3마리를 토벌한 뒤, 내게 돌아와 [G] 키로 보고하거라!'
       ],
       completeText: '훌륭하다! 이제 그대는 어엿한 무림맹의 정식 제자니라.\n내 특별히 수련도와 금창약, 그리고 정파의 신병을 내릴 것이니, 앞으로도 정의의 도를 지켜 강호를 수호하거라!'
     },
@@ -1475,8 +1478,8 @@
       stepDialogs: [
         '굼뜬 놈은 제일 먼저 뒈지는 법! 당장 움직여서 경공(Space)으로 기습 회피부터 보여 봐라!',
         '발은 좀 놀리는군. 이번엔 곁의 목인장이든 뭐든 좌클릭(또는 J)으로 기본 3연격을 꽂아 넣어라!',
-        '그 정도 힘으론 어림없다! 내공을 끌어올려 회전 무공(Q)과 강기 내려찍기(E)로 전장을 휩쓸어 봐라!',
-        '제법 살기가 도는구나! 이제 원거리 검기(F)와 살기 결계(V)까지 터뜨려 사흑련 5대 절기를 완성해라!',
+        '그 정도 힘으론 어림없다! 단일 급소 일격(Q)과 정면 근접 강타(E)로 전장을 휩쓸어 봐라!',
+        '제법 살기가 도는구나! 이제 대 광역 살기(V)를 터뜨려 보아라. (중거리 강기 F는 화경 경지에서 해금된다)',
         '쓸만한 놈이군! 이제 산채 아래 숲으로 나가 야수 3마리를 도륙하고 돌아와 [G] 키로 보고해라!'
       ],
       completeText: '크하하, 마음에 드는 놈이다! 이제부터 넌 내 사흑련의 정식 행동대다.\n이 수련도와 단약, 그리고 전리품 무기를 챙겨 흑도의 패도를 세상에 떨쳐 보아라!'
@@ -1490,8 +1493,8 @@
       stepDialogs: [
         '마도의 발걸음은 망설임이 없어야 한다. 먼저 이동과 경공 신법(Space)으로 본좌 앞에서 몸을 풀어 보아라.',
         '이제 손에 쥔 병기를 휘두를 차례다. 좌클릭(또는 J)으로 기본 3연격을 펼쳐 천마의 첫 초식을 새겨라.',
-        '마기가 조금씩 깨어나고 있구나. 회전 무공(Q)과 천마 강타(E)를 시전하여 내공의 폭발을 느껴 보아라.',
-        '좋다! 이제 마기 외방(F)과 천마 결계(V)까지 개방하여 신교의 5대 마공을 온전히 장악하여라.',
+        '마기가 조금씩 깨어나고 있구나. 단일 필살기(Q)와 정면 근접 타격(E)을 시전하여 내공의 폭발을 느껴 보아라.',
+        '좋다! 이제 천마의 대 광역기(V)를 개방하여 보아라. (중거리 마기 외방 F는 화경 경지에서 해금된다)',
         '기초 마공이 완성되었다. 협곡 외곽으로 나가 야수 3마리를 베어 피로 증명한 뒤, 본좌에게 [G] 키로 보고하라!'
       ],
       completeText: '가상하다, 제자여! 그대의 몸에 천마의 기운이 흐르기 시작했구나.\n본좌가 하사하는 수련도와 단약, 그리고 마교의 병기를 받아 이제 진정한 마존의 길로 나아가라!'
@@ -1513,15 +1516,15 @@
     },
     {
       id: 'SKILL_QE',
-      title: '입문 수련 ③: 회전·강타 무공',
-      desc: 'Q키(광역 회전 무공)와 E키(강기 내려찍기)를 각각 1회 이상 시전하십시오.',
-      hint: '💡 스킬: Q(주변 적 흡인 회전) · E(전방 도약 강타)를 각각 1회 사용하세요!'
+      title: '입문 수련 ③: 단일·근접 무공',
+      desc: 'Q키(단일 타겟 필살기)와 E키(정면·근접 강타)를 각각 1회 이상 시전하십시오.',
+      hint: '💡 스킬: Q(단일 적 집중 타격) · E(정면·근접 일섬)를 각각 1회 사용하세요!'
     },
     {
-      id: 'SKILL_FV',
-      title: '입문 수련 ④: 외방·결계 무공',
-      desc: 'F키(원거리 검기 발사)와 V키(호신 절대영역)를 각각 1회 이상 시전하십시오.',
-      hint: '💡 스킬: F(3갈래 관통 검기) · V(범위 지속 피해 + 기혈 회복)를 각각 1회 사용하세요!'
+      id: 'SKILL_V',
+      title: '입문 수련 ④: 대 광역기 개방',
+      desc: 'V키(대 광역기)를 1회 시전하십시오. (F 중거리 강기/어검술은 화경 이상 해금)',
+      hint: '💡 스킬: V(대 광역기 + 기혈 회복)를 1회 사용하세요! F 스킬은 화경 경지부터 해금됩니다.'
     },
     {
       id: 'FIRST_HUNT',
@@ -1580,58 +1583,46 @@
 
   const MARTIAL_ARTS = {
     JEONGPA: [
-      // 정파 - 기초 검법 (삼류·이류·일류)
-      { id: 'jp_s_0', iconId: 'jp_yukap', kind: '검법', name: '정파기본검법', simbeop: '청명심법 (淸明心法)', tier: '초입', reqRealm: 0, atkMult: 1.00, arcMult: 1.00, fxStyle: 'basic', fxColor: '#74c0fc', skills: ['정파회전검', '정파파산참', '정파일섬기', '정파호신진'], desc: '찌르기·베기 중심의 정교한 4타 기본 콤보.' },
-      { id: 'jp_s_1', iconId: 'jp_yukap', kind: '검법', name: '육합검법', simbeop: '청명심법 (淸明心法)', tier: '이류', reqRealm: 1, atkMult: 1.08, arcMult: 1.06, fxStyle: 'basic', fxColor: '#60a5fa', skills: ['육합회전검', '육합반격참', '육합일섬기', '육합호신진'], desc: '사방을 방어하며 반격하는 균형 잡힌 연계 검술.' },
-      { id: 'jp_s_2', iconId: 'jp_maehwa', kind: '검법', name: '매화검법', simbeop: '청명심법 (淸明心法)', tier: '일류', reqRealm: 2, atkMult: 1.18, arcMult: 1.14, fxStyle: 'maehwa', fxColor: '#f472b6', skills: ['매화선풍무', '낙화분신참', '매화검영', '매화호신진'], desc: '검끝에서 매화 잎 형태의 검영이 흩날리는 전방 광역 쾌검.' },
-      // 정파 - 상승 검법 (3종, 1:1 내공심법)
-      { id: 'jp_s_3', iconId: 'jp_maehwa', kind: '검법', name: '이십사수매화검 (二十四手梅花劍)', simbeop: '자하신공 (紫霞神功)', tier: '상승', reqRealm: 3, atkMult: 1.42, arcMult: 1.24, fxStyle: 'maehwa', fxColor: '#ff6b9d', trueColor: '#ff6b9d', skills: ['만화매화무', '자하낙화참', '매화검우', '자하매화진'], desc: '만발한 매화 검영에 보랏빛 자하진기를 실어 적의 호신강기를 뚫고 연환 타격하는 쾌검.' },
-      { id: 'jp_s_4', iconId: 'jp_taegeuk', kind: '검법', name: '태극혜검 (太極慧劍)', simbeop: '태극현공 (太極玄功)', tier: '상승', reqRealm: 3, atkMult: 1.48, arcMult: 1.28, fxStyle: 'taegeuk', fxColor: '#a5f3fc', trueColor: '#a5f3fc', skills: ['태극선풍무', '음양합벽참', '태극음양파', '태극팔괘진'], desc: '강유(剛柔)와 음양의 이치를 검끝에 담아 적의 공세를 흘려보내며 후딜레이 없이 반격하는 묘검.' },
-      { id: 'jp_s_5', iconId: 'jp_taegeuk', kind: '검법', name: '만검귀종 (萬劍歸宗)', simbeop: '순양무극공 (純陽無極功)', tier: '상승', reqRealm: 3, atkMult: 1.54, arcMult: 1.32, fxStyle: 'taegeuk', fxColor: '#fde047', trueColor: '#fde047', skills: ['만검선풍무', '천검강림참', '순양만검기', '만검절대영역'], desc: '순양의 진기로 허공에 무수한 기검(氣劍)을 응축해 전장을 일소하는 정파 최상승 검결.' },
-      // 정파 - 기초 도법 (삼류·이류·일류)
-      { id: 'jp_b_0', iconId: 'jp_palgwae', kind: '도법', name: '정파기본도법', simbeop: '청명심법 (淸明心法)', tier: '초입', reqRealm: 0, atkMult: 1.04, arcMult: 1.12, fxStyle: 'blade_basic', fxColor: '#fbbf24', skills: ['정파선풍도', '정파중격참', '정파도강파', '정파방어진'], desc: '크고 묵직하게 베어 내리는 3타 기본 콤보.' },
-      { id: 'jp_b_1', iconId: 'jp_palgwae', kind: '도법', name: '팔괘도법', simbeop: '청명심법 (淸明心法)', tier: '이류', reqRealm: 1, atkMult: 1.12, arcMult: 1.20, fxStyle: 'blade_basic', fxColor: '#fcc419', skills: ['팔괘선풍도', '팔괘진산벽', '팔괘도강파', '팔괘수호진'], desc: '팔방으로 회전하며 주변 적을 밀어내는(넉백) 광역 방어 도법.' },
-      { id: 'jp_b_2', iconId: 'jp_palgwae', kind: '도법', name: '복마도법', simbeop: '청명심법 (淸明心法)', tier: '일류', reqRealm: 2, atkMult: 1.22, arcMult: 1.24, fxStyle: 'blade_basic', fxColor: '#f59e0b', skills: ['복마회전도', '파사금강참', '복마황금파', '파사결계진'], desc: '황금빛 파사(破邪)의 기운을 실어 사파·마기 계열 적에게 추가 피해.' },
-      // 정파 - 상승 도법 (3종, 1:1 내공심법)
-      { id: 'jp_b_3', iconId: 'jp_cheongryong', kind: '도법', name: '춘추청룡도 (春秋靑龍刀)', simbeop: '청룡진기 (靑龍眞氣)', tier: '상승', reqRealm: 3, atkMult: 1.44, arcMult: 1.30, fxStyle: 'dragon', fxColor: '#38bdf8', trueColor: '#38bdf8', skills: ['청룡회천무', '청룡단악참', '청룡반월강', '청룡수호진'], desc: '청룡의 진기를 도신에 감아 거대한 반월 도기(刀氣)로 일직선상의 적을 양단하는 정통 패도.' },
-      { id: 'jp_b_4', iconId: 'jp_cheongryong', kind: '도법', name: '금강항마도 (金剛降魔刀)', simbeop: '금강불괴공 (金剛不壞功)', tier: '상승', reqRealm: 3, atkMult: 1.50, arcMult: 1.34, fxStyle: 'dragon', fxColor: '#eab308', trueColor: '#eab308', skills: ['금강회천무', '항마폭쇄참', '금강관통파', '금강불괴진'], desc: '불멸의 금강 호신강기로 경직을 무시하고 파사(破邪)의 일격을 꽂아 넣는 강맹한 도법.' },
-      { id: 'jp_b_5', iconId: 'jp_cheongryong', kind: '도법', name: '개천벽지도 (開天闢地刀)', simbeop: '무극천도공 (無極天道功)', tier: '상승', reqRealm: 3, atkMult: 1.58, arcMult: 1.38, fxStyle: 'dragon', fxColor: '#fde047', trueColor: '#fde047', skills: ['개천회천무', '벽지파산참', '황금개천강', '무극천도진'], desc: '무극의 천도(天道) 진기를 응축해 하늘과 대지를 동시에 가르는 황금 도강을 내리꽂는 절학.' }
+      // 정파 - 기초 무공 (각 1종)
+      { id: 'jp_s_0', iconId: 'jp_yukap', kind: '검법', name: '육합검법', simbeop: '청명심법 (淸明心法)', tier: '초입', reqRealm: 0, atkMult: 1.05, arcMult: 1.04, fxStyle: 'basic', fxColor: '#74c0fc', skills: ['육합일격', '육합파산참', '육합일섬기', '육합호신진'], desc: '사방을 방어하며 반격하는 정파의 정통 기초 검법.' },
+      // 정파 - 상승 검법 (3종, 1:1 내공심법 · 고유 에셋)
+      { id: 'jp_s_3', iconId: 'jp_s_3', kind: '검법', name: '이십사수매화검 (二十四手梅花劍)', simbeop: '자하신공 (紫霞神功)', tier: '상승', reqRealm: 3, atkMult: 1.42, arcMult: 1.24, fxStyle: 'maehwa', fxColor: '#ff6b9d', trueColor: '#ff6b9d', skills: ['만화일섬', '자하낙화참', '매화검우', '자하매화진'], desc: '만발한 매화 검영에 보랏빛 자하진기를 실어 적의 호신강기를 뚫고 연환 타격하는 쾌검.' },
+      { id: 'jp_s_4', iconId: 'jp_s_4', kind: '검법', name: '태극혜검 (太極慧劍)', simbeop: '태극현공 (太極玄功)', tier: '상승', reqRealm: 3, atkMult: 1.48, arcMult: 1.28, fxStyle: 'taegeuk', fxColor: '#a5f3fc', trueColor: '#a5f3fc', skills: ['태극일섬', '음양합벽참', '태극음양파', '태극팔괘진'], desc: '강유(剛柔)와 음양의 이치를 검끝에 담아 적의 공세를 흘려보내며 후딜레이 없이 반격하는 묘검.' },
+      { id: 'jp_s_5', iconId: 'jp_s_5', kind: '검법', name: '만검귀종 (萬劍歸宗)', simbeop: '순양무극공 (純陽無極功)', tier: '상승', reqRealm: 3, atkMult: 1.54, arcMult: 1.32, fxStyle: 'taegeuk', fxColor: '#fde047', trueColor: '#fde047', skills: ['만검일섬', '천검강림참', '순양만검기', '만검절대영역'], desc: '순양의 진기로 허공에 무수한 기검(氣劍)을 응축해 전장을 일소하는 정파 최상승 검결.' },
+      // 정파 - 기초 도법 (1종)
+      { id: 'jp_b_0', iconId: 'jp_palgwae', kind: '도법', name: '팔괘도법', simbeop: '청명심법 (淸明心法)', tier: '초입', reqRealm: 0, atkMult: 1.08, arcMult: 1.15, fxStyle: 'blade_basic', fxColor: '#fbbf24', skills: ['팔괘일격', '팔괘진산벽', '팔괘도강파', '팔괘수호진'], desc: '팔방의 이치를 담아 크고 묵직하게 베어 내리는 정파 기초 도법.' },
+      // 정파 - 상승 도법 (3종, 1:1 내공심법 · 고유 에셋)
+      { id: 'jp_b_3', iconId: 'jp_b_3', kind: '도법', name: '춘추청룡도 (春秋靑龍刀)', simbeop: '청룡진기 (靑龍眞氣)', tier: '상승', reqRealm: 3, atkMult: 1.44, arcMult: 1.30, fxStyle: 'dragon', fxColor: '#38bdf8', trueColor: '#38bdf8', skills: ['청룡일격', '청룡단악참', '청룡반월강', '청룡수호진'], desc: '청룡의 진기를 도신에 감아 거대한 반월 도기(刀氣)로 일직선상의 적을 양단하는 정통 패도.' },
+      { id: 'jp_b_4', iconId: 'jp_b_4', kind: '도법', name: '금강항마도 (金剛降魔刀)', simbeop: '금강불괴공 (金剛不壞功)', tier: '상승', reqRealm: 3, atkMult: 1.50, arcMult: 1.34, fxStyle: 'dragon', fxColor: '#eab308', trueColor: '#eab308', skills: ['금강일격', '항마폭쇄참', '금강관통파', '금강불괴진'], desc: '불멸의 금강 호신강기로 경직을 무시하고 파사(破邪)의 일격을 꽂아 넣는 강맹한 도법.' },
+      { id: 'jp_b_5', iconId: 'jp_b_5', kind: '도법', name: '개천벽지도 (開天闢地刀)', simbeop: '무극천도공 (無極天道功)', tier: '상승', reqRealm: 3, atkMult: 1.58, arcMult: 1.38, fxStyle: 'dragon', fxColor: '#fde047', trueColor: '#fde047', skills: ['개천일격', '벽지파산참', '황금개천강', '무극천도진'], desc: '무극의 천도(天道) 진기를 응축해 하늘과 대지를 동시에 가르는 황금 도강을 내리꽂는 절학.' }
     ],
     SAPA: [
-      // 사파 - 기초 검법 (삼류·이류·일류)
-      { id: 'sp_s_0', iconId: 'sp_heukho', kind: '검법', name: '흑사검법', simbeop: '흑풍심법 (黑風心法)', tier: '초입', reqRealm: 0, atkMult: 1.02, arcMult: 1.00, fxStyle: 'basic', fxColor: '#b197fc', skills: ['흑사선풍검', '흑사급소참', '흑사독기파', '흑사살기진'], desc: '급소를 노려 빠르게 찌르는 변칙적인 4타 기본 콤보.' },
-      { id: 'sp_s_1', iconId: 'sp_heukho', kind: '검법', name: '독사출동검', simbeop: '흑풍심법 (黑風心法)', tier: '이류', reqRealm: 1, atkMult: 1.10, arcMult: 1.05, fxStyle: 'basic', fxColor: '#20c997', skills: ['독사난무검', '독아출혈참', '맹독검기파', '독무결계진'], desc: '짧은 돌진과 함께 적에게 중독 및 출혈 디버프 부여.' },
-      { id: 'sp_s_2', iconId: 'sp_mukhyang', kind: '검법', name: '탈명연환검', simbeop: '흑풍심법 (黑風心法)', tier: '일류', reqRealm: 2, atkMult: 1.20, arcMult: 1.12, fxStyle: 'mukhyang', fxColor: '#a855f7', skills: ['탈명회전검', '배후기습참', '탈명연환기', '암살영역진'], desc: '적의 배후로 파고들어 빈틈을 찌르는 백어택·치명타 특화 검술.' },
-      // 사파 - 상승 검법 (3종, 1:1 내공심법)
-      { id: 'sp_s_3', iconId: 'sp_mukhyang', kind: '검법', name: '구음백골검 (九陰白骨劍)', simbeop: '구음절맥공 (九陰絕脈功)', tier: '상승', reqRealm: 3, atkMult: 1.44, arcMult: 1.22, fxStyle: 'mukhyang', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['구음한기무', '백골쇄신참', '구음음독파', '구음절맥진'], desc: '뼈를 얼리는 구음 한기와 음독 검기로 적의 경맥을 끊고 방어력을 무너뜨리는 음검.' },
-      { id: 'sp_s_4', iconId: 'sp_mukhyang', kind: '검법', name: '혈영탈명검 (血影奪命劍)', simbeop: '혈마흡성공 (血魔吸星功)', tier: '상승', reqRealm: 3, atkMult: 1.50, arcMult: 1.26, fxStyle: 'mukhyang', fxColor: '#f43f5e', trueColor: '#f43f5e', skills: ['혈영선풍무', '흡혈쇄골참', '혈영검기파', '혈영흡성진'], desc: '붉은 혈영(血影)을 남겨 적의 정기를 빨아들이고 출혈 상태에서 기혈을 흡수하는 마성 쾌검.' },
-      { id: 'sp_s_5', iconId: 'sp_mukhyang', kind: '검법', name: '멸혼무영검 (滅魂無影劍)', simbeop: '만독무형공 (萬毒無形功)', tier: '상승', reqRealm: 3, atkMult: 1.56, arcMult: 1.30, fxStyle: 'mukhyang', fxColor: '#fb7185', trueColor: '#fb7185', skills: ['무영분신무', '독아절명참', '만독무형파', '만독무형진'], desc: '소리도 그림자도 없이 만독의 기운을 실어 적의 혼백과 육신을 동시에 꿰뚫는 암살 절학.' },
-      // 사파 - 기초 도법 (삼류·이류·일류)
-      { id: 'sp_b_0', iconId: 'sp_gwangpung', kind: '도법', name: '흑호도법', simbeop: '흑풍심법 (黑風心法)', tier: '초입', reqRealm: 0, atkMult: 1.06, arcMult: 1.14, fxStyle: 'blade_basic', fxColor: '#fb923c', skills: ['흑호폭도무', '흑호내려찍기', '흑호도강파', '흑호수호진'], desc: '거칠고 묵직하게 찍어 누르는 실전 위주 3타 기본 콤보.' },
-      { id: 'sp_b_1', iconId: 'sp_gwangpung', kind: '도법', name: '광풍도법', simbeop: '흑풍심법 (黑風心法)', tier: '이류', reqRealm: 1, atkMult: 1.14, arcMult: 1.22, fxStyle: 'blade_basic', fxColor: '#20c997', skills: ['광풍선풍도', '질풍파쇄참', '광풍질주파', '폭풍혈진'], desc: '회오리처럼 도를 휘두르며 주변 적을 끌어당기는 난전형 도법.' },
-      { id: 'sp_b_2', iconId: 'sp_sura', kind: '도법', name: '질풍파쇄도', simbeop: '흑풍심법 (黑風心法)', tier: '일류', reqRealm: 2, atkMult: 1.24, arcMult: 1.26, fxStyle: 'poison_blade', fxColor: '#f59e0b', skills: ['질풍회전도', '가드파쇄참', '질풍충격파', '파쇄살기진'], desc: '적의 가드(방어)를 강제로 부수고 기절(스턴)을 유발하는 강타.' },
-      // 사파 - 상승 도법 (3종, 1:1 내공심법)
-      { id: 'sp_b_3', iconId: 'sp_sura', kind: '도법', name: '혈풍아비도 (血風阿鼻刀)', simbeop: '혈풍광기공 (血風狂氣功)', tier: '상승', reqRealm: 3, atkMult: 1.46, arcMult: 1.30, fxStyle: 'poison_blade', fxColor: '#ef4444', trueColor: '#ef4444', skills: ['혈풍선풍무', '혈기폭발참', '혈풍쇄도강', '혈풍아비진'], desc: '광기 어린 혈풍을 일으켜 사방의 적에게 끊임없는 출혈과 아비규환을 선사하는 난전 도법.' },
-      { id: 'sp_b_4', iconId: 'sp_sura', kind: '도법', name: '수라역혈도 (修羅逆血刀)', simbeop: '수라전투경 (修羅戰鬪經)', tier: '상승', reqRealm: 3, atkMult: 1.52, arcMult: 1.34, fxStyle: 'poison_blade', fxColor: '#f97316', trueColor: '#f97316', skills: ['수라월륜무', '역혈강타참', '수라혈월파', '수라투전진'], desc: '혈맥을 역류시켜 폭발적인 투기(鬪氣)를 끌어내고 타격마다 적의 내력을 태워버리는 수라 도법.' },
-      { id: 'sp_b_5', iconId: 'sp_sura', kind: '도법', name: '패왕멸세도 (霸王滅世刀)', simbeop: '패왕진천공 (霸王震天功)', tier: '상승', reqRealm: 3, atkMult: 1.60, arcMult: 1.38, fxStyle: 'poison_blade', fxColor: '#fbbf24', trueColor: '#fbbf24', skills: ['패왕멸세무', '진천분쇄참', '멸세혈풍도강', '패왕진천진'], desc: '진천(震天)의 패기로 체력이 낮을수록 위력이 폭증하며 전방 모든 적을 일격에 분쇄하는 패왕 절학.' }
+      // 사파 - 기초 검법 (1종)
+      { id: 'sp_s_0', iconId: 'sp_heukho', kind: '검법', name: '흑사검법', simbeop: '흑풍심법 (黑風心法)', tier: '초입', reqRealm: 0, atkMult: 1.05, arcMult: 1.02, fxStyle: 'basic', fxColor: '#b197fc', skills: ['흑사급소격', '흑사연격참', '흑사독기파', '흑사살기진'], desc: '급소를 노려 빠르게 찌르는 사파의 변칙 기초 검법.' },
+      // 사파 - 상승 검법 (3종, 1:1 내공심법 · 고유 에셋)
+      { id: 'sp_s_3', iconId: 'sp_s_3', kind: '검법', name: '구음백골검 (九陰白骨劍)', simbeop: '구음절맥공 (九陰絕脈功)', tier: '상승', reqRealm: 3, isPoison: true, atkMult: 1.44, arcMult: 1.22, fxStyle: 'mukhyang', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['구음절맥격', '백골쇄신참', '구음음독파', '구음절맥진'], desc: '뼈를 얼리는 구음 한기와 음독 검기로 적에게 지속 독 피해를 입히는 음검.' },
+      { id: 'sp_s_4', iconId: 'sp_s_4', kind: '검법', name: '혈영탈명검 (血影奪命劍)', simbeop: '혈마흡성공 (血魔吸星功)', tier: '상승', reqRealm: 3, atkMult: 1.50, arcMult: 1.26, fxStyle: 'mukhyang', fxColor: '#f43f5e', trueColor: '#f43f5e', skills: ['혈영탈명격', '흡혈쇄골참', '혈영검기파', '혈영흡성진'], desc: '붉은 혈영(血影)을 남겨 적의 정기를 빨아들이고 출혈 상태에서 기혈을 흡수하는 마성 쾌검.' },
+      { id: 'sp_s_5', iconId: 'sp_s_5', kind: '검법', name: '멸혼무영검 (滅魂無影劍)', simbeop: '만독무형공 (萬毒無形功)', tier: '상승', reqRealm: 3, isPoison: true, atkMult: 1.56, arcMult: 1.30, fxStyle: 'mukhyang', fxColor: '#34d399', trueColor: '#34d399', skills: ['만독암살격', '독아절명참', '만독무형파', '만독무형진'], desc: '소리도 그림자도 없이 만독의 기운을 실어 적에게 치명적인 맹독 지속 피해를 입히는 암살 절학.' },
+      // 사파 - 기초 도법 (1종)
+      { id: 'sp_b_0', iconId: 'sp_gwangpung', kind: '도법', name: '흑호도법', simbeop: '흑풍심법 (黑風心法)', tier: '초입', reqRealm: 0, atkMult: 1.08, arcMult: 1.15, fxStyle: 'blade_basic', fxColor: '#fb923c', skills: ['흑호폭격', '흑호내려찍기', '흑호도강파', '흑호수호진'], desc: '거칠고 묵직하게 찍어 누르는 사파 실전 기초 도법.' },
+      // 사파 - 상승 도법 (3종, 1:1 내공심법 · 고유 에셋)
+      { id: 'sp_b_3', iconId: 'sp_b_3', kind: '도법', name: '혈풍아비도 (血風阿鼻刀)', simbeop: '혈풍광기공 (血風狂氣功)', tier: '상승', reqRealm: 3, isPoison: true, atkMult: 1.46, arcMult: 1.30, fxStyle: 'poison_blade', fxColor: '#ef4444', trueColor: '#ef4444', skills: ['혈풍강타', '혈기폭발참', '혈풍쇄도강', '혈풍아비진'], desc: '광기 어린 혈풍을 일으켜 사방의 적에게 끊임없는 출혈·혈독 지속 피해를 선사하는 난전 도법.' },
+      { id: 'sp_b_4', iconId: 'sp_b_4', kind: '도법', name: '수라역혈도 (修羅逆血刀)', simbeop: '수라전투경 (修羅戰鬪經)', tier: '상승', reqRealm: 3, atkMult: 1.52, arcMult: 1.34, fxStyle: 'poison_blade', fxColor: '#f97316', trueColor: '#f97316', skills: ['수라필살', '역혈강타참', '수라혈월파', '수라투전진'], desc: '혈맥을 역류시켜 폭발적인 투기(鬪氣)를 끌어내고 타격마다 적의 내력을 태워버리는 수라 도법.' },
+      { id: 'sp_b_5', iconId: 'sp_b_5', kind: '도법', name: '패왕멸세도 (霸王滅世刀)', simbeop: '패왕진천공 (霸王震天功)', tier: '상승', reqRealm: 3, atkMult: 1.60, arcMult: 1.38, fxStyle: 'poison_blade', fxColor: '#fbbf24', trueColor: '#fbbf24', skills: ['패왕일격', '진천분쇄참', '멸세혈풍도강', '패왕진천진'], desc: '진천(震天)의 패기로 체력이 낮을수록 위력이 폭증하며 전방 모든 적을 일격에 분쇄하는 패왕 절학.' }
     ],
     CHEONMA: [
-      // 천마신교 - 기초 검법 (삼류·이류·일류)
-      { id: 'cm_s_0', iconId: 'cm_mahyeol', kind: '검법', name: '마혼검법', simbeop: '소마공 (小魔功)', tier: '입문', reqRealm: 0, atkMult: 1.04, arcMult: 1.00, fxStyle: 'basic', fxColor: '#ff6b6b', skills: ['마혼선풍검', '마혼일격참', '마혼검기파', '마혼결계'], desc: '감정을 배제하고 최소한의 움직임으로 적을 베는 기본 콤보.' },
-      { id: 'cm_s_1', iconId: 'cm_mahyeol', kind: '검법', name: '흑염검결', simbeop: '소마공 (小魔功)', tier: '입마', reqRealm: 1, atkMult: 1.12, arcMult: 1.06, fxStyle: 'basic', fxColor: '#e11d48', skills: ['흑염선풍무', '흑염관통참', '흑염마기파', '흑염수호진'], desc: '검신에 칠흑 같은 마기를 둘러 추가 암흑 피해 부여.' },
-      { id: 'cm_s_2', iconId: 'cm_hyulryong', kind: '검법', name: '혈마검법', simbeop: '소마공 (小魔功)', tier: '마장', reqRealm: 2, atkMult: 1.22, arcMult: 1.14, fxStyle: 'blood_dragon', fxColor: '#dc2626', skills: ['혈마회전무', '혈마폭발참', '혈마연쇄파', '혈마영역진'], desc: '적을 벨 때마다 붉은 마기가 폭발하며 주변 적에게 연쇄 피해.' },
-      // 천마신교 - 상승 검법 (3종, 1:1 내공심법)
-      { id: 'cm_s_3', iconId: 'cm_hyulryong', kind: '검법', name: '천마강림검 (天魔降臨劍)', simbeop: '천마위압공 (天魔威壓功)', tier: '상승', reqRealm: 3, atkMult: 1.46, arcMult: 1.24, fxStyle: 'blood_dragon', fxColor: '#ff4d4d', trueColor: '#ff4d4d', skills: ['천마선풍무', '천마강림참', '흑천검우파', '천마위압진'], desc: '천마의 위압으로 적을 무릎 꿇리고 하늘에서 검은 검기를 쏟아내어 광역 제압하는 신교 검결.' },
-      { id: 'cm_s_4', iconId: 'cm_hyulryong', kind: '검법', name: '만마흡성검 (萬魔吸星劍)', simbeop: '만마귀종공 (萬魔歸宗功)', tier: '상승', reqRealm: 3, atkMult: 1.52, arcMult: 1.28, fxStyle: 'blood_dragon', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['만마회천무', '만마흡성참', '칠흑검강파', '만마귀종진'], desc: '만마의 기운을 검강에 응축해 소용돌이를 일으키며 적의 내력과 투사체를 집어삼키는 마검.' },
-      { id: 'cm_s_5', iconId: 'cm_hyulryong', kind: '검법', name: '천마멸세검 (天魔滅世劍)', simbeop: '대천마신공 (大天魔神功)', tier: '상승', reqRealm: 3, atkMult: 1.58, arcMult: 1.32, fxStyle: 'blood_dragon', fxColor: '#fde047', trueColor: '#fde047', skills: ['천마멸세무', '멸세일검참', '천마멸세기', '대천마영역'], desc: '대천마신공의 극의로 순수한 파괴의 일검을 펼쳐 화면 전체를 가르는 천마신교 최강 검학.' },
-      // 천마신교 - 기초 도법 (삼류·이류·일류)
-      { id: 'cm_b_0', iconId: 'cm_sura', kind: '도법', name: '흑혈도법', simbeop: '소마공 (小魔功)', tier: '입문', reqRealm: 0, atkMult: 1.08, arcMult: 1.14, fxStyle: 'blade_basic', fxColor: '#ff922b', skills: ['흑혈선풍무', '흑혈돌진참', '흑혈도강파', '흑혈결계'], desc: '전진하며 묵직하게 베어 가르는 돌진형 기본 콤보.' },
-      { id: 'cm_b_1', iconId: 'cm_sura', kind: '도법', name: '단혼도법', simbeop: '소마공 (小魔功)', tier: '입마', reqRealm: 1, atkMult: 1.16, arcMult: 1.20, fxStyle: 'blade_basic', fxColor: '#f97316', skills: ['단혼회전도', '호신관통참', '단혼열파', '단혼살기진'], desc: '적의 호신강기를 찢어버리는 관통 특화 강타.' },
-      { id: 'cm_b_2', iconId: 'cm_noejon', kind: '도법', name: '아수라도법', simbeop: '소마공 (小魔功)', tier: '마장', reqRealm: 2, atkMult: 1.26, arcMult: 1.26, fxStyle: 'thunder_blade', fxColor: '#ef4444', skills: ['아수라난무', '염라단도참', '아수라폭열파', '수라염옥진'], desc: '살기를 극대화해 미친 듯이 몰아치는 다단 히트 난무 도법.' },
-      // 천마신교 - 상승 도법 (3종, 1:1 내공심법)
-      { id: 'cm_b_3', iconId: 'cm_noejon', kind: '도법', name: '혈해무변도 (血海無邊刀)', simbeop: '혈해마공 (血海魔功)', tier: '상승', reqRealm: 3, atkMult: 1.48, arcMult: 1.30, fxStyle: 'thunder_blade', fxColor: '#dc2626', trueColor: '#dc2626', skills: ['혈해선풍도', '혈해붕괴참', '혈해광란파', '혈해무변진'], desc: '끝없는 혈해의 마기를 도에 실어 땅을 내리찍고 붉고 검은 마기의 해일을 방출하는 도법.' },
-      { id: 'cm_b_4', iconId: 'cm_noejon', kind: '도법', name: '뇌전파왕도 (雷電破王刀)', simbeop: '흑뇌신공 (黑雷神功)', tier: '상승', reqRealm: 3, atkMult: 1.54, arcMult: 1.34, fxStyle: 'thunder_blade', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['뇌전폭풍무', '흑뇌파강참', '흑뇌전격파', '천마뇌옥진'], desc: '칠흑의 흑뇌(黑雷)를 휘감아 적의 방어 판정을 찢고 전격처럼 폭발시키는 파괴 도법.' },
-      { id: 'cm_b_5', iconId: 'cm_noejon', kind: '도법', name: '천마군림도 (天魔君臨刀)', simbeop: '천마군림공 (天魔君臨功)', tier: '상승', reqRealm: 3, atkMult: 1.62, arcMult: 1.38, fxStyle: 'thunder_blade', fxColor: '#fde047', trueColor: '#fde047', skills: ['천마군림무', '천지양단참', '멸세마도강', '천마현신영역'], desc: '천마의 현신이 강림해 대지와 하늘을 동시에 양단하는 천마신교 지존 도법.' }
+      // 천마신교 - 기초 검법 (1종)
+      { id: 'cm_s_0', iconId: 'cm_mahyeol', kind: '검법', name: '혈마검법', simbeop: '소마공 (小魔功)', tier: '초입', reqRealm: 0, atkMult: 1.06, arcMult: 1.04, fxStyle: 'blood_dragon', fxColor: '#dc2626', skills: ['혈마단격', '혈마폭발참', '혈마연쇄파', '혈마영역진'], desc: '적을 벨 때마다 붉은 마기가 솟구치는 천마신교 기초 검법.' },
+      // 천마신교 - 상승 검법 (3종, 1:1 내공심법 · 고유 에셋)
+      { id: 'cm_s_3', iconId: 'cm_s_3', kind: '검법', name: '천마강림검 (天魔降臨劍)', simbeop: '천마위압공 (天魔威壓功)', tier: '상승', reqRealm: 3, atkMult: 1.46, arcMult: 1.24, fxStyle: 'blood_dragon', fxColor: '#ff4d4d', trueColor: '#ff4d4d', skills: ['천마단격', '천마강림참', '흑천검우파', '천마위압진'], desc: '천마의 위압으로 적을 무릎 꿇리고 하늘에서 검은 검기를 쏟아내어 광역 제압하는 신교 검결.' },
+      { id: 'cm_s_4', iconId: 'cm_s_4', kind: '검법', name: '만마흡성검 (萬魔吸星劍)', simbeop: '만마귀종공 (萬魔歸宗功)', tier: '상승', reqRealm: 3, atkMult: 1.52, arcMult: 1.28, fxStyle: 'blood_dragon', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['만마일섬', '만마흡성참', '칠흑검강파', '만마귀종진'], desc: '만마의 기운을 검강에 응축해 소용돌이를 일으키며 적의 내력과 투사체를 집어삼키는 마검.' },
+      { id: 'cm_s_5', iconId: 'cm_s_5', kind: '검법', name: '천마멸세검 (天魔滅世劍)', simbeop: '대천마신공 (大天魔神功)', tier: '상승', reqRealm: 3, atkMult: 1.58, arcMult: 1.32, fxStyle: 'blood_dragon', fxColor: '#fde047', trueColor: '#fde047', skills: ['천마멸격', '멸세일검참', '천마멸세기', '대천마영역'], desc: '대천마신공의 극의로 순수한 파괴의 일검을 펼쳐 화면 전체를 가르는 천마신교 최강 검학.' },
+      // 천마신교 - 기초 도법 (1종)
+      { id: 'cm_b_0', iconId: 'cm_sura', kind: '도법', name: '흑혈도법', simbeop: '소마공 (小魔功)', tier: '초입', reqRealm: 0, atkMult: 1.08, arcMult: 1.14, fxStyle: 'blade_basic', fxColor: '#ff922b', skills: ['흑혈일격', '흑혈돌진참', '흑혈도강파', '흑혈결계'], desc: '전진하며 묵직하게 베어 가르는 천마신교 기초 도법.' },
+      // 천마신교 - 상승 도법 (3종, 1:1 내공심법 · 고유 에셋)
+      { id: 'cm_b_3', iconId: 'cm_b_3', kind: '도법', name: '혈해무변도 (血海無邊刀)', simbeop: '혈해마공 (血海魔功)', tier: '상승', reqRealm: 3, atkMult: 1.48, arcMult: 1.30, fxStyle: 'thunder_blade', fxColor: '#dc2626', trueColor: '#dc2626', skills: ['혈해단격', '혈해붕괴참', '혈해광란파', '혈해무변진'], desc: '끝없는 혈해의 마기를 도에 실어 땅을 내리찍고 붉고 검은 마기의 해일을 방출하는 도법.' },
+      { id: 'cm_b_4', iconId: 'cm_b_4', kind: '도법', name: '뇌전파왕도 (雷電破王刀)', simbeop: '흑뇌신공 (黑雷神功)', tier: '상승', reqRealm: 3, atkMult: 1.54, arcMult: 1.34, fxStyle: 'thunder_blade', fxColor: '#c084fc', trueColor: '#c084fc', skills: ['흑뇌일격', '흑뇌파강참', '흑뇌전격파', '천마뇌옥진'], desc: '칠흑의 흑뇌(黑雷)를 휘감아 적의 방어 판정을 찢고 전격처럼 폭발시키는 파괴 도법.' },
+      { id: 'cm_b_5', iconId: 'cm_b_5', kind: '도법', name: '천마군림도 (天魔君臨刀)', simbeop: '천마군림공 (天魔君臨功)', tier: '상승', reqRealm: 3, atkMult: 1.62, arcMult: 1.38, fxStyle: 'thunder_blade', fxColor: '#fde047', trueColor: '#fde047', skills: ['군림일격', '천지양단참', '멸세마도강', '천마현신영역'], desc: '천마의 현신이 강림해 대지와 하늘을 동시에 양단하는 천마신교 지존 도법.' }
     ]
   };
 
@@ -1665,10 +1656,10 @@
         { step: 3, dmg: 58, range: 158, arc: Math.PI * 1.35, cd: 0.42, lunge: 230, shake: 12, hitstop: 0.055, color: '#ff6b6b' }
       ],
       SKILLS: {
-        WHIRLWIND: { COST: 25, COOLDOWN: 4.5, DURATION: 1.45, TICK_INTERVAL: 0.16, RADIUS: 152, PULL_RADIUS: 225, PULL_FORCE: 240, DMG_PER_TICK: 19, MOVE_MULT: 1.15 },
-        RIFT_SLAM: { COST: 30, COOLDOWN: 6.0, CAST_DELAY: 0.26, LEAP_DIST: 135, RADIUS: 215, DMG: 98, STUN_DURATION: 1.25 },
+        WHIRLWIND: { COST: 20, COOLDOWN: 3.5, DURATION: 0.28, TICK_INTERVAL: 0.28, RADIUS: 220, PULL_RADIUS: 0, PULL_FORCE: 0, DMG_PER_TICK: 112, MOVE_MULT: 1.0 },
+        RIFT_SLAM: { COST: 26, COOLDOWN: 5.0, CAST_DELAY: 0.20, LEAP_DIST: 52, RADIUS: 115, DMG: 105, STUN_DURATION: 1.1 },
         SWORD_WAVE: { COST: 22, COOLDOWN: 3.2, SPEED: 620, LIFE: 0.75, RADIUS: 26, DMG: 52 },
-        SWORD_DOMAIN: { COST: 45, COOLDOWN: 10.0, DURATION: 3.0, TICK_INTERVAL: 0.38, RADIUS: 230, DMG_PER_TICK: 28, HEAL_PER_TICK: 8 }
+        SWORD_DOMAIN: { COST: 45, COOLDOWN: 10.0, DURATION: 3.0, TICK_INTERVAL: 0.38, RADIUS: 245, DMG_PER_TICK: 32, HEAL_PER_TICK: 8 }
       }
     }
   };
@@ -1988,13 +1979,12 @@
       if (p.q >= 1 && p.e >= 1) {
         player.tutorialStep = 3;
         sound.playLoot(true);
-        spawnFloatingText(player.x, player.y - 44, '✅ 입문 ③ 완료! 다음: F · V 무공 시전', '#74c0fc', 17);
+        spawnFloatingText(player.x, player.y - 44, '✅ 입문 ③ 완료! 다음: V 대 광역기 시전', '#74c0fc', 17);
       }
       updateHUD(true);
     } else if (step === 3) {
-      if (action === 'F') p.f = Math.min(1, p.f + 1);
       if (action === 'V') p.v = Math.min(1, p.v + 1);
-      if (p.f >= 1 && p.v >= 1) {
+      if (p.v >= 1) {
         player.tutorialStep = 4;
         sound.playLoot(true);
         spawnFloatingText(player.x, player.y - 44, '✅ 입문 ④ 완료! 외곽 야수 3마리 토벌 후 스승 보고!', '#ffe066', 17);
@@ -2945,14 +2935,36 @@
   function tryWhirlwind() {
     if (!state.running || state.invOpen || player.whirlCooldown > 0) return;
     if (isSkillBusy()) { queueSkill('WHIRL'); return; }
-    const spec = CONFIG.PLAYER.SKILLS.WHIRLWIND, vfx = getRealmVfxLevel();
+    const spec = CONFIG.PLAYER.SKILLS.WHIRLWIND, gear = getGearStats(), mTier = getMartialTier();
+    const m = getCurrentMartial(), isJin = isJinMartial(m), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
     if (player.stamina < spec.COST) { spawnFloatingText(player.x, player.y, '내공 부족!', '#4dabf7', 14); return; }
-    const durBonus = vfx.tier >= 7 ? 0.55 : 0; // 생사경: 무형무공 타격 시간 연장
-    player.stamina -= spec.COST; player.whirlTimer = spec.DURATION + durBonus; player.whirlTickTimer = 0; player.whirlCooldown = spec.COOLDOWN; player.whirlSpinAngle = player.angle;
+    const target = findNearestEnemy(spec.RADIUS);
+    if (target) player.angle = Math.atan2(target.y - player.y, target.x - player.x);
+    player.stamina -= spec.COST;
+    player.whirlCooldown = spec.COOLDOWN;
+    player.swingAnim = 0.28; player.swingMax = 0.28; player.swingDir = 1; player.skillCastLock = 0.22;
     gainMartialExp(3);
     const skName = getActiveSkillName(1);
-    sound.speakSkill(skName);
-    spawnFloatingText(player.x, player.y - 20, `${skName}!`, state.faction.themeColor, 17); triggerShake(6, 0.2);
+    const fxCol = getRealmFxColor(vfx, m, isAwk || isJin);
+    const jinPowerMult = isJin ? 1.25 : 1.0;
+    sound.playSlash(3); sound.speakSkill(skName);
+    triggerShake(5, 0.14);
+    slashes.push({ x: player.x, y: player.y, angle: player.angle, range: 135, arc: Math.PI * 0.42, step: 3, isHigh: vfx.tier >= 4 || isAwk || isJin, martialId: m.iconId || m.id, fxStyle: m.fxStyle, isAwk: isAwk || isJin, vfxTier: vfx.tier, qiStage: vfx.qiStage, vfxScale: vfx.scale, vfxAlpha: vfx.alpha, color: fxCol, life: 0.24, maxLife: 0.24 });
+    if (target && target.hp > 0) {
+      const isCrit = Math.random() < gear.critChance + 0.15;
+      const dmgMult = (1 + mTier * 0.14) * (m.atkMult || 1.0) * vfx.powerMult * jinPowerMult;
+      const dmg = Math.round((spec.DMG_PER_TICK * dmgMult + gear.bonusAtk * 1.9 * vfx.powerMult * jinPowerMult) * (isCrit ? 1.5 : 1));
+      damageEnemy(target, dmg, player.angle, isCrit, 220, 0.45);
+      spawnParticles(target.x, target.y, fxCol, 14, 240);
+      if (m.isPoison) {
+        target.poisonTimer = 4.0; target.poisonTick = 0.45;
+        target.poisonDmg = Math.round((14 + gear.bonusAtk * 0.45 + mTier * 7) * vfx.powerMult * jinPowerMult);
+        spawnFloatingText(target.x, target.y - 26, '맹독 침투!', '#20c997', 14);
+      }
+      spawnFloatingText(player.x, player.y - 24, `${skName}!`, fxCol, 17);
+    } else {
+      spawnFloatingText(player.x, player.y - 24, `${skName} (단일 일격)`, fxCol, 16);
+    }
     advanceTutorial('Q');
   }
 
@@ -3048,14 +3060,16 @@
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
-      if (dist <= effRadius + e.radius) {
+      let angleDiff = Math.atan2(dy, dx) - player.angle;
+      while (angleDiff > Math.PI) angleDiff -= Math.PI * 2; while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+      if (dist <= effRadius + e.radius && (dist < 68 || Math.abs(angleDiff) <= Math.PI * 0.45)) {
         const dmg = Math.round((((spec.DMG * (1 + mTier * 0.14)) + gear.bonusAtk * 2.0) * (m.atkMult || 1.0)) * vfx.powerMult * jinPowerMult);
-        damageEnemy(e, dmg, dist > 1 ? Math.atan2(dy, dx) : player.angle, true, 340, spec.STUN_DURATION + (vfx.tier >= 7 ? 0.35 : 0));
-        if (state.faction.key === 'SAPA') {
-          e.poisonTimer = 3.5; e.poisonTick = 0.5; e.poisonDmg = Math.round((10 + gear.bonusAtk * 0.35 + mTier * 6) * vfx.powerMult * jinPowerMult);
+        damageEnemy(e, dmg, dist > 1 ? Math.atan2(dy, dx) : player.angle, true, 260, spec.STUN_DURATION + (vfx.tier >= 7 ? 0.35 : 0));
+        if (m.isPoison || state.faction.key === 'SAPA') {
+          e.poisonTimer = 3.8; e.poisonTick = 0.45; e.poisonDmg = Math.round((12 + gear.bonusAtk * 0.38 + mTier * 6) * vfx.powerMult * jinPowerMult);
           spawnFloatingText(e.x, e.y - 26, '흑살 맹독!', '#20c997', 14);
         } else {
-          spawnFloatingText(e.x, e.y - 26, vfx.tier >= 5 ? '검강 파열!' : (vfx.tier >= 3 ? '검기 진동!' : '강타!'), fxCol, 14);
+          spawnFloatingText(e.x, e.y - 26, vfx.tier >= 5 ? '검강 파열!' : (vfx.tier >= 3 ? '검기 진동!' : '근접 일섬!'), fxCol, 14);
         }
       }
     }
@@ -3063,6 +3077,10 @@
 
   function trySwordWave(isMobileAutoAim = false) {
     if (!state.running || state.invOpen || player.waveCooldown > 0) return;
+    if (player.realmIdx < 5) {
+      if (!isMobileAutoAim) spawnFloatingText(player.x, player.y - 24, '🔒 화경(초절정 이상) 도달 시 해금!', '#adb5bd', 15);
+      return;
+    }
     if (isSkillBusy()) { queueSkill('WAVE', isMobileAutoAim); return; }
     const spec = CONFIG.PLAYER.SKILLS.SWORD_WAVE, mTier = getMartialTier();
     const m = getCurrentMartial(), isJin = isJinMartial(m), isAwk = player.awakened && isHighestMartial(m), vfx = getRealmVfxLevel();
@@ -3156,6 +3174,11 @@
         const isCrit = Math.random() < (gear.critChance + (state.faction.key === 'SAPA' ? 0.15 : 0));
         const dmgMult = (state.faction.key === 'CHEONMA' ? 1.2 : 1.0) * (1 + mTier * 0.12) * vfx.powerMult * jinPowerMult;
         damageEnemy(e, Math.round((spec.DMG_PER_TICK * dmgMult + gear.bonusAtk * 0.85 * vfx.powerMult * jinPowerMult) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx), isCrit, 65, 0.22);
+        if (m.isPoison) {
+          e.poisonTimer = 4.0;
+          e.poisonTick = e.poisonTick > 0 ? e.poisonTick : 0.45;
+          e.poisonDmg = Math.round((14 + gear.bonusAtk * 0.42 + mTier * 6) * vfx.powerMult * jinPowerMult);
+        }
       }
     }
   }
@@ -3450,7 +3473,7 @@
           tryRiftSlam(true);
         } else if (player.whirlCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.WHIRLWIND.COST && distToEnemy <= 165) {
           tryWhirlwind();
-        } else if (player.waveCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_WAVE.COST && distToEnemy <= 350) {
+        } else if (player.realmIdx >= 5 && player.waveCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_WAVE.COST && distToEnemy <= 350) {
           trySwordWave(true);
         } else if (distToEnemy <= 155) {
           tryAttack(true);
@@ -3670,7 +3693,7 @@
       const jinRangeMult = isJin ? 1.16 : 1.0;
       const effR = CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.RADIUS * (0.74 + Math.min(vfx.tier, 6) * 0.08) * jinRangeMult;
       const mKey = curM.iconId || curM.id;
-      const domImg = vfx.tier >= 4 ? (spriteAssets.vfx[`domain_${mKey}`] || spriteAssets.vfx[`domain_${state.faction.key.toLowerCase()}`]) : null;
+      const domImg = spriteAssets.vfx[`domain_${mKey}`] || spriteAssets.vfx[`domain_${state.faction.key.toLowerCase()}`] || null;
       ctx.save(); ctx.translate(dp.x, dp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
       if (domImg) {
         ctx.globalAlpha = (0.48 + (vfx.tier - 3) * 0.1) + Math.sin(state.time * 6) * 0.08;
@@ -4634,7 +4657,7 @@
       if (player.tutorialStep === 0) progStr = `이동: ${tp.movedDist >= 1 ? '완료' : '대기'} · 경공(Space): ${Math.min(1, tp.dash)} / 1`;
       else if (player.tutorialStep === 1) progStr = `기본 공격(좌클릭/J): ${tp.attack} / 3`;
       else if (player.tutorialStep === 2) progStr = `Q 사용: ${tp.q} / 1 · E 사용: ${tp.e} / 1`;
-      else if (player.tutorialStep === 3) progStr = `F 사용: ${tp.f} / 1 · V 사용: ${tp.v} / 1`;
+      else if (player.tutorialStep === 3) progStr = `V(대 광역기) 사용: ${tp.v} / 1 (F는 화경 해금)`;
       else progStr = tp.kills >= 3 ? '✅ 토벌 완료! 스승에게 돌아가 [G] 보고하세요!' : `외곽 야수 토벌: ${tp.kills} / 3 마리`;
       _setText('uiQuestProg', progStr);
     } else {
@@ -4696,6 +4719,8 @@
     updateSkillSlot(player.whirlCooldown, CONFIG.PLAYER.SKILLS.WHIRLWIND.COOLDOWN, 'cdWhirl', 'txtWhirl');
     updateSkillSlot(player.slamCooldown, CONFIG.PLAYER.SKILLS.RIFT_SLAM.COOLDOWN, 'cdSlam', 'txtSlam');
     updateSkillSlot(player.waveCooldown, CONFIG.PLAYER.SKILLS.SWORD_WAVE.COOLDOWN, 'cdWave', 'txtWave');
+    const lockWaveEl = _getEl('lockWave');
+    if (lockWaveEl) lockWaveEl.style.display = player.realmIdx < 5 ? 'flex' : 'none';
     updateSkillSlot(player.domainCooldown, CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COOLDOWN, 'cdDomain', 'txtDomain');
     updateSkillSlot(player.dashCooldown, CONFIG.PLAYER.DASH_COOLDOWN, 'cdDash', 'txtDash');
     _setHeight('cdPotion', Math.max(0, player.potionCooldown / 3.0) * 100);
