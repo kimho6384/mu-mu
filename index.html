@@ -1651,7 +1651,9 @@
   };
 
   const CONFIG = {
-    ARENA_RADIUS: 1150,
+    ARENA_RADIUS: 1725,
+    SAFE_ZONE: { x: 0, y: -70, radius: 340 },
+    MINI_BOSS_SPAWN: { x: 1120, y: 780 },
     ISO_SCALE_Y: 0.66,
     PLAYER: {
       SPEED: 192, BASE_MAX_HP: 130, MAX_STAMINA: 100, STAMINA_REGEN: 32,
@@ -1748,13 +1750,24 @@
     worldProps.push({ kind: 'DUMMY', x: -115, y: -75, scale: 1.0, colR: 16 });
     worldProps.push({ kind: 'DUMMY', x: 115, y: -75, scale: 1.0, colR: 16 });
 
-    for (let i = 0; i < 52; i++) {
+    // 미니보스 고정 출현 구역 주변 랜드마크 (혈투장)
+    const mb = CONFIG.MINI_BOSS_SPAWN;
+    for (let i = 0; i < 4; i++) {
+      const a = (Math.PI / 4) + (i * Math.PI / 2);
+      worldProps.push({ kind: 'ROCK', x: mb.x + Math.cos(a) * 165, y: mb.y + Math.sin(a) * 165, scale: 1.15, colR: 18 });
+    }
+    worldProps.push({ kind: 'BRAZIER_URN', x: mb.x - 110, y: mb.y - 95, scale: 1.1, colR: 12 });
+    worldProps.push({ kind: 'BRAZIER_URN', x: mb.x + 110, y: mb.y - 95, scale: 1.1, colR: 12 });
+
+    for (let i = 0; i < 115; i++) {
       const a = Math.random() * Math.PI * 2;
-      const d = 240 + Math.random() * (CONFIG.ARENA_RADIUS - 300);
+      const d = 360 + Math.random() * (CONFIG.ARENA_RADIUS - 440);
+      const px = Math.cos(a) * d, py = Math.sin(a) * d;
+      if (Math.hypot(px - mb.x, py - mb.y) < 185) continue;
       const kindPool = ['PINE', 'BAMBOO', 'ROCK', 'MOUND', 'RAILING', 'BRAZIER_URN'];
       const kind = kindPool[i % kindPool.length];
       const colR = kind === 'MOUND' ? 28 : (kind === 'ROCK' ? 18 : 14);
-      worldProps.push({ kind, x: Math.cos(a) * d, y: Math.sin(a) * d, scale: 0.85 + Math.random() * 0.45, colR });
+      worldProps.push({ kind, x: px, y: py, scale: 0.85 + Math.random() * 0.45, colR });
     }
   }
 
@@ -1861,6 +1874,22 @@
     state.npcDialogOpen = true;
     Object.keys(keys).forEach(k => { keys[k] = false; });
     mouse.down = false;
+    // 퀘스트 수령 및 스승 대화 중 주변에 적이 없도록 안전지대 외곽으로 격리
+    for (const e of enemies) {
+      const dPlayer = Math.hypot(e.x - player.x, e.y - player.y);
+      const dSafe = Math.hypot(e.x - CONFIG.SAFE_ZONE.x, e.y - CONFIG.SAFE_ZONE.y);
+      if (dPlayer < 380 || dSafe < CONFIG.SAFE_ZONE.radius) {
+        e.x = e.homeX;
+        e.y = e.homeY;
+        if (Math.hypot(e.x - player.x, e.y - player.y) < 380) {
+          const ang = Math.atan2(e.y - player.y, e.x - player.x) || Math.random() * Math.PI * 2;
+          e.x = player.x + Math.cos(ang) * 440;
+          e.y = player.y + Math.sin(ang) * 440;
+        }
+        e.vx = 0; e.vy = 0;
+        e.aiState = 'IDLE';
+      }
+    }
     modal.style.display = 'flex';
   }
 
@@ -3219,11 +3248,19 @@
   }
 
   function spawnWildCreature(typeKey) {
-    const spec = WILD_CREATURES[typeKey], angle = Math.random() * Math.PI * 2;
-    const minD = typeKey === 'MINI_BOSS' ? 620 : (typeKey === 'ALPHA_WOLF' ? 540 : 250);
-    const maxD = (typeKey === 'ALPHA_WOLF' || typeKey === 'MINI_BOSS') ? (CONFIG.ARENA_RADIUS - 140) : (CONFIG.ARENA_RADIUS - 90);
-    const dist = minD + Math.random() * Math.max(80, maxD - minD);
-    const sx = Math.cos(angle) * dist, sy = Math.sin(angle) * dist;
+    const spec = WILD_CREATURES[typeKey];
+    let sx, sy;
+    if (typeKey === 'MINI_BOSS') {
+      sx = CONFIG.MINI_BOSS_SPAWN.x;
+      sy = CONFIG.MINI_BOSS_SPAWN.y;
+    } else {
+      const angle = Math.random() * Math.PI * 2;
+      const minD = typeKey === 'ALPHA_WOLF' ? 760 : 400;
+      const maxD = typeKey === 'ALPHA_WOLF' ? (CONFIG.ARENA_RADIUS - 160) : (CONFIG.ARENA_RADIUS - 110);
+      const dist = minD + Math.random() * Math.max(80, maxD - minD);
+      sx = Math.cos(angle) * dist;
+      sy = Math.sin(angle) * dist;
+    }
     enemies.push({ type: typeKey, name: spec.name, tier: spec.tier, x: sx, y: sy, homeX: sx, homeY: sy, vx: 0, vy: 0, angle: Math.random() * Math.PI * 2, radius: spec.radius, hp: spec.hp, maxHp: spec.hp, speed: spec.speed, dmg: spec.dmg, expReward: spec.exp, aggroRange: spec.aggroRange, leashRange: spec.leashRange, attackRange: spec.attackRange, aiState: 'IDLE', aiTimer: 1 + Math.random() * 2, attackAngle: 0, hitFlash: 0, stunTimer: 0, animPhase: Math.random() * 6, bossPattern: 0, attackAnimTimer: 0 });
   }
 
@@ -3250,12 +3287,13 @@
   }
 
   function updateEnemies(dt) {
-    const targetCounts = { RABBIT: 12, DEER: 10, WOLF: 8, ALPHA_WOLF: 3, MINI_BOSS: 1 };
+    const targetCounts = { RABBIT: 22, DEER: 18, WOLF: 14, ALPHA_WOLF: 6, MINI_BOSS: 1 };
     for (const [tKey, count] of Object.entries(targetCounts)) {
-      const rate = tKey === 'MINI_BOSS' ? 0.12 : (tKey === 'ALPHA_WOLF' ? 0.25 : 1.4);
+      const rate = tKey === 'MINI_BOSS' ? 0.12 : (tKey === 'ALPHA_WOLF' ? 0.35 : 1.8);
       if (enemies.filter(e => e.type === tKey && e.hp > 0).length < count && Math.random() < dt * rate) spawnWildCreature(tKey);
     }
     const gear = getGearStats();
+    const sz = CONFIG.SAFE_ZONE;
     for (let i = enemies.length - 1; i >= 0; i--) {
       const e = enemies[i]; if (e.hp <= 0) { enemies.splice(i, 1); continue; }
       e.animPhase += dt * 7; if (e.hitFlash > 0) e.hitFlash -= dt; if (e.attackAnimTimer > 0) e.attackAnimTimer -= dt;
@@ -3278,13 +3316,20 @@
         continue;
       }
       const dx = player.x - e.x, dy = player.y - e.y, distToPlayer = Math.hypot(dx, dy), distFromHome = Math.hypot(e.x - e.homeX, e.y - e.homeY), spec = WILD_CREATURES[e.type];
-      if (e.aiState === 'IDLE') {
+      const distSafe = Math.hypot(e.x - sz.x, e.y - sz.y);
+      const playerInSafe = Math.hypot(player.x - sz.x, player.y - sz.y) < sz.radius;
+      if (distSafe < sz.radius - 20) {
+        const pushAng = Math.atan2(e.y - sz.y, e.x - sz.x);
+        e.vx += Math.cos(pushAng) * e.speed * 1.4 * 6 * dt;
+        e.vy += Math.sin(pushAng) * e.speed * 1.4 * 6 * dt;
+        e.aiState = 'RETURN';
+      } else if (e.aiState === 'IDLE') {
         e.aiTimer -= dt;
         if (e.aiTimer <= 0) { e.aiTimer = 1.4 + Math.random() * 2.2; e.angle += (Math.random() - 0.5) * 2.4; e.vx += Math.cos(e.angle) * e.speed * 0.45; e.vy += Math.sin(e.angle) * e.speed * 0.45; }
         if (distFromHome > 55) { const backAng = Math.atan2(e.homeY - e.y, e.homeX - e.x); e.angle = backAng; e.vx += Math.cos(backAng) * e.speed * 0.4 * dt * 4; e.vy += Math.sin(backAng) * e.speed * 0.4 * dt * 4; }
-        if (distToPlayer <= e.aggroRange) e.aiState = 'CHASE';
+        if (!playerInSafe && distToPlayer <= e.aggroRange) e.aiState = 'CHASE';
       } else if (e.aiState === 'CHASE') {
-        if (distFromHome > e.leashRange || distToPlayer > e.aggroRange * 1.95) e.aiState = 'RETURN';
+        if (playerInSafe || distFromHome > e.leashRange || distToPlayer > e.aggroRange * 1.95) e.aiState = 'RETURN';
         else { e.angle = Math.atan2(dy, dx); if (distToPlayer > e.attackRange * 0.85) { e.vx += Math.cos(e.angle) * e.speed * 6 * dt; e.vy += Math.sin(e.angle) * e.speed * 6 * dt; } else { e.aiState = 'WINDUP'; e.aiTimer = spec.windup; e.attackAngle = e.angle; if (e.type === 'MINI_BOSS') e.bossPattern = (e.bossPattern + 1) % 3; } }
       } else if (e.aiState === 'RETURN') {
         const hdx = e.homeX - e.x, hdy = e.homeY - e.y, hdist = Math.hypot(hdx, hdy);
@@ -3562,7 +3607,9 @@
       }
       const dirtSpots = [
         [0, 320, 145], [340, 110, 130], [-360, -140, 135], [220, -340, 120],
-        [-240, 420, 140], [560, -280, 150], [-580, 260, 145], [480, 460, 160]
+        [-240, 420, 140], [560, -280, 150], [-580, 260, 145], [480, 460, 160],
+        [980, -380, 165], [-960, -480, 160], [-880, 740, 175], [240, 1080, 165],
+        [-320, -1040, 155], [1120, 780, 195]
       ];
       ctx.globalAlpha = 0.72;
       for (const [dx, dy, dr] of dirtSpots) {
@@ -3828,7 +3875,7 @@
 
       ctx.save();
       ctx.translate(sp.x, sp.y);
-      drawUniversalCastShadow(ctx, 0, 0, 26, 13, 1.0, 0.55);
+      drawUniversalCastShadow(ctx, 0, 0, 17, 9, 1.0, 0.55);
 
       // 발밑 문파 진기 오라 링
       ctx.save();
@@ -3836,28 +3883,28 @@
       const pulse = 0.72 + Math.sin(state.time * 3.2) * 0.25;
       ctx.strokeStyle = f.themeColor;
       ctx.globalAlpha = near ? 0.85 : 0.45 * pulse;
-      ctx.lineWidth = near ? 2.4 : 1.5;
+      ctx.lineWidth = near ? 2.2 : 1.4;
       ctx.beginPath();
-      ctx.arc(0, 0, 28 + Math.sin(state.time * 2.5) * 2, 0, Math.PI * 2);
+      ctx.arc(0, 0, 21 + Math.sin(state.time * 2.5) * 1.5, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
 
-      // NPC 스프라이트
+      // NPC 스프라이트 (플레이어와 동일한 2.5D 비율)
       const npcImg = spriteAssets.npcs && spriteAssets.npcs[f.key];
+      const npcScale = 0.45;
       if (npcImg) {
-        const scale = 0.76;
-        const dw = npcImg.width * scale;
-        const dh = npcImg.height * scale;
-        ctx.drawImage(npcImg, -dw / 2, -dh + 10 + breath, dw, dh);
+        const dw = npcImg.width * npcScale;
+        const dh = npcImg.height * npcScale;
+        ctx.drawImage(npcImg, -dw / 2, -dh * 0.95 + 3 + breath, dw, dh);
       } else {
         ctx.fillStyle = f.robeColor;
-        ctx.beginPath(); ctx.ellipse(0, -34 + breath, 16, 30, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(0, -26 + breath, 12, 22, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#e0b899';
-        ctx.beginPath(); ctx.arc(0, -70 + breath, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(0, -54 + breath, 8.5, 0, Math.PI * 2); ctx.fill();
       }
 
       // 이름표 & 퀘스트 마커
-      const tagY = npcImg ? (-npcImg.height * 0.76 - 10 + breath) : -92 + breath;
+      const tagY = npcImg ? (-npcImg.height * npcScale - 8 + breath) : -72 + breath;
       ctx.font = '800 12px "Noto Serif KR", sans-serif';
       ctx.textAlign = 'center';
       const label = `[스승] ${gNpc.name}`;
@@ -4472,7 +4519,12 @@
     miniCtx.fillStyle = '#171c14';
     miniCtx.fillRect(0, 0, 156, 116);
 
-    const cx = 78, cy = 58, scale = 0.05;
+    const cx = 78, cy = 58, scale = 0.033;
+    miniCtx.strokeStyle = 'rgba(255, 77, 77, 0.45)';
+    miniCtx.lineWidth = 1;
+    miniCtx.beginPath();
+    miniCtx.arc(cx + CONFIG.MINI_BOSS_SPAWN.x * scale, cy + CONFIG.MINI_BOSS_SPAWN.y * scale, 5.5, 0, Math.PI * 2);
+    miniCtx.stroke();
     miniCtx.fillStyle = '#4e5c47';
     for (const p of worldProps) miniCtx.fillRect(cx + p.x * scale - 1, cy + p.y * scale - 1, 2, 2);
     for (const d of lootDrops) {
@@ -4668,7 +4720,7 @@
     generateWorldProps(); renderPortrait(); updateHUD(true); renderMinimap(true);
     state.martialOpen = false;
     document.getElementById('btnBreakthrough').style.display = 'none'; document.getElementById('charWindow').style.display = 'none'; document.getElementById('martialWindow').style.display = 'none'; document.getElementById('modalOverlay').style.display = 'none'; document.getElementById('jeoljeongModal').style.display = 'none';
-    for (let i = 0; i < 12; i++) spawnWildCreature('RABBIT'); for (let i = 0; i < 10; i++) spawnWildCreature('DEER'); for (let i = 0; i < 8; i++) spawnWildCreature('WOLF'); for (let i = 0; i < 3; i++) spawnWildCreature('ALPHA_WOLF'); spawnWildCreature('MINI_BOSS');
+    for (let i = 0; i < 22; i++) spawnWildCreature('RABBIT'); for (let i = 0; i < 18; i++) spawnWildCreature('DEER'); for (let i = 0; i < 14; i++) spawnWildCreature('WOLF'); for (let i = 0; i < 6; i++) spawnWildCreature('ALPHA_WOLF'); spawnWildCreature('MINI_BOSS');
   }
 
   const titleBgImg = new Image();
