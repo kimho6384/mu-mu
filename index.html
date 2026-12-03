@@ -2384,14 +2384,21 @@
     const synMult = isSimbeopMatched() ? 1.25 : 1.0;
     const awkMult = player.realmIdx >= 7 ? 1.55 : (player.realmIdx >= 6 ? 1.35 : 1.0); // 현경(어검)·생사경(초목개병) 절학화
     const baseAtk = (w ? w.atk : 0) + (r ? (r.atk || 0) : 0) + (br ? (br.atk || 0) : 0) + player.realmIdx * 9 + mStar * 3;
-    const factionCritBonus = f.key === 'SAPA' ? 0.08 : 0;
+    const factionAtkMult = f.key === 'CHEONMA' ? 1.10 : 1.0;
+    const factionDefBonus = f.key === 'JEONGPA' ? (4 + player.realmIdx) : 0;
+    const factionCritBonus = f.key === 'SAPA' ? 0.06 : 0;
+    const weaponCritBonus = m.kind === '검법' ? 0.05 : 0;
+    const cdMult = m.kind === '검법' ? 0.88 : 1.0;
+    const staminaRegenMult = f.key === 'JEONGPA' ? 1.20 : 1.0;
     return {
-      bonusAtk: Math.round(baseAtk * m.atkMult * synMult * awkMult),
+      bonusAtk: Math.round(baseAtk * m.atkMult * synMult * awkMult * factionAtkMult),
       bonusHp: (a ? a.hp : 0) + (hb ? (hb.hp || 0) : 0) + player.realmIdx * 36 + (player.awakened ? 180 : 0),
       bonusMp: (hb ? (hb.mp || 0) : 0) + player.realmIdx * 8 + (isSimbeopMatched() ? 20 : 0),
-      defense: (a ? a.def : 0) + (br ? (br.def || 0) : 0) + (bt ? (bt.def || 0) : 0) + player.realmIdx * 3,
-      critChance: 0.22 + factionCritBonus + (r ? r.crit : 0) + (hb ? (hb.crit || 0) : 0) + (rg ? (rg.crit || 0) : 0) + player.realmIdx * 0.025 + (player.awakened ? 0.10 : 0),
-      leechHp: 4 + (r ? r.leech : 0) + (rg ? (rg.leech || 0) : 0) + (f.key === 'SAPA' && m.kind === '도법' ? 4 : 0),
+      defense: (a ? a.def : 0) + (br ? (br.def || 0) : 0) + (bt ? (bt.def || 0) : 0) + player.realmIdx * 3 + factionDefBonus,
+      critChance: 0.22 + factionCritBonus + weaponCritBonus + (r ? r.crit : 0) + (hb ? (hb.crit || 0) : 0) + (rg ? (rg.crit || 0) : 0) + player.realmIdx * 0.025 + (player.awakened ? 0.10 : 0),
+      leechHp: 4 + (r ? r.leech : 0) + (rg ? (rg.leech || 0) : 0) + (f.key === 'SAPA' && m.kind === '도법' ? 3 : 0),
+      cdMult,
+      staminaRegenMult,
       moveSpeedBonus: (bt ? (bt.speed || 0) : 0) + (player.realmIdx >= 2 ? 28 : 0) + (player.realmIdx >= 6 ? 34 : 0), // 3단계 수상비, 7단계 어검비행
       bladeColor: w ? w.bladeColor : f.bladeColor,
       runeColor: (player.awakened && m.trueColor) ? m.trueColor : (w ? w.runeColor : f.runeColor),
@@ -2925,7 +2932,7 @@
     const target = findNearestEnemy(spec.RADIUS);
     if (target) player.angle = Math.atan2(target.y - player.y, target.x - player.x);
     player.stamina -= spec.COST;
-    player.whirlCooldown = spec.COOLDOWN;
+    player.whirlCooldown = spec.COOLDOWN * gear.cdMult;
     player.swingAnim = 0.28; player.swingMax = 0.28; player.swingDir = 1; player.skillCastLock = 0.22;
     gainMartialExp(3);
     const skName = getActiveSkillName(1);
@@ -3007,7 +3014,7 @@
     const nearEnemy = findNearestEnemy(340);
     if (isMobileAutoAim || !mouse.active) { if (nearEnemy) player.angle = Math.atan2(nearEnemy.y - player.y, nearEnemy.x - player.x); }
     else { player.angle = Math.atan2((mouse.y - height / 2 + state.camera.y) / CONFIG.ISO_SCALE_Y - player.y, mouse.x - width / 2 + state.camera.x - player.x); }
-    player.stamina -= spec.COST; player.slamCastTimer = spec.CAST_DELAY; player.slamCooldown = spec.COOLDOWN; player.invulnTimer = spec.CAST_DELAY + 0.18;
+    player.stamina -= spec.COST; player.slamCastTimer = spec.CAST_DELAY; player.slamCooldown = spec.COOLDOWN * getGearStats().cdMult; player.invulnTimer = spec.CAST_DELAY + 0.18;
     gainMartialExp(3);
     const tx = player.x + Math.cos(player.angle) * spec.LEAP_DIST, ty = player.y + Math.sin(player.angle) * spec.LEAP_DIST, d = Math.hypot(tx, ty);
     if (d > CONFIG.ARENA_RADIUS - player.radius) { const a = Math.atan2(ty, tx); player.slamTargetX = Math.cos(a) * (CONFIG.ARENA_RADIUS - player.radius); player.slamTargetY = Math.sin(a) * (CONFIG.ARENA_RADIUS - player.radius); }
@@ -3077,7 +3084,7 @@
     if (isMobileAutoAim || !mouse.active) { if (nearEnemy) player.angle = Math.atan2(nearEnemy.y - player.y, nearEnemy.x - player.x); }
     else { player.angle = Math.atan2((mouse.y - height / 2 + state.camera.y) / CONFIG.ISO_SCALE_Y - player.y, mouse.x - width / 2 + state.camera.x - player.x); }
     player.stamina -= spec.COST;
-    player.waveCooldown = spec.COOLDOWN;
+    player.waveCooldown = spec.COOLDOWN * getGearStats().cdMult;
     player.swingAnim = 0.30;
     player.swingMax = 0.30;
     player.skillCastLock = 0.28;
@@ -3132,7 +3139,7 @@
     player.stamina -= spec.COST;
     player.domainTimer = spec.DURATION + durBonus;
     player.domainTickTimer = 0;
-    player.domainCooldown = spec.COOLDOWN;
+    player.domainCooldown = spec.COOLDOWN * getGearStats().cdMult;
     player.skillCastLock = 0.30;
     player.invulnTimer = Math.max(player.invulnTimer, 0.9);
     gainMartialExp(4);
@@ -3159,7 +3166,7 @@
       if (e.hp <= 0) continue;
       const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
       if (dist <= effRadius + e.radius) {
-        const isCrit = Math.random() < (gear.critChance + (state.faction.key === 'SAPA' ? 0.15 : 0));
+        const isCrit = Math.random() < (gear.critChance + (state.faction.key === 'SAPA' ? 0.12 : 0));
         const dmgMult = (state.faction.key === 'CHEONMA' ? 1.2 : 1.0) * (1 + mTier * 0.12) * vfx.powerMult * jinPowerMult;
         damageEnemy(e, Math.round((spec.DMG_PER_TICK * dmgMult + gear.bonusAtk * 0.85 * vfx.powerMult * jinPowerMult) * (isCrit ? 1.5 : 1)), Math.atan2(dy, dx), isCrit, 65, 0.22);
         if (m.isPoison) {
@@ -3185,7 +3192,7 @@
     const isHighSlash = vfx.tier >= 4 || isAwk || isJin;
     const effRange = atk.range * (0.82 + Math.min(vfx.tier, 6) * 0.06) * (player.realmIdx >= 3 ? 1.15 : 1.0) * (isAwk ? 1.12 : 1.0) * jinRangeMult;
     const effArc = atk.arc * (m.arcMult || 1.0);
-    player.attackCooldown = atk.cd * (player.realmIdx >= 5 ? 0.82 : 1.0); player.comboWindow = CONFIG.PLAYER.COMBO_RESET_TIME; player.swingAnim = swingDur; player.swingMax = swingDur; player.swingDir = player.comboStep === 2 ? -1 : 1;
+    player.attackCooldown = atk.cd * (player.realmIdx >= 5 ? 0.82 : 1.0) * gear.cdMult; player.comboWindow = CONFIG.PLAYER.COMBO_RESET_TIME; player.swingAnim = swingDur; player.swingMax = swingDur; player.swingDir = player.comboStep === 2 ? -1 : 1;
     player.vx += Math.cos(player.angle) * atk.lunge * 1.45; player.vy += Math.sin(player.angle) * atk.lunge * 1.45;
     sound.playSlash(player.comboStep);
     if (Math.random() < (player.comboStep === 3 ? 0.45 : 0.22)) sound.playKiai();
@@ -3483,9 +3490,8 @@
     if (player.slamCooldown > 0) player.slamCooldown -= dt; if (player.waveCooldown > 0) player.waveCooldown -= dt; if (player.domainCooldown > 0) player.domainCooldown -= dt;
     if (player.potionCooldown > 0) player.potionCooldown -= dt; if (player.invulnTimer > 0) player.invulnTimer -= dt; if (player.hitFlash > 0) player.hitFlash -= dt;
     if (player.skillCastLock > 0) player.skillCastLock -= dt;
-    player.stamina = Math.min(player.maxStamina, player.stamina + CONFIG.PLAYER.STAMINA_REGEN * dt);
-
     const gear = getGearStats();
+    player.stamina = Math.min(player.maxStamina, player.stamina + CONFIG.PLAYER.STAMINA_REGEN * gear.staminaRegenMult * dt);
     updateAutoHunt(dt, gear);
 
     if (player.queuedSkill) {
