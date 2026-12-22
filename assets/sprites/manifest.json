@@ -86,6 +86,12 @@
       "assets/sprites/mob_wolf_2.webp",
       "assets/sprites/mob_wolf_3.webp",
       "assets/sprites/mob_wolf_4.webp"
+    ],
+    "CROSSBOWMAN": [
+      "assets/sprites/enemy_crossbow.webp"
+    ],
+    "DARK_SHAMAN": [
+      "assets/sprites/enemy_shaman.webp"
     ]
   },
   "items": {

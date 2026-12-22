@@ -29,7 +29,7 @@
     hero_blade_sapa: { idle: [], walk: [], slash: [], slam: [] },
     hero_blade_cheonma: { idle: [], walk: [], slash: [], slam: [] },
     heroAnchors: {},
-    monsters: { RABBIT: [], DEER: [], WOLF: [] },
+    monsters: { RABBIT: [], DEER: [], WOLF: [], CROSSBOWMAN: [], DARK_SHAMAN: [] },
     miniboss: { idle: [], walk: [], slash: [], aura: [], burst: [], dash: [], hit: [], down: [] },
     bosses: {},
     items: {},
@@ -3666,8 +3666,8 @@
       if (rKey !== 'COMMON') {
         if (!tileCache._lootBeams) tileCache._lootBeams = {};
         let beamImg = tileCache._lootBeams[rKey];
-        const beamH = isLeg ? 125 : (isEpic ? 84 : 54);
-        const beamW = isLeg ? 18 : (isEpic ? 11 : 6);
+        const beamH = isLeg ? 155 : (isEpic ? 100 : 54);
+        const beamW = isLeg ? 22 : (isEpic ? 14 : 6);
         if (!beamImg) {
           beamImg = document.createElement('canvas');
           beamImg.width = beamW; beamImg.height = beamH;
@@ -4584,10 +4584,14 @@
       const fIdx = isMoving ? Math.floor((e.animPhase * 1.2) % mobFrames.length) : 0;
       const img = mobFrames[fIdx] || mobFrames[0];
       if (img) {
-        const mScale = 0.56;
+        const isSingle = mobFrames.length === 1;
+        const bob = isSingle ? Math.sin(e.animPhase * (isMoving ? 1.5 : 0.65)) * (isMoving ? 4 : 1.8) : 0;
+        const mScale = (isSingle ? 0.44 : 0.56) * (e.attackAnimTimer > 0 ? 1.08 : 1.0);
         const dw = img.width * mScale, dh = img.height * mScale;
         if (Math.cos(e.angle) < 0) ctx.scale(-1, 1);
-        ctx.drawImage(img, -dw / 2, -dh + 8, dw, dh);
+        if (isSingle && e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 8px ${spec.projColor || '#ff922b'})`;
+        ctx.drawImage(img, -dw / 2, -dh + 8 + bob, dw, dh);
+        ctx.filter = 'none';
       }
     } else {
       const sprite = getBakedHDCreatureSprite(e.type, e.angle, stridePhase, e.aiState);
@@ -4595,7 +4599,7 @@
     }
     ctx.restore();
 
-    const topY = isBoss ? (sp.y - 84) : (sp.y - 46 * sc);
+    const topY = isBoss ? (sp.y - 84) : (spec.ranged ? (sp.y - 78 * sc) : (sp.y - 46 * sc));
     ctx.font = isBoss ? '800 12px "Noto Serif KR", sans-serif' : '700 11px sans-serif'; ctx.textAlign = 'center';
     const stateMark = e.aiState === 'CHASE' ? ' [경계]' : (e.aiState === 'RETURN' ? ' [복귀]' : '');
     ctx.fillStyle = '#000'; ctx.fillText(e.name + stateMark, sp.x + 1, topY - 6);
@@ -4861,6 +4865,19 @@
     if (mLockDomainEl) mLockDomainEl.style.display = player.realmIdx < 5 ? 'flex' : 'none';
     const mBtnMedEl = _getEl('mBtnMed');
     if (mBtnMedEl) mBtnMedEl.classList.toggle('active', !!player.meditating);
+
+    const qiChecks = [
+      ['mBtnWhirl', 'slotWhirl', CONFIG.PLAYER.SKILLS.WHIRLWIND.COST],
+      ['mBtnSlam', 'slotSlam', CONFIG.PLAYER.SKILLS.RIFT_SLAM.COST],
+      ['mBtnWave', 'slotWave', CONFIG.PLAYER.SKILLS.SWORD_WAVE.COST],
+      ['mBtnDomain', 'slotDomain', CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COST],
+      ['mBtnDash', 'slotDash', CONFIG.PLAYER.DASH_COST]
+    ];
+    for (const [mId, dId, cost] of qiChecks) {
+      const lowQi = player.stamina < cost;
+      const mEl = _getEl(mId); if (mEl) mEl.classList.toggle('no-qi', lowQi);
+      const dEl = _getEl(dId); if (dEl) dEl.classList.toggle('no-qi', lowQi);
+    }
 
     // 보스 전용 상단 대형 체력바
     const bossHud = _getEl('bossHud');
