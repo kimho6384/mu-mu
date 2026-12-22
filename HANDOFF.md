@@ -4,8 +4,12 @@
 - **저장소**: `kimho6384/mu-mu` (`main` 브랜치)
 - **라이브 URL (GitHub Pages)**: https://kimho6384.github.io/mu-mu/ (`main` 푸시 시 자동 재배포)
 - **핵심 파일**:
-  - `index.html`: 단일 파일 HTML5 Canvas 2.5D 무협 액션 RPG (~6,600줄)
-  - `assets/sprites/manifest.json` 및 `assets/sprites/*.webp`: WebP 스프라이트 모음
+  - `index.html`: 순수 HTML 마크업 셸 (448줄)
+  - `css/style.css`: 전체 레이아웃, HUD, 모달 및 모바일 반응형 스타일 (758줄)
+  - `js/sound.js`: `SoundEngine` (Web Audio SFX + 문파별 펜타토닉 앰비언트 BGM)
+  - `js/data.js`: 문파, NPC, 퀘스트, 무공, 몬스터, 지역(`ZONES`), `CONFIG` 정적 데이터
+  - `js/game.js`: 스프라이트 로더, 저장/불러오기, 설정, 전투, AI, 렌더링 및 UI 로직
+  - `assets/sprites/manifest.json` 및 `assets/sprites/*.webp`: WebP 스프라이트 모음 (3개 지역 전용 고품질 타일 6종, 보스 전용 2종, 지역 전용 프롭 6종 포함)
 
 ## 2. 작업 지침 (사용자 규칙)
 1. **Git 즉시 반영**: 코드/에셋 업데이트 시 작업 완료 후 즉시 `git add`, `git commit`, `git push origin main`까지 수행한다.
