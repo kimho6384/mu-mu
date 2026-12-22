@@ -1194,5 +1194,71 @@
   "bosses": {
     "CANYON_BOSS": "assets/sprites/boss_canyon.webp",
     "SANCTUM_BOSS": "assets/sprites/boss_sanctum.webp"
+  },
+  "hero8": {
+    "S": [
+      "assets/sprites/hero8_s_0.webp",
+      "assets/sprites/hero8_s_1.webp"
+    ],
+    "SE": [
+      "assets/sprites/hero8_se_0.webp",
+      "assets/sprites/hero8_se_1.webp"
+    ],
+    "E": [
+      "assets/sprites/hero8_e_0.webp",
+      "assets/sprites/hero8_e_1.webp"
+    ],
+    "NE": [
+      "assets/sprites/hero8_ne_0.webp",
+      "assets/sprites/hero8_ne_1.webp"
+    ],
+    "N": [
+      "assets/sprites/hero8_n_0.webp",
+      "assets/sprites/hero8_n_1.webp"
+    ],
+    "ATK": [
+      "assets/sprites/hero8_atk_windup.webp",
+      "assets/sprites/hero8_atk_slash.webp"
+    ]
+  },
+  "mobDir": {
+    "BLOOD_WARRIOR": {
+      "S": "assets/sprites/mob_blood_warrior_s.webp",
+      "E": "assets/sprites/mob_blood_warrior_e.webp",
+      "N": "assets/sprites/mob_blood_warrior_n.webp",
+      "ATK": "assets/sprites/mob_blood_warrior_atk.webp"
+    },
+    "DEMON_GUARD": {
+      "S": "assets/sprites/mob_demon_guard_s.webp",
+      "E": "assets/sprites/mob_demon_guard_e.webp",
+      "N": "assets/sprites/mob_demon_guard_n.webp",
+      "ATK": "assets/sprites/mob_demon_guard_atk.webp"
+    },
+    "CROSSBOWMAN": {
+      "S": "assets/sprites/mob_crossbow_s.webp",
+      "E": "assets/sprites/mob_crossbow_e.webp",
+      "N": "assets/sprites/mob_crossbow_n.webp",
+      "ATK": "assets/sprites/mob_crossbow_atk.webp"
+    },
+    "DARK_SHAMAN": {
+      "S": "assets/sprites/mob_shaman_s.webp",
+      "E": "assets/sprites/mob_shaman_e.webp",
+      "N": "assets/sprites/mob_shaman_n.webp",
+      "ATK": "assets/sprites/mob_shaman_atk.webp"
+    }
+  },
+  "bossDir": {
+    "CANYON_BOSS": {
+      "S": "assets/sprites/boss_canyon_s.webp",
+      "E": "assets/sprites/boss_canyon_e.webp",
+      "N": "assets/sprites/boss_canyon_n.webp",
+      "ATK": "assets/sprites/boss_canyon_atk.webp"
+    },
+    "SANCTUM_BOSS": {
+      "S": "assets/sprites/boss_sanctum_s.webp",
+      "E": "assets/sprites/boss_sanctum_e.webp",
+      "N": "assets/sprites/boss_sanctum_n.webp",
+      "ATK": "assets/sprites/boss_sanctum_atk.webp"
+    }
   }
 }

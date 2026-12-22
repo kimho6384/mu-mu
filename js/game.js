@@ -29,7 +29,10 @@
     hero_blade_sapa: { idle: [], walk: [], slash: [], slam: [] },
     hero_blade_cheonma: { idle: [], walk: [], slash: [], slam: [] },
     heroAnchors: {},
-    monsters: { RABBIT: [], DEER: [], WOLF: [], CROSSBOWMAN: [], DARK_SHAMAN: [] },
+    monsters: { RABBIT: [], DEER: [], WOLF: [], CROSSBOWMAN: [], DARK_SHAMAN: [], BLOOD_WARRIOR: [], DEMON_GUARD: [] },
+    hero8: { S: [], SE: [], E: [], NE: [], N: [], ATK: [] },
+    mobDir: {},
+    bossDir: {},
     miniboss: { idle: [], walk: [], slash: [], aura: [], burst: [], dash: [], hit: [], down: [] },
     bosses: {},
     items: {},
@@ -97,6 +100,23 @@
           spriteAssets.items[itype] = {};
           for (const [irar, src] of Object.entries(rarMap)) {
             tasks.push(loadImg(src).then(img => { spriteAssets.items[itype][irar] = img; }));
+          }
+        }
+      }
+      if (manifest.hero8) {
+        for (const [dKey, list] of Object.entries(manifest.hero8)) {
+          spriteAssets.hero8[dKey] = new Array(list.length);
+          list.forEach((src, i) => {
+            tasks.push(loadImg(src).then(img => { spriteAssets.hero8[dKey][i] = img; }));
+          });
+        }
+      }
+      for (const dirCat of ['mobDir', 'bossDir']) {
+        if (!manifest[dirCat]) continue;
+        for (const [entKey, mapObj] of Object.entries(manifest[dirCat])) {
+          spriteAssets[dirCat][entKey] = {};
+          for (const [pKey, src] of Object.entries(mapObj)) {
+            tasks.push(loadImg(src).then(img => { spriteAssets[dirCat][entKey][pKey] = img; }));
           }
         }
       }
@@ -4486,6 +4506,28 @@
     return spriteAssets.weapons.sword_jeongpa;
   }
 
+  function getIsoDir5(angle) {
+    const deg = (((angle * 180) / Math.PI) % 360 + 360) % 360;
+    const sec = Math.round(deg / 45) % 8;
+    if (sec === 0) return { key: 'E', flip: false };
+    if (sec === 1) return { key: 'SE', flip: false };
+    if (sec === 2) return { key: 'S', flip: false };
+    if (sec === 3) return { key: 'SE', flip: true };
+    if (sec === 4) return { key: 'E', flip: true };
+    if (sec === 5) return { key: 'NE', flip: true };
+    if (sec === 6) return { key: 'N', flip: false };
+    return { key: 'NE', flip: false };
+  }
+
+  function getIsoDir4(angle) {
+    const deg = (((angle * 180) / Math.PI) % 360 + 360) % 360;
+    const sec = Math.round(deg / 45) % 8;
+    if (sec === 2) return { key: 'S', flip: false };
+    if (sec === 6) return { key: 'N', flip: false };
+    if (sec === 3 || sec === 4 || sec === 5) return { key: 'E', flip: true };
+    return { key: 'E', flip: false };
+  }
+
   function drawPlayerEntity() {
     const sp = toScreen(player.x, player.y);
     const gear = getGearStats();
@@ -4600,6 +4642,7 @@
       ctx.globalAlpha = 0.58;
     }
 
+    const useHero8 = spriteAssets.loaded && spriteAssets.hero8 && spriteAssets.hero8.S && spriteAssets.hero8.S.length > 0 && state.weaponKind === '검법' && (state.faction.key === 'JEONGPA' || heroKey === 'hero_low' || heroKey === 'hero_high' || heroKey === 'hero_jeongpa_high');
     if (customSheets.hero) {
       const cols = 4, rows = 4;
       const fw = customSheets.hero.width / cols, fh = customSheets.hero.height / rows;
@@ -4608,6 +4651,51 @@
         ? (Math.sin(player.angle) >= 0 ? 0 : 3)
         : (Math.cos(player.angle) >= 0 ? 2 : 1);
       ctx.drawImage(customSheets.hero, col * fw, row * fh, fw, fh, sp.x - 42, sp.y - player.z - 84, 84, 84);
+    } else if (useHero8) {
+      const d5 = getIsoDir5(player.angle);
+      const cosA = Math.cos(player.angle);
+      if (Math.abs(cosA) > 0.14) player.facingLeft = cosA < 0;
+      let img = null;
+      let flipX = d5.flip;
+      let hop = 0, tilt = 0, sqX = 1, sqY = 1, lungeX = 0;
+
+      if (animKey === 'slash' || animKey === 'slam') {
+        const atkPack = spriteAssets.hero8.ATK || [];
+        const prog = player.whirlTimer > 0
+          ? ((state.time * 7) % 1)
+          : (animKey === 'slam' ? (1 - Math.max(0, player.slamCastTimer / CONFIG.PLAYER.SKILLS.RIFT_SLAM.CAST_DELAY)) : Math.min(0.999, Math.max(0, 1 - swingRatio)));
+        img = (prog < 0.36 && atkPack[0]) ? atkPack[0] : (atkPack[1] || atkPack[0]);
+        const whirlFlip = player.whirlTimer > 0 && (Math.floor(state.time * 10) % 2 === 1);
+        flipX = whirlFlip ? !player.facingLeft : player.facingLeft;
+        if (prog < 0.36) { tilt = -0.10; sqX = 0.94; sqY = 1.06; lungeX = -4; }
+        else { tilt = 0.18; sqX = 1.09; sqY = 0.93; lungeX = Math.sin(Math.min(1, prog) * Math.PI) * 12; }
+      } else if (animKey === 'walk') {
+        const dirFrames = (spriteAssets.hero8[d5.key] && spriteAssets.hero8[d5.key].length > 0) ? spriteAssets.hero8[d5.key] : spriteAssets.hero8.E;
+        const stride = player.walkAnimTime * 9.5;
+        const fIdx = Math.floor((player.walkAnimTime * 7.2) % dirFrames.length);
+        img = dirFrames[fIdx] || dirFrames[0];
+        hop = -Math.abs(Math.sin(stride)) * 6.5;
+        tilt = Math.sin(stride) * 0.06;
+        sqX = 1 + Math.cos(stride * 2) * 0.035;
+        sqY = 1 - Math.cos(stride * 2) * 0.035;
+      } else {
+        const dirFrames = (spriteAssets.hero8[d5.key] && spriteAssets.hero8[d5.key].length > 0) ? spriteAssets.hero8[d5.key] : spriteAssets.hero8.S;
+        img = dirFrames[0];
+        const breath = Math.sin(state.time * 2.8);
+        hop = breath * 1.4;
+        sqX = 1 - breath * 0.014;
+        sqY = 1 + breath * 0.022;
+      }
+      if (img) {
+        const baseScale = 0.48;
+        const dw = img.width * baseScale;
+        const dh = img.height * baseScale;
+        ctx.translate(sp.x + cosA * lungeX, sp.y - totalZ + hop);
+        if (flipX) ctx.scale(-1, 1);
+        ctx.rotate(tilt);
+        ctx.scale(sqX, sqY);
+        ctx.drawImage(img, -dw / 2, -dh + 8, dw, dh);
+      }
     } else if (assetFrames && assetFrames.length > 0) {
       let frameIdx = 0;
       const sinA = Math.sin(player.angle);
@@ -4742,9 +4830,35 @@
     ctx.translate(sp.x, sp.y);
     ctx.scale(sc, sc);
     if (e.hitFlash > 0) ctx.globalAlpha = 0.55;
+    const dirBossPack = isBoss && spriteAssets.loaded && spriteAssets.bossDir && spriteAssets.bossDir[e.type];
+    const dirMobPack = !isBoss && spriteAssets.loaded && spriteAssets.mobDir && spriteAssets.mobDir[mKey];
     const customBossImg = isBoss && spriteAssets.loaded && spriteAssets.bosses && spriteAssets.bosses[e.type];
-    const isSingleMob = !isBoss && mobFrames && mobFrames.length === 1;
-    if (customBossImg && customBossImg.width > 0) {
+    const isSingleMob = !isBoss && (dirMobPack || (mobFrames && mobFrames.length === 1));
+    if (dirBossPack && dirBossPack.E) {
+      const d4 = getIsoDir4(e.angle);
+      const isAtkPose = e.attackAnimTimer > 0 || e.aiState === 'WINDUP';
+      const img = (isAtkPose && dirBossPack.ATK) ? dirBossPack.ATK : (dirBossPack[d4.key] || dirBossPack.E);
+      const flipX = isAtkPose ? (Math.cos(e.angle) < 0) : d4.flip;
+      const stride = e.animPhase * 1.55;
+      const hop = isMoving ? -Math.abs(Math.sin(stride)) * 9 : Math.sin(e.animPhase * 0.75) * 2.2;
+      let tilt = isMoving ? Math.sin(stride) * 0.075 : 0;
+      let sqX = isMoving ? 1 + Math.cos(stride * 2) * 0.04 : 1 - Math.sin(e.animPhase * 0.75) * 0.015;
+      let sqY = isMoving ? 1 - Math.cos(stride * 2) * 0.04 : 1 + Math.sin(e.animPhase * 0.75) * 0.025;
+      let lungeX = 0;
+      if (e.attackAnimTimer > 0) { tilt = 0.20; sqX = 1.12; sqY = 0.92; lungeX = 14; }
+      else if (e.aiState === 'WINDUP') { tilt = -0.14; sqX = 0.93; sqY = 1.08; lungeX = -5; }
+      else if (e.hitFlash > 0) { tilt = -0.15; }
+      const bScale = 0.50;
+      const dw = img.width * bScale, dh = img.height * bScale;
+      if (flipX) ctx.scale(-1, 1);
+      ctx.translate(lungeX, hop);
+      ctx.rotate(tilt);
+      ctx.scale(sqX, sqY);
+      if (e.enraged) ctx.filter = 'drop-shadow(0 0 12px rgba(255, 50, 50, 0.9))';
+      else if (e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 10px ${spec.projColor || '#ff6b6b'})`;
+      ctx.drawImage(img, -dw / 2, -dh + 10, dw, dh);
+      ctx.filter = 'none';
+    } else if (customBossImg && customBossImg.width > 0) {
       const stride = e.animPhase * 1.55;
       const hop = isMoving ? -Math.abs(Math.sin(stride)) * 9 : Math.sin(e.animPhase * 0.75) * 2.2;
       let tilt = isMoving ? Math.sin(stride) * 0.08 : 0;
@@ -4779,6 +4893,29 @@
         if (Math.cos(e.angle) < 0) ctx.scale(-1, 1);
         ctx.drawImage(img, -dw / 2, -dh + 6, dw, dh);
       }
+    } else if (dirMobPack && dirMobPack.E) {
+      const d4 = getIsoDir4(e.angle);
+      const isAtkPose = e.attackAnimTimer > 0 || e.aiState === 'WINDUP';
+      const img = (isAtkPose && dirMobPack.ATK) ? dirMobPack.ATK : (dirMobPack[d4.key] || dirMobPack.E);
+      const flipX = isAtkPose ? (Math.cos(e.angle) < 0) : d4.flip;
+      const mScale = 0.46;
+      const dw = img.width * mScale, dh = img.height * mScale;
+      const stride = e.animPhase * 1.65;
+      const hop = isMoving ? -Math.abs(Math.sin(stride)) * 8 : Math.sin(e.animPhase * 0.85) * 1.8;
+      let tilt = isMoving ? Math.sin(stride) * 0.085 : 0;
+      let sqX = isMoving ? 1 + Math.cos(stride * 2) * 0.045 : 1 - Math.sin(e.animPhase * 0.85) * 0.015;
+      let sqY = isMoving ? 1 - Math.cos(stride * 2) * 0.045 : 1 + Math.sin(e.animPhase * 0.85) * 0.025;
+      let lungeX = 0;
+      if (e.attackAnimTimer > 0) { tilt = 0.22; sqX = 1.12; sqY = 0.92; lungeX = 11; }
+      else if (e.aiState === 'WINDUP') { tilt = -0.15; sqX = 0.93; sqY = 1.07; lungeX = -4; }
+      else if (e.hitFlash > 0) { tilt = -0.16; }
+      if (flipX) ctx.scale(-1, 1);
+      ctx.translate(lungeX, hop);
+      ctx.rotate(tilt);
+      ctx.scale(sqX, sqY);
+      if (e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 8px ${spec.projColor || '#ff922b'})`;
+      ctx.drawImage(img, -dw / 2, -dh + 8, dw, dh);
+      ctx.filter = 'none';
     } else if (customSheets.monster) {
       const cols = 4, rows = 4;
       const fw = customSheets.monster.width / cols, fh = customSheets.monster.height / rows;
