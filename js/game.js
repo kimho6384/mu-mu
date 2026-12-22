@@ -782,10 +782,12 @@
     player.vx = 0;
     player.vy = 0;
     lootDrops = [];
+    slashes = []; shockwaves = []; riftCracks = []; projectiles = []; groundBursts = []; particles = []; floatingTexts = []; afterimages = []; groundDecals = [];
+    generateWorldProps();
     populateZoneEnemies(z.key);
     toggleZoneWindow(false);
     sound.playDash();
-    spawnParticles(0, 0, z.key === 'SANCTUM' ? '#c084fc' : (z.key === 'CANYON' ? '#ff922b' : '#74c0fc'), 22, 240);
+    spawnParticles(0, 0, z.key === 'SANCTUM' ? '#c084fc' : (z.key === 'CANYON' ? '#ff922b' : (z.key === 'ARENA' ? '#fcc419' : '#74c0fc')), 22, 240);
     const warn = player.realmIdx < z.recRealm ? ` (권장: ${z.recLabel})` : '';
     spawnFloatingText(0, -40, `🗺️ [${z.name}] 진입!${warn}`, player.realmIdx < z.recRealm ? '#ff8787' : '#ffe066', 19);
     checkZoneEventQuests(z.key);
@@ -931,29 +933,54 @@
     }
     player.silver -= costSilver;
     player.stones -= costStones;
-    const pool = slot === 'WEAPON'
-      ? [
-          { atk: 12, label: '살기(+12공)' },
-          { atk: 8, crit: 0.04, label: '예리(+8공·치명4%)' },
-          { atk: 6, leech: 0.03, label: '흡혈(+6공·흡혈3%)' },
-          { crit: 0.07, label: '파천(치명+7%)' },
-          { atk: 16, crit: 0.03, label: '극강(+16공·치명3%)' }
-        ]
-      : (slot === 'RELIC'
-          ? [
-              { mp: 25, crit: 0.03, label: '명상(내공+25·치명3%)' },
-              { atk: 8, leech: 0.02, label: '혈기(+8공·흡혈2%)' },
-              { hp: 70, mp: 20, label: '단전(기혈+70·내공+20)' },
-              { crit: 0.06, label: '통찰(치명+6%)' },
-              { atk: 12, mp: 15, label: '심검(+12공·내공+15)' }
-            ]
-          : [
-              { hp: 80, label: '장생(기혈+80)' },
-              { def: 7, label: '철벽(방어+7)' },
-              { hp: 50, def: 4, label: '호신(기혈+50·방어+4)' },
-              { def: 5, leech: 0.02, label: '생기(방어+5·흡혈2%)' },
-              { hp: 110, def: 6, label: '불괴(기혈+110·방어+6)' }
-            ]);
+    const poolBySlot = {
+      WEAPON: [
+        { atk: 12, label: '살기(+12공)' },
+        { atk: 8, crit: 0.04, label: '예리(+8공·치명4%)' },
+        { atk: 6, leech: 0.03, label: '흡혈(+6공·흡혈3%)' },
+        { crit: 0.07, label: '파천(치명+7%)' },
+        { atk: 16, crit: 0.03, label: '극강(+16공·치명3%)' }
+      ],
+      ARMOR: [
+        { hp: 80, label: '장생(기혈+80)' },
+        { def: 7, label: '철벽(방어+7)' },
+        { hp: 50, def: 4, label: '호신(기혈+50·방어+4)' },
+        { def: 5, leech: 0.02, label: '생기(방어+5·흡혈2%)' },
+        { hp: 110, def: 6, label: '불괴(기혈+110·방어+6)' }
+      ],
+      RELIC: [
+        { mp: 25, crit: 0.03, label: '명상(내공+25·치명3%)' },
+        { atk: 8, leech: 0.02, label: '혈기(+8공·흡혈2%)' },
+        { hp: 70, mp: 20, label: '단전(기혈+70·내공+20)' },
+        { crit: 0.06, label: '통찰(치명+6%)' },
+        { atk: 12, mp: 15, label: '심검(+12공·내공+15)' }
+      ],
+      HEADBAND: [
+        { hp: 75, mp: 15, label: '청명(기혈+75·내공+15)' },
+        { mp: 30, label: '집중(내공+30)' },
+        { crit: 0.05, label: '신안(치명+5%)' },
+        { def: 5, hp: 45, label: '철모(기혈+45·방어+5)' }
+      ],
+      BRACELET: [
+        { atk: 10, def: 3, label: '파갑(+10공·방어+3)' },
+        { atk: 8, crit: 0.03, label: '강완(+8공·치명3%)' },
+        { def: 6, hp: 40, label: '수호(기혈+40·방어+6)' },
+        { atk: 13, label: '투기(+13공)' }
+      ],
+      RING: [
+        { crit: 0.06, label: '예감(치명+6%)' },
+        { leech: 0.03, label: '흡기(흡혈+3%)' },
+        { atk: 9, leech: 0.02, label: '혈옥(+9공·흡혈2%)' },
+        { crit: 0.04, atk: 7, label: '금환(+7공·치명4%)' }
+      ],
+      BOOTS: [
+        { speed: 22, label: '질풍(이속+22)' },
+        { speed: 16, def: 4, label: '경신(이속+16·방어+4)' },
+        { speed: 18, hp: 45, label: '비행(이속+18·기혈+45)' },
+        { def: 6, speed: 12, label: '운보(이속+12·방어+6)' }
+      ]
+    };
+    const pool = poolBySlot[slot] || poolBySlot.ARMOR;
     const picked = pool[Math.floor(Math.random() * pool.length)];
     const affix = {};
     if (picked.atk) affix.atk = picked.atk;
@@ -962,6 +989,7 @@
     if (picked.mp) affix.mp = picked.mp;
     if (picked.crit) affix.crit = picked.crit;
     if (picked.leech) affix.leech = picked.leech;
+    if (picked.speed) affix.speed = picked.speed;
     item.affix = affix;
     item.affixText = picked.label;
     recalcPlayerMaxHp();
@@ -1003,7 +1031,11 @@
     const reforgeSpecs = [
       { slot: 'WEAPON', label: '🔥 무기 재련 (각인 부여)' },
       { slot: 'ARMOR', label: '💠 갑옷 재련 (각인 부여)' },
-      { slot: 'RELIC', label: '🔮 비급 재련 (각인 부여)' }
+      { slot: 'RELIC', label: '🔮 비급 재련 (각인 부여)' },
+      { slot: 'HEADBAND', label: '🎀 머리띠 재련 (각인 부여)' },
+      { slot: 'BRACELET', label: '🦾 완갑 재련 (각인 부여)' },
+      { slot: 'RING', label: '💍 반지 재련 (각인 부여)' },
+      { slot: 'BOOTS', label: '🥾 신발 재련 (각인 부여)' }
     ];
     for (const rf of reforgeSpecs) {
       const eq = player.equipped?.[rf.slot];
@@ -1962,10 +1994,19 @@
     const enh = player.slotEnh || {};
     const enhW = enh.WEAPON || 0, enhA = enh.ARMOR || 0, enhR = enh.RELIC || 0;
     const ach = getAchievementBonuses();
-    const wAf = (w && w.affix) || {};
-    const aAf = (a && a.affix) || {};
-    const rAf = (r && r.affix) || {};
-    const baseAtk = (w ? w.atk : 0) + (r ? (r.atk || 0) : 0) + (br ? (br.atk || 0) : 0) + (wAf.atk || 0) + (aAf.atk || 0) + (rAf.atk || 0) + player.realmIdx * 9 + mStar * 3 + enhW * 8 + enhR * 4 + ach.atk;
+    const afSum = { atk: 0, hp: 0, mp: 0, def: 0, crit: 0, leech: 0, speed: 0 };
+    for (const eqIt of [w, a, r, hb, br, rg, bt]) {
+      const af = eqIt && eqIt.affix;
+      if (!af) continue;
+      afSum.atk += af.atk || 0;
+      afSum.hp += af.hp || 0;
+      afSum.mp += af.mp || 0;
+      afSum.def += af.def || 0;
+      afSum.crit += af.crit || 0;
+      afSum.leech += af.leech || 0;
+      afSum.speed += af.speed || 0;
+    }
+    const baseAtk = (w ? w.atk : 0) + (r ? (r.atk || 0) : 0) + (br ? (br.atk || 0) : 0) + afSum.atk + player.realmIdx * 9 + mStar * 3 + enhW * 8 + enhR * 4 + ach.atk;
     const factionAtkMult = f.key === 'CHEONMA' ? 1.10 : 1.0;
     const factionDefBonus = f.key === 'JEONGPA' ? (4 + player.realmIdx) : 0;
     const factionCritBonus = f.key === 'SAPA' ? 0.06 : 0;
@@ -1974,14 +2015,14 @@
     const staminaRegenMult = f.key === 'JEONGPA' ? 1.20 : 1.0;
     return {
       bonusAtk: Math.round(baseAtk * m.atkMult * synMult * awkMult * factionAtkMult),
-      bonusHp: (a ? a.hp : 0) + (hb ? (hb.hp || 0) : 0) + (wAf.hp || 0) + (aAf.hp || 0) + (rAf.hp || 0) + player.realmIdx * 36 + (player.awakened ? 180 : 0) + enhA * 28 + ach.hp,
-      bonusMp: (hb ? (hb.mp || 0) : 0) + (wAf.mp || 0) + (aAf.mp || 0) + (rAf.mp || 0) + player.realmIdx * 8 + (isSimbeopMatched() ? 20 : 0),
-      defense: (a ? a.def : 0) + (br ? (br.def || 0) : 0) + (bt ? (bt.def || 0) : 0) + (wAf.def || 0) + (aAf.def || 0) + (rAf.def || 0) + player.realmIdx * 3 + factionDefBonus + enhA * 3 + ach.def,
-      critChance: 0.22 + factionCritBonus + weaponCritBonus + (r ? r.crit : 0) + (hb ? (hb.crit || 0) : 0) + (rg ? (rg.crit || 0) : 0) + (wAf.crit || 0) + (aAf.crit || 0) + (rAf.crit || 0) + player.realmIdx * 0.025 + (player.awakened ? 0.10 : 0) + enhR * 0.008 + ach.crit,
-      leechHp: 4 + (r ? r.leech : 0) + (rg ? (rg.leech || 0) : 0) + Math.round(((wAf.leech || 0) + (aAf.leech || 0) + (rAf.leech || 0)) * 100) + (f.key === 'SAPA' && m.kind === '도법' ? 3 : 0) + ach.leech,
+      bonusHp: (a ? a.hp : 0) + (hb ? (hb.hp || 0) : 0) + afSum.hp + player.realmIdx * 36 + (player.awakened ? 180 : 0) + enhA * 28 + ach.hp,
+      bonusMp: (hb ? (hb.mp || 0) : 0) + afSum.mp + player.realmIdx * 8 + (isSimbeopMatched() ? 20 : 0),
+      defense: (a ? a.def : 0) + (br ? (br.def || 0) : 0) + (bt ? (bt.def || 0) : 0) + afSum.def + player.realmIdx * 3 + factionDefBonus + enhA * 3 + ach.def,
+      critChance: 0.22 + factionCritBonus + weaponCritBonus + (r ? r.crit : 0) + (hb ? (hb.crit || 0) : 0) + (rg ? (rg.crit || 0) : 0) + afSum.crit + player.realmIdx * 0.025 + (player.awakened ? 0.10 : 0) + enhR * 0.008 + ach.crit,
+      leechHp: 4 + (r ? r.leech : 0) + (rg ? (rg.leech || 0) : 0) + Math.round(afSum.leech * 100) + (f.key === 'SAPA' && m.kind === '도법' ? 3 : 0) + ach.leech,
       cdMult,
       staminaRegenMult,
-      moveSpeedBonus: (bt ? (bt.speed || 0) : 0) + (player.realmIdx >= 2 ? 28 : 0) + (player.realmIdx >= 6 ? 34 : 0), // 3단계 수상비, 7단계 어검비행
+      moveSpeedBonus: (bt ? (bt.speed || 0) : 0) + afSum.speed + (player.realmIdx >= 2 ? 28 : 0) + (player.realmIdx >= 6 ? 34 : 0), // 3단계 수상비, 7단계 어검비행
       bladeColor: w ? w.bladeColor : f.bladeColor,
       runeColor: (player.awakened && m.trueColor) ? m.trueColor : (w ? w.runeColor : f.runeColor),
       armorColor: a ? a.armorColor : (isGrandmaster ? '#7a1c1c' : f.robeColor),
@@ -2199,7 +2240,7 @@
     for (const item of player.inventory) {
       const rKey = (item.rarity && item.rarity.key) || 'COMMON';
       const rank = RARITY_RANK[rKey] ?? 0;
-      if (!item.locked && rank <= maxRank) {
+      if (!item.locked && !item.affix && rank <= maxRank) {
         const mult = item.rarity.mult;
         totalHeal += Math.round(20 * mult);
         totalExp += Math.round(4 * mult);
@@ -2234,7 +2275,7 @@
     const curM = getCurrentMartial();
     const itemEffScore = (it) => {
       const af = it.affix || {};
-      const afScore = (af.atk || 0) * 1.5 + (af.def || 0) * 2 + (af.hp || 0) * 0.25 + (af.mp || 0) * 0.6 + (af.crit || 0) * 350 + (af.leech || 0) * 600;
+      const afScore = (af.atk || 0) * 1.5 + (af.def || 0) * 2 + (af.hp || 0) * 0.25 + (af.mp || 0) * 0.6 + (af.crit || 0) * 350 + (af.leech || 0) * 600 + (af.speed || 0) * 2;
       return it.score + afScore + (it.type === 'RELIC' && it.simbeopKey === curM.simbeop ? 10000 : 0);
     };
     for (const type of ['WEAPON', 'ARMOR', 'RELIC', 'HEADBAND', 'BRACELET', 'RING', 'BOOTS']) {
@@ -2345,12 +2386,16 @@
       const reqBadge = reqRealm > 0
         ? `<div style="font-size:10px;font-weight:800;color:${canWear ? '#a9e34b' : '#ff8787'};margin-top:2px;">요구 경지: ${getRealmShortLabel(reqRealm)}${canWear ? '' : ' (부족)'}</div>`
         : '';
+      const affixBadge = item.affixText
+        ? `<div style="font-size:10px;font-weight:800;color:#fcc419;margin-top:2px;">🔥 각인: ${item.affixText}</div>`
+        : '';
       card.innerHTML = `
         <div class="loot-card-top">
           ${iconHtml}
           <div style="min-width:0;flex:1;">
             <div class="loot-card-title" style="color:${item.rarity.color}">${item.name}${cmpHtml}</div>
             <div class="loot-card-stat">${item.statText}</div>
+            ${affixBadge}
             ${reqBadge}
           </div>
         </div>
@@ -2373,6 +2418,8 @@
   const touchAttack = { active: false, id: null };
 
   window.addEventListener('keydown', (e) => {
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (!state.started) return;
     if (state.npcDialogOpen) {
       if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space' || e.code === 'KeyG') {
@@ -2719,6 +2766,50 @@
       spawnFloatingText(player.x, player.y - 36, '저장 기록이 삭제되었습니다.', '#ff8787', 15);
     }
   });
+  const btnExportSave = document.getElementById('btnExportSave');
+  if (btnExportSave) {
+    btnExportSave.addEventListener('click', () => {
+      const box = document.getElementById('optSaveData');
+      const raw = state.started ? JSON.stringify(serializeGame()) : (localStorage.getItem(SAVE_KEY) || '');
+      if (!raw) {
+        spawnFloatingText(player.x, player.y - 36, '내보낼 저장 기록이 없습니다.', '#ff8787', 14);
+        return;
+      }
+      if (box) { box.value = raw; box.focus(); box.select(); }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(raw).catch(() => {});
+      }
+      sound.playUiClick();
+      spawnFloatingText(player.x, player.y - 36, '📋 수련 기록 백업 생성 (복사됨)', '#a5d8ff', 15);
+    });
+  }
+  const btnImportSave = document.getElementById('btnImportSave');
+  if (btnImportSave) {
+    btnImportSave.addEventListener('click', () => {
+      const box = document.getElementById('optSaveData');
+      const raw = (box && box.value.trim()) || '';
+      if (!raw) {
+        spawnFloatingText(player.x, player.y - 36, '백업 JSON을 먼저 붙여넣으세요.', '#ff8787', 14);
+        return;
+      }
+      try {
+        const data = JSON.parse(raw);
+        if (!data || !data.player || !data.factionKey || !FACTIONS[data.factionKey]) {
+          throw new Error('INVALID_SAVE');
+        }
+        localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+        lastSavedAt = data.savedAt || Date.now();
+        updateSaveStatusText();
+        refreshContinueBanner();
+        toggleSettingsWindow(false);
+        continueFromSave();
+        spawnFloatingText(player.x, player.y - 44, '📥 백업 수련 기록을 복원했습니다!', '#69db7c', 16);
+      } catch (_) {
+        sound.playUiClick();
+        spawnFloatingText(player.x, player.y - 36, '올바르지 않은 백업 데이터입니다.', '#ff8787', 14);
+      }
+    });
+  }
 
   function usePotion() {
     if (!state.running || state.invOpen || player.potions <= 0 || player.potionCooldown > 0 || player.hp >= player.maxHp) return;
