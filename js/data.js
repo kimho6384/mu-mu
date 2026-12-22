@@ -268,6 +268,22 @@
       courtTile: 'SANCTUM_BLOOD',
       tint: 'rgba(72, 16, 92, 0.09)',
       spawnCounts: { DARK_SHAMAN: 10, DEMON_GUARD: 10, SANCTUM_BOSS: 1 }
+    },
+    ARENA: {
+      key: 'ARENA',
+      name: '천하비무대 (무한)',
+      recRealm: 5,
+      recLabel: '화경 ~ 생사경 권장',
+      desc: '끝없는 강호 고수 연전 · 웨이브마다 보스·강화석·은화 보상',
+      expMult: 4.5,
+      silverMult: 3.5,
+      isArena: true,
+      bgColor: '#1d1812',
+      groundTile: 'JEONGPA_STONE',
+      patchTile: 'CANYON_DIRT',
+      courtTile: 'JEONGPA_STONE',
+      tint: 'rgba(180, 130, 30, 0.06)',
+      spawnCounts: {}
     }
   };
 

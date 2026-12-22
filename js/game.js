@@ -521,6 +521,7 @@
     hp: CONFIG.PLAYER.BASE_MAX_HP, maxHp: CONFIG.PLAYER.BASE_MAX_HP, stamina: CONFIG.PLAYER.MAX_STAMINA, maxStamina: CONFIG.PLAYER.MAX_STAMINA,
     realmIdx: 0, questIdx: 0, exp: 0, nextExp: 220, canBreakthrough: false, potions: 3, potionCooldown: 0, meditating: false,
     zoneId: 'FIELD', bossKills: 0, trialIdx: 0,
+    arenaWave: 1, bestArenaWave: 0, arenaNextTimer: 0,
     silver: 0, stones: 0,
     slotEnh: { WEAPON: 0, ARMOR: 0, RELIC: 0, HEADBAND: 0, BRACELET: 0, RING: 0, BOOTS: 0 },
     unlockedAch: [],
@@ -670,10 +671,50 @@
     }
   }
 
+  function spawnArenaWave(waveNum = 1) {
+    player.arenaWave = Math.max(1, waveNum);
+    player.arenaNextTimer = 0;
+    enemies = [];
+    enemyProjectiles = [];
+    const scaleMult = 1 + (waveNum - 1) * 0.22;
+    const mobPool = waveNum >= 4 ? ['BLOOD_WARRIOR', 'DEMON_GUARD', 'DARK_SHAMAN', 'CROSSBOWMAN'] : ['WOLF', 'CROSSBOWMAN', 'BLOOD_WARRIOR'];
+    const mobCount = Math.min(7, 3 + Math.floor(waveNum / 2));
+    for (let i = 0; i < mobCount; i++) {
+      const tKey = mobPool[i % mobPool.length];
+      spawnWildCreature(tKey);
+      const e = enemies[enemies.length - 1];
+      if (e) {
+        const ang = (Math.PI * 2 / mobCount) * i;
+        const d = 460 + (i % 2) * 90;
+        e.x = Math.cos(ang) * d; e.y = Math.sin(ang) * d;
+        e.homeX = e.x; e.homeY = e.y;
+        e.hp = e.maxHp = Math.round(e.maxHp * scaleMult);
+        e.dmg = Math.round(e.dmg * (1 + (waveNum - 1) * 0.14));
+        e.aiState = 'CHASE';
+      }
+    }
+    const bossKey = waveNum % 3 === 0 ? 'SANCTUM_BOSS' : (waveNum % 2 === 0 ? 'CANYON_BOSS' : 'MINI_BOSS');
+    spawnWildCreature(bossKey);
+    const b = enemies[enemies.length - 1];
+    if (b) {
+      b.x = 0; b.y = -520; b.homeX = 0; b.homeY = -520;
+      b.hp = b.maxHp = Math.round(b.maxHp * scaleMult);
+      b.dmg = Math.round(b.dmg * (1 + (waveNum - 1) * 0.15));
+      b.name = `[${waveNum}관문] ${b.name}`;
+      b.aiState = 'CHASE';
+    }
+    spawnFloatingText(0, -52, `⚔️ 천하비무대 제 ${waveNum}관문 개시!`, '#ffe066', 20);
+    sound.playSlamExplosion();
+  }
+
   function populateZoneEnemies(zoneKey) {
     const z = ZONES[zoneKey] || ZONES.FIELD;
     enemies = [];
     enemyProjectiles = [];
+    if (z.isArena) {
+      spawnArenaWave(player.arenaWave || 1);
+      return;
+    }
     for (const [tKey, count] of Object.entries(z.spawnCounts)) {
       for (let i = 0; i < count; i++) spawnWildCreature(tKey);
     }
@@ -690,7 +731,13 @@
     if (zKey === 'SANCTUM') {
       return [
         { targetZone: 'CANYON', x: -185, y: 20, label: '혈풍 협곡', color: '#ffa94d' },
-        { targetZone: 'FIELD', x: 185, y: 20, label: '회색안개숲', color: '#69db7c' }
+        { targetZone: 'ARENA', x: 185, y: 20, label: '천하비무대 (무한)', color: '#fcc419' }
+      ];
+    }
+    if (zKey === 'ARENA') {
+      return [
+        { targetZone: 'FIELD', x: -185, y: 20, label: '회색안개숲', color: '#69db7c' },
+        { targetZone: 'SANCTUM', x: 185, y: 20, label: '만마혈굴 (비경)', color: '#c084fc' }
       ];
     }
     return [
@@ -867,6 +914,54 @@
     if (tab === 'ACH') renderAchUI();
   }
 
+  function reforgeEquipped(slot) {
+    const item = player.equipped?.[slot];
+    if (!item) {
+      spawnFloatingText(player.x, player.y - 40, '장착된 장비가 없습니다!', '#ff8787', 14);
+      return;
+    }
+    const costSilver = 80;
+    const costStones = 1;
+    if ((player.silver || 0) < costSilver || (player.stones || 0) < costStones) {
+      spawnFloatingText(player.x, player.y - 40, '은화 또는 강화석이 부족합니다!', '#ff8787', 14);
+      return;
+    }
+    player.silver -= costSilver;
+    player.stones -= costStones;
+    const pool = slot === 'WEAPON'
+      ? [
+          { atk: 12, label: '살기(+12공)' },
+          { atk: 8, crit: 0.04, label: '예리(+8공·치명4%)' },
+          { atk: 6, leech: 0.03, label: '흡혈(+6공·흡혈3%)' },
+          { crit: 0.07, label: '파천(치명+7%)' },
+          { atk: 16, crit: 0.03, label: '극강(+16공·치명3%)' }
+        ]
+      : [
+          { hp: 80, label: '장생(기혈+80)' },
+          { def: 7, label: '철벽(방어+7)' },
+          { hp: 50, def: 4, label: '호신(기혈+50·방어+4)' },
+          { def: 5, leech: 0.02, label: '생기(방어+5·흡혈2%)' },
+          { hp: 110, def: 6, label: '불괴(기혈+110·방어+6)' }
+        ];
+    const picked = pool[Math.floor(Math.random() * pool.length)];
+    const affix = {};
+    if (picked.atk) affix.atk = picked.atk;
+    if (picked.def) affix.def = picked.def;
+    if (picked.hp) affix.hp = picked.hp;
+    if (picked.crit) affix.crit = picked.crit;
+    if (picked.leech) affix.leech = picked.leech;
+    item.affix = affix;
+    item.affixText = picked.label;
+    recalcPlayerMaxHp();
+    sound.playEquip();
+    spawnParticles(player.x, player.y, '#fcc419', 16, 150);
+    spawnFloatingText(player.x, player.y - 44, `재련 성공: ${picked.label}`, '#fcc419', 16);
+    renderEconUI();
+    renderInventoryUI();
+    updateHUD(true);
+    saveGame(false);
+  }
+
   function renderEconUI() {
     const grid = document.getElementById('econGrid');
     if (!grid) return;
@@ -890,6 +985,25 @@
         <button type="button" class="econ-btn" ${canBuy ? '' : 'disabled'}>${isMax ? 'MAX' : `+${c.lv + 1} 강화`}</button>
       `;
       card.querySelector('button').addEventListener('click', () => enhanceSlot(sp.slot));
+      grid.appendChild(card);
+    }
+    const reforgeSpecs = [
+      { slot: 'WEAPON', label: '🔥 무기 재련 (각인 부여)' },
+      { slot: 'ARMOR', label: '💠 갑옷 재련 (각인 부여)' }
+    ];
+    for (const rf of reforgeSpecs) {
+      const eq = player.equipped?.[rf.slot];
+      const canReforge = !!eq && (player.silver || 0) >= 80 && (player.stones || 0) >= 1;
+      const card = document.createElement('div');
+      card.className = 'econ-card';
+      card.innerHTML = `
+        <div>
+          <div class="econ-title">${rf.label}</div>
+          <div class="econ-desc">${eq ? `${eq.name}${eq.affixText ? ` <span style="color:#fcc419;">[${eq.affixText}]</span>` : ' (각인 없음)'}` : '장착된 장비 없음'}<br>비용: 🪙80 · 💎1</div>
+        </div>
+        <button type="button" class="econ-btn" ${canReforge ? '' : 'disabled'}>재련</button>
+      `;
+      card.querySelector('button').addEventListener('click', () => reforgeEquipped(rf.slot));
       grid.appendChild(card);
     }
     const shopSpecs = [
@@ -972,6 +1086,8 @@
         zoneId: player.zoneId || 'FIELD',
         bossKills: player.bossKills || 0,
         trialIdx: player.trialIdx || 0,
+        arenaWave: player.arenaWave || 1,
+        bestArenaWave: player.bestArenaWave || 0,
         silver: player.silver || 0,
         stones: player.stones || 0,
         slotEnh: { ...(player.slotEnh || {}) },
@@ -1071,6 +1187,8 @@
     player.zoneId = (p.zoneId && ZONES[p.zoneId]) ? p.zoneId : 'FIELD';
     player.bossKills = p.bossKills || 0;
     player.trialIdx = p.trialIdx || 0;
+    player.arenaWave = Math.max(1, p.arenaWave || 1);
+    player.bestArenaWave = p.bestArenaWave || 0;
     player.silver = p.silver || 0;
     player.stones = p.stones || 0;
     player.slotEnh = { WEAPON: 0, ARMOR: 0, RELIC: 0, HEADBAND: 0, BRACELET: 0, RING: 0, BOOTS: 0, ...(p.slotEnh || {}) };
@@ -1166,16 +1284,19 @@
 
     // 미니보스 고정 출현 구역 주변 랜드마크 (혈투장)
     const mb = CONFIG.MINI_BOSS_SPAWN;
-    for (let i = 0; i < 4; i++) {
-      const a = (Math.PI / 4) + (i * Math.PI / 2);
-      worldProps.push({ kind: 'ROCK', x: mb.x + Math.cos(a) * 165, y: mb.y + Math.sin(a) * 165, scale: 1.15, colR: 18 });
+    if (!getCurrentZone().isArena) {
+      for (let i = 0; i < 4; i++) {
+        const a = (Math.PI / 4) + (i * Math.PI / 2);
+        worldProps.push({ kind: 'ROCK', x: mb.x + Math.cos(a) * 165, y: mb.y + Math.sin(a) * 165, scale: 1.15, colR: 18 });
+      }
+      worldProps.push({ kind: 'BRAZIER_URN', x: mb.x - 110, y: mb.y - 95, scale: 1.1, colR: 12 });
+      worldProps.push({ kind: 'BRAZIER_URN', x: mb.x + 110, y: mb.y - 95, scale: 1.1, colR: 12 });
     }
-    worldProps.push({ kind: 'BRAZIER_URN', x: mb.x - 110, y: mb.y - 95, scale: 1.1, colR: 12 });
-    worldProps.push({ kind: 'BRAZIER_URN', x: mb.x + 110, y: mb.y - 95, scale: 1.1, colR: 12 });
 
+    const minPropDist = getCurrentZone().isArena ? 760 : 360;
     for (let i = 0; i < 115; i++) {
       const a = Math.random() * Math.PI * 2;
-      const d = 360 + Math.random() * (CONFIG.ARENA_RADIUS - 440);
+      const d = minPropDist + Math.random() * (CONFIG.ARENA_RADIUS - minPropDist - 80);
       const px = Math.cos(a) * d, py = Math.sin(a) * d;
       if (Math.hypot(px - mb.x, py - mb.y) < 185) continue;
       const kindPool = ['PINE', 'BAMBOO', 'ROCK', 'MOUND', 'RAILING', 'BRAZIER_URN'];
@@ -1827,7 +1948,9 @@
     const enh = player.slotEnh || {};
     const enhW = enh.WEAPON || 0, enhA = enh.ARMOR || 0, enhR = enh.RELIC || 0;
     const ach = getAchievementBonuses();
-    const baseAtk = (w ? w.atk : 0) + (r ? (r.atk || 0) : 0) + (br ? (br.atk || 0) : 0) + player.realmIdx * 9 + mStar * 3 + enhW * 8 + enhR * 4 + ach.atk;
+    const wAf = (w && w.affix) || {};
+    const aAf = (a && a.affix) || {};
+    const baseAtk = (w ? w.atk : 0) + (r ? (r.atk || 0) : 0) + (br ? (br.atk || 0) : 0) + (wAf.atk || 0) + (aAf.atk || 0) + player.realmIdx * 9 + mStar * 3 + enhW * 8 + enhR * 4 + ach.atk;
     const factionAtkMult = f.key === 'CHEONMA' ? 1.10 : 1.0;
     const factionDefBonus = f.key === 'JEONGPA' ? (4 + player.realmIdx) : 0;
     const factionCritBonus = f.key === 'SAPA' ? 0.06 : 0;
@@ -1836,11 +1959,11 @@
     const staminaRegenMult = f.key === 'JEONGPA' ? 1.20 : 1.0;
     return {
       bonusAtk: Math.round(baseAtk * m.atkMult * synMult * awkMult * factionAtkMult),
-      bonusHp: (a ? a.hp : 0) + (hb ? (hb.hp || 0) : 0) + player.realmIdx * 36 + (player.awakened ? 180 : 0) + enhA * 28 + ach.hp,
+      bonusHp: (a ? a.hp : 0) + (hb ? (hb.hp || 0) : 0) + (wAf.hp || 0) + (aAf.hp || 0) + player.realmIdx * 36 + (player.awakened ? 180 : 0) + enhA * 28 + ach.hp,
       bonusMp: (hb ? (hb.mp || 0) : 0) + player.realmIdx * 8 + (isSimbeopMatched() ? 20 : 0),
-      defense: (a ? a.def : 0) + (br ? (br.def || 0) : 0) + (bt ? (bt.def || 0) : 0) + player.realmIdx * 3 + factionDefBonus + enhA * 3 + ach.def,
-      critChance: 0.22 + factionCritBonus + weaponCritBonus + (r ? r.crit : 0) + (hb ? (hb.crit || 0) : 0) + (rg ? (rg.crit || 0) : 0) + player.realmIdx * 0.025 + (player.awakened ? 0.10 : 0) + enhR * 0.008 + ach.crit,
-      leechHp: 4 + (r ? r.leech : 0) + (rg ? (rg.leech || 0) : 0) + (f.key === 'SAPA' && m.kind === '도법' ? 3 : 0) + ach.leech,
+      defense: (a ? a.def : 0) + (br ? (br.def || 0) : 0) + (bt ? (bt.def || 0) : 0) + (wAf.def || 0) + (aAf.def || 0) + player.realmIdx * 3 + factionDefBonus + enhA * 3 + ach.def,
+      critChance: 0.22 + factionCritBonus + weaponCritBonus + (r ? r.crit : 0) + (hb ? (hb.crit || 0) : 0) + (rg ? (rg.crit || 0) : 0) + (wAf.crit || 0) + (aAf.crit || 0) + player.realmIdx * 0.025 + (player.awakened ? 0.10 : 0) + enhR * 0.008 + ach.crit,
+      leechHp: 4 + (r ? r.leech : 0) + (rg ? (rg.leech || 0) : 0) + Math.round(((wAf.leech || 0) + (aAf.leech || 0)) * 100) + (f.key === 'SAPA' && m.kind === '도법' ? 3 : 0) + ach.leech,
       cdMult,
       staminaRegenMult,
       moveSpeedBonus: (bt ? (bt.speed || 0) : 0) + (player.realmIdx >= 2 ? 28 : 0) + (player.realmIdx >= 6 ? 34 : 0), // 3단계 수상비, 7단계 어검비행
@@ -3078,11 +3201,43 @@
   }
 
   function updateEnemies(dt) {
-    const targetCounts = getCurrentZone().spawnCounts;
-    for (const [tKey, count] of Object.entries(targetCounts)) {
-      const sp = WILD_CREATURES[tKey];
-      const rate = sp?.isBoss ? 0.12 : (tKey === 'ALPHA_WOLF' || (sp && sp.tier >= 4) ? 0.35 : 1.8);
-      if (enemies.filter(e => e.type === tKey && e.hp > 0).length < count && Math.random() < dt * rate) spawnWildCreature(tKey);
+    const curZone = getCurrentZone();
+    if (curZone.isArena) {
+      if (enemies.filter(e => e.hp > 0).length === 0) {
+        if ((player.arenaNextTimer || 0) <= 0) {
+          const w = player.arenaWave || 1;
+          player.bestArenaWave = Math.max(player.bestArenaWave || 0, w);
+          const rewSilver = 60 + w * 25;
+          const rewStones = 1 + (w % 2 === 0 ? 1 : 0);
+          const rewExp = 180 + w * 70;
+          player.silver = (player.silver || 0) + rewSilver;
+          player.stones = (player.stones || 0) + rewStones;
+          player.exp += rewExp;
+          if (player.exp >= player.nextExp && player.realmIdx < 7 && !player.canBreakthrough) {
+            player.canBreakthrough = true;
+            const btBtn = document.getElementById('btnBreakthrough');
+            if (btBtn) btBtn.style.display = 'block';
+          }
+          sound.playQuestComplete();
+          spawnFloatingText(player.x, player.y - 54, `🏆 ${w}관문 돌파! +🪙${rewSilver} · +💎${rewStones}`, '#fcc419', 17);
+          player.arenaNextTimer = 1.6;
+          updateHUD(true);
+          saveGame(false);
+        } else {
+          player.arenaNextTimer -= dt;
+          if (player.arenaNextTimer <= 0) {
+            spawnArenaWave((player.arenaWave || 1) + 1);
+            updateHUD(true);
+          }
+        }
+      }
+    } else {
+      const targetCounts = curZone.spawnCounts;
+      for (const [tKey, count] of Object.entries(targetCounts)) {
+        const sp = WILD_CREATURES[tKey];
+        const rate = sp?.isBoss ? 0.12 : (tKey === 'ALPHA_WOLF' || (sp && sp.tier >= 4) ? 0.35 : 1.8);
+        if (enemies.filter(e => e.type === tKey && e.hp > 0).length < count && Math.random() < dt * rate) spawnWildCreature(tKey);
+      }
     }
     const gear = getGearStats();
     const sz = CONFIG.SAFE_ZONE;
@@ -3265,7 +3420,7 @@
           const toPlayerX = player.x - p.x, toPlayerY = player.y - p.y;
           const dot = p.vx * toPlayerX + p.vy * toPlayerY;
           if (dot > 0) {
-            player.angle = Math.atan2(p.vy, p.vx) + Math.PI / 2;
+            player.angle = Math.atan2(p.vy, p.vx) + Math.PI * 0.68;
             tryDash();
             return;
           }
@@ -3321,10 +3476,12 @@
           tryWhirlwind();
         } else if (player.realmIdx >= 5 && player.waveCooldown <= 0 && player.stamina >= CONFIG.PLAYER.SKILLS.SWORD_WAVE.COST && distToEnemy <= 350) {
           trySwordWave(true);
-        } else if (distToEnemy <= 155) {
+        } else if (distToEnemy <= 145) {
+          player.angle = Math.atan2(nearEnemy.y - player.y, nearEnemy.x - player.x);
           tryAttack(true);
         }
-      } else if (distToEnemy <= 155) {
+      } else if (distToEnemy <= 145) {
+        player.angle = Math.atan2(nearEnemy.y - player.y, nearEnemy.x - player.x);
         tryAttack(true);
       }
     }
@@ -4749,7 +4906,13 @@
     _setText('uiMapName', `🗺️ ${getCurrentZone().name}`); _setText('uiRealmShort', realmName);
     _setText('uiPortraitRealm', realmName.split('·').pop().trim());
     _setText('uiCoords', `<${Math.round(player.x / 10)}, ${Math.round(player.y / 10)}> · 토벌 ${state.kills}`);
-    if (!player.tutorialDone) {
+    if (getCurrentZone().isArena) {
+      const curW = player.arenaWave || 1;
+      const bestW = player.bestArenaWave || 0;
+      _setText('uiQuestTitle', `⚔️ 천하비무대 제 ${curW}관문 (최고: ${bestW}관문)`);
+      _setText('uiQuestDesc', '모든 강적을 쓰러뜨려 다음 관문과 보상을 쟁취하십시오.');
+      _setText('uiQuestProg', `남은 적: ${enemies.filter(e => e.hp > 0).length} · 🪙${player.silver || 0} · 💎${player.stones || 0}`);
+    } else if (!player.tutorialDone) {
       const tq = TUTORIAL_QUESTS[Math.min(player.tutorialStep, TUTORIAL_QUESTS.length - 1)];
       const tp = player.tutProgress;
       _setText('uiQuestTitle', `🎓 ${tq.title}`);
@@ -4940,6 +5103,7 @@
     player.x = 0; player.y = 0; player.z = 0; player.vx = 0; player.vy = 0; player.realmIdx = 0; player.questIdx = 0; player.exp = 0; player.nextExp = 220; player.canBreakthrough = false;
     player.meditating = false;
     player.zoneId = 'FIELD'; player.bossKills = 0; player.trialIdx = 0;
+    player.arenaWave = 1; player.bestArenaWave = 0; player.arenaNextTimer = 0;
     player.silver = 0; player.stones = 0;
     player.slotEnh = { WEAPON: 0, ARMOR: 0, RELIC: 0, HEADBAND: 0, BRACELET: 0, RING: 0, BOOTS: 0 };
     player.unlockedAch = [];
