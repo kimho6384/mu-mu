@@ -124,6 +124,30 @@
       "RARE": "assets/sprites/item_armor_rare.webp",
       "EPIC": "assets/sprites/item_armor_epic.webp",
       "LEGEND": "assets/sprites/item_armor_legend.webp"
+    },
+    "HEADBAND": {
+      "COMMON": "assets/sprites/item_headband_common.webp",
+      "RARE": "assets/sprites/item_headband_rare.webp",
+      "EPIC": "assets/sprites/item_headband_epic.webp",
+      "LEGEND": "assets/sprites/item_headband_legend.webp"
+    },
+    "BRACELET": {
+      "COMMON": "assets/sprites/item_bracelet_common.webp",
+      "RARE": "assets/sprites/item_bracelet_rare.webp",
+      "EPIC": "assets/sprites/item_bracelet_epic.webp",
+      "LEGEND": "assets/sprites/item_bracelet_legend.webp"
+    },
+    "RING": {
+      "COMMON": "assets/sprites/item_ring_common.webp",
+      "RARE": "assets/sprites/item_ring_rare.webp",
+      "EPIC": "assets/sprites/item_ring_epic.webp",
+      "LEGEND": "assets/sprites/item_ring_legend.webp"
+    },
+    "BOOTS": {
+      "COMMON": "assets/sprites/item_boots_common.webp",
+      "RARE": "assets/sprites/item_boots_rare.webp",
+      "EPIC": "assets/sprites/item_boots_epic.webp",
+      "LEGEND": "assets/sprites/item_boots_legend.webp"
     }
   },
   "tiles": {
@@ -135,7 +159,8 @@
     "CANYON_GROUND": "assets/sprites/tile_canyon_ground.webp",
     "CANYON_DIRT": "assets/sprites/tile_canyon_dirt.webp",
     "SANCTUM_FLOOR": "assets/sprites/tile_sanctum_floor.webp",
-    "SANCTUM_BLOOD": "assets/sprites/tile_sanctum_blood.webp"
+    "SANCTUM_BLOOD": "assets/sprites/tile_sanctum_blood.webp",
+    "ARENA_FLOOR": "assets/sprites/tile_arena_floor.webp"
   },
   "sanctum": {
     "JEONGPA": "assets/sprites/sanctum_jeongpa.webp",
@@ -155,7 +180,8 @@
     "BRAZIER_CANYON": "assets/sprites/prop_canyon_brazier.webp",
     "ROCK_SANCTUM": "assets/sprites/prop_sanctum_rock.webp",
     "PILLAR_SANCTUM": "assets/sprites/prop_sanctum_pillar.webp",
-    "BRAZIER_SANCTUM": "assets/sprites/prop_sanctum_brazier.webp"
+    "BRAZIER_SANCTUM": "assets/sprites/prop_sanctum_brazier.webp",
+    "BANNER_ARENA": "assets/sprites/prop_arena_banner.webp"
   },
   "hero_mid": {
     "idle": [
@@ -1252,6 +1278,24 @@
       "E": "assets/sprites/mob_shaman_e.webp",
       "N": "assets/sprites/mob_shaman_n.webp",
       "ATK": "assets/sprites/mob_shaman_atk.webp"
+    },
+    "WOLF": {
+      "S": "assets/sprites/mob_wolf_s.webp",
+      "E": "assets/sprites/mob_wolf_e.webp",
+      "N": "assets/sprites/mob_wolf_n.webp",
+      "ATK": "assets/sprites/mob_wolf_atk.webp"
+    },
+    "DEER": {
+      "S": "assets/sprites/mob_deer_s.webp",
+      "E": "assets/sprites/mob_deer_e.webp",
+      "N": "assets/sprites/mob_deer_n.webp",
+      "ATK": "assets/sprites/mob_deer_atk.webp"
+    },
+    "RABBIT": {
+      "S": "assets/sprites/mob_rabbit_s.webp",
+      "E": "assets/sprites/mob_rabbit_e.webp",
+      "N": "assets/sprites/mob_rabbit_n.webp",
+      "ATK": "assets/sprites/mob_rabbit_atk.webp"
     }
   },
   "bossDir": {

@@ -279,9 +279,9 @@
       silverMult: 3.5,
       isArena: true,
       bgColor: '#1d1812',
-      groundTile: 'JEONGPA_STONE',
+      groundTile: 'ARENA_FLOOR',
       patchTile: 'CANYON_DIRT',
-      courtTile: 'JEONGPA_STONE',
+      courtTile: 'ARENA_FLOOR',
       tint: 'rgba(180, 130, 30, 0.06)',
       spawnCounts: {}
     }

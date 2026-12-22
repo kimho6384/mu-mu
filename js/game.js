@@ -1261,10 +1261,11 @@
       worldProps.push({ kind: 'DUMMY', x: -115, y: -75, scale: 1.0, colR: 16 });
       worldProps.push({ kind: 'DUMMY', x: 115, y: -75, scale: 1.0, colR: 16 });
     } else {
-      // 천하비무대 외곽 청동 화롯대 8기 배치 (중앙 전투 구역 완전 개방)
+      // 천하비무대 외곽 청동 화롯대 4기 + 진홍 용기(龍旗) 4기 교차 배치 (중앙 전투 구역 완전 개방)
       for (let i = 0; i < 8; i++) {
         const a = (Math.PI * 2 / 8) * i + Math.PI / 8;
-        worldProps.push({ kind: 'BRAZIER_URN', x: Math.cos(a) * 620, y: Math.sin(a) * 620, scale: 1.15, colR: 14 });
+        const kind = (i % 2 === 0) ? 'BANNER_ARENA' : 'BRAZIER_URN';
+        worldProps.push({ kind, x: Math.cos(a) * 620, y: Math.sin(a) * 620, scale: kind === 'BANNER_ARENA' ? 1.0 : 1.15, colR: 14 });
       }
     }
 
@@ -4412,6 +4413,9 @@
         if (p.kind === 'ROCK') propKey = 'ROCK_SANCTUM';
         else if (p.kind === 'PINE' || p.kind === 'BAMBOO') propKey = 'PILLAR_SANCTUM';
         else if (p.kind === 'BRAZIER_URN') propKey = 'BRAZIER_SANCTUM';
+      } else if (zKey === 'ARENA') {
+        if (p.kind === 'PINE' || p.kind === 'BAMBOO') propKey = 'BANNER_ARENA';
+        else if (p.kind === 'ROCK') propKey = 'ROCK_CANYON';
       }
     }
     const propImg = p.kind === 'SANCTUM' ? spriteAssets.sanctum[state.faction.key] : (spriteAssets.props[propKey] || spriteAssets.props[p.kind]);
