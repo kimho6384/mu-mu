@@ -504,7 +504,10 @@
     { id: 'rich_500', title: '강호 거상', desc: '보유 은화 500 이상 (흡기 +3)', leech: 3, check: () => (player.silver || 0) >= 500 },
     { id: 'reforge_1', title: '신병 각인사', desc: '장비 재련으로 각인 부여 (공격력 +10)', atk: 10, check: () => Object.values(player.equipped || {}).some(it => it && it.affix) },
     { id: 'arena_3', title: '비무대 강자', desc: '천하비무대 3관문 돌파 (기혈 +150 · 회심 +3%)', hp: 150, crit: 0.03, check: () => (player.bestArenaWave || 0) >= 3 },
-    { id: 'arena_5', title: '천하비무 제패', desc: '천하비무대 5관문 돌파 (공격 +35 · 방어 +10)', atk: 35, def: 10, check: () => (player.bestArenaWave || 0) >= 5 }
+    { id: 'arena_5', title: '천하비무 제패', desc: '천하비무대 5관문 돌파 (공격 +35 · 방어 +10)', atk: 35, def: 10, check: () => (player.bestArenaWave || 0) >= 5 },
+    { id: 'enh_20', title: '명장의 경지', desc: '장비 강화 합계 +20 이상 (공격 +20 · 방어 +10)', atk: 20, def: 10, check: () => Object.values(player.slotEnh || {}).reduce((a, b) => a + b, 0) >= 20 },
+    { id: 'reforge_all', title: '칠보 각인 완성', desc: '7개 장착 슬롯 모두 재련 각인 부여 (공격 +28 · 기혈 +200 · 회심 +5%)', atk: 28, hp: 200, crit: 0.05, check: () => ['WEAPON', 'ARMOR', 'RELIC', 'HEADBAND', 'BRACELET', 'RING', 'BOOTS'].every(s => player.equipped?.[s]?.affix) },
+    { id: 'arena_10', title: '무림 지존', desc: '천하비무대 10관문 돌파 (공격 +60 · 기혈 +300 · 흡기 +5)', atk: 60, hp: 300, leech: 5, check: () => (player.bestArenaWave || 0) >= 10 }
   ];
 
 
@@ -609,14 +612,12 @@
     if (!el) return;
     const saved = readRawSave();
     if (!saved) {
-      el.textContent = '아직 저장된 기록이 없습니다. (8초마다 자동 저장)';
+      el.textContent = MuStorage.formatSaveStatus(0);
       return;
     }
-    const ts = saved.savedAt || lastSavedAt;
-    const timeStr = ts ? new Date(ts).toLocaleTimeString('ko-KR') : '-';
     const f = FACTIONS[saved.factionKey] || FACTIONS.JEONGPA;
     const realmName = (f.realms && f.realms[saved.player?.realmIdx || 0]) || '삼류';
-    el.textContent = `마지막 저장: ${timeStr} · ${f.name} · ${realmName} · 토벌 ${saved.kills || 0}`;
+    el.textContent = `${MuStorage.formatSaveStatus(saved.savedAt || lastSavedAt)} · ${f.name} · ${realmName} · 토벌 ${saved.kills || 0}`;
   }
 
   function toggleSettingsWindow(force) {
@@ -775,6 +776,7 @@
     player.y = 0;
     player.vx = 0;
     player.vy = 0;
+    player.arenaNextTimer = 0;
     lootDrops = [];
     slashes = []; shockwaves = []; riftCracks = []; projectiles = []; groundBursts = []; particles = []; floatingTexts = []; afterimages = []; groundDecals = [];
     generateWorldProps();
@@ -2259,7 +2261,8 @@
       grid.innerHTML = '<div style="color:#8c826b; font-size:12px; padding:10px;">행낭이 비어 있습니다. 야생 수련을 통해 비급과 신병을 습득하십시오.</div>';
       return;
     }
-    const sorted = [...player.inventory].sort((x, y) => getItemEffectiveScore(y) - getItemEffectiveScore(x));
+    const curSimbeop = getCurrentMartial().simbeop;
+    const sorted = [...player.inventory].sort((x, y) => getItemEffectiveScore(y, curSimbeop) - getItemEffectiveScore(x, curSimbeop));
     for (const item of sorted) {
       const card = document.createElement('div');
       card.className = 'loot-card'; card.style.borderColor = item.rarity.color;
@@ -2268,7 +2271,7 @@
         ? `<img src="${itemImg.src}" style="width:34px;height:34px;border-radius:4px;border:1px solid ${item.rarity.color};object-fit:contain;flex-shrink:0;">`
         : `<span style="font-size:20px;">${item.icon}</span>`;
       const curEq = player.equipped[item.type];
-      const delta = curEq ? Math.round(getItemEffectiveScore(item) - getItemEffectiveScore(curEq)) : null;
+      const delta = curEq ? Math.round(getItemEffectiveScore(item, curSimbeop) - getItemEffectiveScore(curEq, curSimbeop)) : null;
       const cmpHtml = delta === null
         ? `<span style="font-size:10px;font-weight:800;color:#fcc419;margin-left:4px;">NEW</span>`
         : (delta > 0
@@ -2282,6 +2285,9 @@
       const reqBadge = reqRealm > 0
         ? `<div style="font-size:10px;font-weight:800;color:${canWear ? '#a9e34b' : '#ff8787'};margin-top:2px;">요구 경지: ${getRealmShortLabel(reqRealm)}${canWear ? '' : ' (부족)'}</div>`
         : '';
+      const synBadge = (item.type === 'RELIC' && item.simbeopKey === curSimbeop)
+        ? `<div style="font-size:10px;font-weight:800;color:#69db7c;margin-top:2px;">✨ 심법 일치 (위력+25%)</div>`
+        : '';
       const affixBadge = item.affixText
         ? `<div style="font-size:10px;font-weight:800;color:#fcc419;margin-top:2px;">🔥 각인: ${item.affixText}</div>`
         : '';
@@ -2291,6 +2297,7 @@
           <div style="min-width:0;flex:1;">
             <div class="loot-card-title" style="color:${item.rarity.color}">${item.name}${cmpHtml}</div>
             <div class="loot-card-stat">${item.statText}</div>
+            ${synBadge}
             ${affixBadge}
             ${reqBadge}
           </div>
