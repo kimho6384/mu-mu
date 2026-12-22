@@ -1892,18 +1892,37 @@
     return (player.awakened && isHighestMartial(m)) ? `진(眞).${baseName}` : baseName;
   }
 
-  function generateLootItem(creatureTier) {
+  function getItemReqRealm(item) {
+    if (!item) return 0;
+    if (typeof item.reqRealm === 'number') return item.reqRealm;
+    const rk = (item.rarity && item.rarity.key) || 'COMMON';
+    return rk === 'LEGEND' ? 5 : (rk === 'EPIC' ? 3 : (rk === 'RARE' ? 1 : 0));
+  }
+
+  function getRealmShortLabel(realmIdx) {
+    const realms = (state.faction && state.faction.realms) || ['삼류', '이류', '일류', '절정', '초절정', '화경', '현경', '생사경'];
+    const full = realms[Math.min(realms.length - 1, Math.max(0, realmIdx))] || '삼류';
+    return full.split('(')[0].split('·')[0].trim();
+  }
+
+  function generateLootItem(creatureTier, isBoss = false) {
     const r = Math.random();
     let rarity = RARITIES.COMMON;
-    if (creatureTier <= 1) {
-      rarity = r < 0.86 ? RARITIES.COMMON : RARITIES.RARE;
+    if (isBoss) {
+      // 보스 보상: 최소 중급 보장, 상급·절세 확률 대폭 상향
+      rarity = r < 0.45 ? RARITIES.RARE : (r < 0.85 ? RARITIES.EPIC : RARITIES.LEGEND);
+    } else if (creatureTier <= 1) {
+      // 일반(Tier 1): 대부분 노멀(하급)
+      rarity = r < 0.92 ? RARITIES.COMMON : RARITIES.RARE;
     } else if (creatureTier === 2) {
-      rarity = r < 0.68 ? RARITIES.COMMON : (r < 0.95 ? RARITIES.RARE : RARITIES.EPIC);
+      rarity = r < 0.82 ? RARITIES.COMMON : (r < 0.98 ? RARITIES.RARE : RARITIES.EPIC);
     } else if (creatureTier === 3) {
-      rarity = r < 0.44 ? RARITIES.COMMON : (r < 0.82 ? RARITIES.RARE : (r < 0.97 ? RARITIES.EPIC : RARITIES.LEGEND));
+      rarity = r < 0.72 ? RARITIES.COMMON : (r < 0.95 ? RARITIES.RARE : (r < 0.995 ? RARITIES.EPIC : RARITIES.LEGEND));
     } else {
-      rarity = r < 0.15 ? RARITIES.COMMON : (r < 0.57 ? RARITIES.RARE : (r < 0.88 ? RARITIES.EPIC : RARITIES.LEGEND));
+      // 정예(Tier 4+): 노멀 위주 유지, 상급·절세 희귀화
+      rarity = r < 0.58 ? RARITIES.COMMON : (r < 0.88 ? RARITIES.RARE : (r < 0.98 ? RARITIES.EPIC : RARITIES.LEGEND));
     }
+    const reqRealm = rarity.key === 'LEGEND' ? 5 : (rarity.key === 'EPIC' ? 3 : (rarity.key === 'RARE' ? 1 : 0));
     const types = ['WEAPON', 'ARMOR', 'RELIC', 'HEADBAND', 'BRACELET', 'RING', 'BOOTS'];
     const type = types[Math.floor(Math.random() * types.length)];
     const powerScale = rarity.mult * (1 + player.realmIdx * 0.24);
@@ -1916,12 +1935,12 @@
       const atk = Math.round((8 + Math.random() * 5) * powerScale);
       const bladeColors = { COMMON: '#dee2e6', RARE: '#74c0fc', EPIC: '#e599f7', LEGEND: '#ffe066' };
       const runeColors = { COMMON: '#fcc419', RARE: '#1c7ed6', EPIC: '#ae3ec9', LEGEND: '#ff4d4d' };
-      return { id, type, rarity, icon: '🗡️', name: `[${rarity.label}] ${weaponNames[fKey][rIdx]}`, atk, score: atk * 10, statText: `무공 위력 +${atk}`, bladeColor: bladeColors[rarity.key], runeColor: runeColors[rarity.key] };
+      return { id, type, rarity, reqRealm, icon: '🗡️', name: `[${rarity.label}] ${weaponNames[fKey][rIdx]}`, atk, score: atk * 10, statText: `무공 위력 +${atk}`, bladeColor: bladeColors[rarity.key], runeColor: runeColors[rarity.key] };
     } else if (type === 'ARMOR') {
       const hp = Math.round((25 + Math.random() * 15) * powerScale);
       const def = Math.round((3 + Math.random() * 3) * powerScale);
       const armorColors = { COMMON: '#4a5568', RARE: '#2b5876', EPIC: '#5a3269', LEGEND: '#8c2d19' };
-      return { id, type, rarity, icon: '🥋', name: `[${rarity.label}] ${['수련 무복', '철편 호신갑', '금사 비단전포', '천하무적 신갑'][rIdx]}`, hp, def, score: hp * 2 + def * 12, statText: `기혈 +${hp} · 호신 +${def}`, armorColor: armorColors[rarity.key] };
+      return { id, type, rarity, reqRealm, icon: '🥋', name: `[${rarity.label}] ${['수련 무복', '철편 호신갑', '금사 비단전포', '천하무적 신갑'][rIdx]}`, hp, def, score: hp * 2 + def * 12, statText: `기혈 +${hp} · 호신 +${def}`, armorColor: armorColors[rarity.key] };
     } else if (type === 'RELIC') {
       const mList = MARTIAL_ARTS[fKey] || MARTIAL_ARTS.JEONGPA;
       const highList = mList.filter(x => x.reqRealm >= 3 && x.kind === state.weaponKind);
@@ -1933,31 +1952,41 @@
       const crit = Number(((0.04 + Math.random() * 0.04) * rarity.mult).toFixed(2));
       const leech = Math.round((2 + Math.random() * 2) * rarity.mult);
       const atk = Math.round(5 * powerScale);
-      return { id, type, rarity, icon: '📜', simbeopKey: pickedM.simbeop, name: `[${rarity.label}] ${pickedM.simbeop} 비급`, crit, leech, atk, score: Math.round(crit * 500 + leech * 15 + atk * 8), statText: `${pickedM.name} 세트 · 회심 +${Math.round(crit * 100)}% · 위력 +${atk}` };
+      return { id, type, rarity, reqRealm, icon: '📜', simbeopKey: pickedM.simbeop, name: `[${rarity.label}] ${pickedM.simbeop} 비급`, crit, leech, atk, score: Math.round(crit * 500 + leech * 15 + atk * 8), statText: `${pickedM.name} 세트 · 회심 +${Math.round(crit * 100)}% · 위력 +${atk}` };
     } else if (type === 'HEADBAND') {
       const mp = Math.round((10 + Math.random() * 6) * rarity.mult);
       const hp = Math.round(12 * powerScale);
       const crit = Number((0.02 * rarity.mult).toFixed(2));
-      return { id, type, rarity, icon: '🎗️', name: `[${rarity.label}] ${['면포 머리띠', '청사 두건', '자하 옥관', '천하제일 금관'][rIdx]}`, mp, hp, crit, score: mp * 4 + hp * 2 + Math.round(crit * 400), statText: `내공 +${mp} · 기혈 +${hp} · 회심 +${Math.round(crit * 100)}%` };
+      return { id, type, rarity, reqRealm, icon: '🎗️', name: `[${rarity.label}] ${['면포 머리띠', '청사 두건', '자하 옥관', '천하제일 금관'][rIdx]}`, mp, hp, crit, score: mp * 4 + hp * 2 + Math.round(crit * 400), statText: `내공 +${mp} · 기혈 +${hp} · 회심 +${Math.round(crit * 100)}%` };
     } else if (type === 'BRACELET') {
       const atk = Math.round((5 + Math.random() * 4) * powerScale);
       const def = Math.round(2 * powerScale);
-      return { id, type, rarity, icon: '📿', name: `[${rarity.label}] ${['가죽 완갑', '청옥 팔찌', '현철 호완', '용린 신완'][rIdx]}`, atk, def, score: atk * 10 + def * 10, statText: `위력 +${atk} · 호신 +${def}` };
+      return { id, type, rarity, reqRealm, icon: '📿', name: `[${rarity.label}] ${['가죽 완갑', '청옥 팔찌', '현철 호완', '용린 신완'][rIdx]}`, atk, def, score: atk * 10 + def * 10, statText: `위력 +${atk} · 호신 +${def}` };
     } else if (type === 'RING') {
       const leech = Math.round((3 + Math.random() * 2) * rarity.mult);
       const crit = Number(((0.03 + Math.random() * 0.02) * rarity.mult).toFixed(2));
-      return { id, type, rarity, icon: '💍', name: `[${rarity.label}] ${['구리 지환', '비취 반지', '혈옥 지환', '지존 신환'][rIdx]}`, leech, crit, score: leech * 18 + Math.round(crit * 500), statText: `흡기 +${leech} · 회심 +${Math.round(crit * 100)}%` };
+      return { id, type, rarity, reqRealm, icon: '💍', name: `[${rarity.label}] ${['구리 지환', '비취 반지', '혈옥 지환', '지존 신환'][rIdx]}`, leech, crit, score: leech * 18 + Math.round(crit * 500), statText: `흡기 +${leech} · 회심 +${Math.round(crit * 100)}%` };
     } else {
       const speed = Math.round((10 + Math.random() * 5) * rarity.mult);
       const def = Math.round(2 * powerScale);
-      return { id, type, rarity, icon: '🥾', name: `[${rarity.label}] ${['삼베 짚신', '가죽 쾌화', '운보 비단화', '축지 신화'][rIdx]}`, speed, def, score: speed * 4 + def * 12, statText: `이속 +${speed} · 호신 +${def}` };
+      return { id, type, rarity, reqRealm, icon: '🥾', name: `[${rarity.label}] ${['삼베 짚신', '가죽 쾌화', '운보 비단화', '축지 신화'][rIdx]}`, speed, def, score: speed * 4 + def * 12, statText: `이속 +${speed} · 호신 +${def}` };
     }
   }
 
-  function spawnLootDrop(x, y, creatureTier) {
-    const dropChance = creatureTier === 1 ? 0.22 : (creatureTier === 2 ? 0.32 : (creatureTier === 3 ? 0.45 : 0.85));
+  function spawnLootDrop(x, y, creatureTier, isBoss = false) {
+    if (isBoss) {
+      // 보스는 100% 드랍, 고난이도 지역 보스(tier >= 6)는 2개 드랍
+      const drops = creatureTier >= 6 ? 2 : 1;
+      for (let i = 0; i < drops; i++) {
+        const item = generateLootItem(creatureTier, true);
+        const angle = Math.random() * Math.PI * 2, dist = 24 + Math.random() * 34;
+        lootDrops.push({ x, y, tx: x + Math.cos(angle) * dist, ty: y + Math.sin(angle) * dist, bobPhase: Math.random() * Math.PI * 2, item });
+      }
+      return;
+    }
+    const dropChance = creatureTier === 1 ? 0.24 : (creatureTier === 2 ? 0.30 : (creatureTier === 3 ? 0.38 : 0.55));
     if (Math.random() > dropChance) return;
-    const item = generateLootItem(creatureTier);
+    const item = generateLootItem(creatureTier, false);
     const angle = Math.random() * Math.PI * 2, dist = 22 + Math.random() * 28;
     lootDrops.push({ x, y, tx: x + Math.cos(angle) * dist, ty: y + Math.sin(angle) * dist, bobPhase: Math.random() * Math.PI * 2, item });
   }
@@ -1975,6 +2004,11 @@
     const idx = player.inventory.findIndex(it => it.id === itemId);
     if (idx === -1) return;
     const item = player.inventory[idx];
+    const req = getItemReqRealm(item);
+    if (player.realmIdx < req) {
+      spawnFloatingText(player.x, player.y - 28, `⚠️ [${getRealmShortLabel(req)}] 경지 이상 착용 가능!`, '#ff8787', 16);
+      return;
+    }
     const prev = player.equipped[item.type];
     player.inventory.splice(idx, 1);
     if (prev) player.inventory.push(prev);
@@ -2062,7 +2096,7 @@
     for (const type of ['WEAPON', 'ARMOR', 'RELIC', 'HEADBAND', 'BRACELET', 'RING', 'BOOTS']) {
       let bestItem = null;
       for (const it of player.inventory) {
-        if (it.type === type) {
+        if (it.type === type && player.realmIdx >= getItemReqRealm(it)) {
           const curScore = player.equipped[type] ? itemEffScore(player.equipped[type]) : -1;
           const candScore = itemEffScore(it);
           if (candScore > curScore && (!bestItem || candScore > itemEffScore(bestItem))) bestItem = it;
@@ -2162,16 +2196,22 @@
                 ? `<span style="font-size:10px;font-weight:800;color:#ff8787;margin-left:4px;">▼${delta}</span>`
                 : `<span style="font-size:10px;font-weight:800;color:#adb5bd;margin-left:4px;">=</span>`));
       const lockIcon = item.locked ? '🔒' : '🔓';
+      const reqRealm = getItemReqRealm(item);
+      const canWear = player.realmIdx >= reqRealm;
+      const reqBadge = reqRealm > 0
+        ? `<div style="font-size:10px;font-weight:800;color:${canWear ? '#a9e34b' : '#ff8787'};margin-top:2px;">요구 경지: ${getRealmShortLabel(reqRealm)}${canWear ? '' : ' (부족)'}</div>`
+        : '';
       card.innerHTML = `
         <div class="loot-card-top">
           ${iconHtml}
           <div style="min-width:0;flex:1;">
             <div class="loot-card-title" style="color:${item.rarity.color}">${item.name}${cmpHtml}</div>
             <div class="loot-card-stat">${item.statText}</div>
+            ${reqBadge}
           </div>
         </div>
         <div class="loot-card-btns">
-          <button class="btn-wear">장착/수련</button>
+          <button class="btn-wear" ${canWear ? '' : 'disabled style="opacity:0.45;cursor:not-allowed;background:#3a2424;border-color:#9e4747;color:#ffc9c9;"'}>${canWear ? '장착/수련' : `${getRealmShortLabel(reqRealm)} 필요`}</button>
           <button class="btn-lock" title="잠금 (흡수 보호)" style="background:${item.locked ? '#4d3d12' : '#24201a'};border:1px solid ${item.locked ? '#fcc419' : '#594b34'};color:${item.locked ? '#ffe066' : '#adb5bd'};padding:3px 6px;border-radius:3px;font-size:11px;cursor:pointer;">${lockIcon}</button>
           <button class="btn-sell" ${item.locked ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}>흡수</button>
         </div>
@@ -2866,7 +2906,7 @@
       }
       player.hp = Math.min(player.maxHp, player.hp + gear.leechHp);
       groundDecals.push({ x: e.x, y: e.y, r: e.radius * 0.95, alpha: 0.35 }); if (groundDecals.length > 40) groundDecals.shift();
-      spawnParticles(e.x, e.y, '#c92a2a', 14, 240); spawnLootDrop(e.x, e.y, e.tier);
+      spawnParticles(e.x, e.y, '#c92a2a', 14, 240); spawnLootDrop(e.x, e.y, e.tier, isBoss);
       if (Math.random() < 0.25 && player.potions < 5) player.potions += 1;
       const curQuest = state.faction.quests[player.questIdx];
       if (curQuest && state.kills >= curQuest.targetKills && player.questIdx < state.faction.quests.length - 1) {
