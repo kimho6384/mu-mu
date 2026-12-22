@@ -501,7 +501,10 @@
     { id: 'boss_3', title: '혈풍 정복자', desc: '보스 누적 3회 토벌 (기혈 +120)', hp: 120, check: () => (player.bossKills || 0) >= 3 },
     { id: 'boss_5', title: '만마의 적', desc: '보스 누적 5회 토벌 (공격 +25 · 방어 +8)', atk: 25, def: 8, check: () => (player.bossKills || 0) >= 5 },
     { id: 'enh_5', title: '신병 대장장이', desc: '장비 강화 합계 +5 이상 (회심 +3%)', crit: 0.03, check: () => Object.values(player.slotEnh || {}).reduce((a, b) => a + b, 0) >= 5 },
-    { id: 'rich_500', title: '강호 거상', desc: '보유 은화 500 이상 (흡기 +3)', leech: 3, check: () => (player.silver || 0) >= 500 }
+    { id: 'rich_500', title: '강호 거상', desc: '보유 은화 500 이상 (흡기 +3)', leech: 3, check: () => (player.silver || 0) >= 500 },
+    { id: 'reforge_1', title: '신병 각인사', desc: '장비 재련으로 각인 부여 (공격력 +10)', atk: 10, check: () => Object.values(player.equipped || {}).some(it => it && it.affix) },
+    { id: 'arena_3', title: '비무대 강자', desc: '천하비무대 3관문 돌파 (기혈 +150 · 회심 +3%)', hp: 150, crit: 0.03, check: () => (player.bestArenaWave || 0) >= 3 },
+    { id: 'arena_5', title: '천하비무 제패', desc: '천하비무대 5관문 돌파 (공격 +35 · 방어 +10)', atk: 35, def: 10, check: () => (player.bestArenaWave || 0) >= 5 }
   ];
 
 
@@ -936,24 +939,34 @@
           { crit: 0.07, label: '파천(치명+7%)' },
           { atk: 16, crit: 0.03, label: '극강(+16공·치명3%)' }
         ]
-      : [
-          { hp: 80, label: '장생(기혈+80)' },
-          { def: 7, label: '철벽(방어+7)' },
-          { hp: 50, def: 4, label: '호신(기혈+50·방어+4)' },
-          { def: 5, leech: 0.02, label: '생기(방어+5·흡혈2%)' },
-          { hp: 110, def: 6, label: '불괴(기혈+110·방어+6)' }
-        ];
+      : (slot === 'RELIC'
+          ? [
+              { mp: 25, crit: 0.03, label: '명상(내공+25·치명3%)' },
+              { atk: 8, leech: 0.02, label: '혈기(+8공·흡혈2%)' },
+              { hp: 70, mp: 20, label: '단전(기혈+70·내공+20)' },
+              { crit: 0.06, label: '통찰(치명+6%)' },
+              { atk: 12, mp: 15, label: '심검(+12공·내공+15)' }
+            ]
+          : [
+              { hp: 80, label: '장생(기혈+80)' },
+              { def: 7, label: '철벽(방어+7)' },
+              { hp: 50, def: 4, label: '호신(기혈+50·방어+4)' },
+              { def: 5, leech: 0.02, label: '생기(방어+5·흡혈2%)' },
+              { hp: 110, def: 6, label: '불괴(기혈+110·방어+6)' }
+            ]);
     const picked = pool[Math.floor(Math.random() * pool.length)];
     const affix = {};
     if (picked.atk) affix.atk = picked.atk;
     if (picked.def) affix.def = picked.def;
     if (picked.hp) affix.hp = picked.hp;
+    if (picked.mp) affix.mp = picked.mp;
     if (picked.crit) affix.crit = picked.crit;
     if (picked.leech) affix.leech = picked.leech;
     item.affix = affix;
     item.affixText = picked.label;
     recalcPlayerMaxHp();
     sound.playEquip();
+    checkAchievements();
     spawnParticles(player.x, player.y, '#fcc419', 16, 150);
     spawnFloatingText(player.x, player.y - 44, `재련 성공: ${picked.label}`, '#fcc419', 16);
     renderEconUI();
@@ -989,7 +1002,8 @@
     }
     const reforgeSpecs = [
       { slot: 'WEAPON', label: '🔥 무기 재련 (각인 부여)' },
-      { slot: 'ARMOR', label: '💠 갑옷 재련 (각인 부여)' }
+      { slot: 'ARMOR', label: '💠 갑옷 재련 (각인 부여)' },
+      { slot: 'RELIC', label: '🔮 비급 재련 (각인 부여)' }
     ];
     for (const rf of reforgeSpecs) {
       const eq = player.equipped?.[rf.slot];
@@ -1950,7 +1964,8 @@
     const ach = getAchievementBonuses();
     const wAf = (w && w.affix) || {};
     const aAf = (a && a.affix) || {};
-    const baseAtk = (w ? w.atk : 0) + (r ? (r.atk || 0) : 0) + (br ? (br.atk || 0) : 0) + (wAf.atk || 0) + (aAf.atk || 0) + player.realmIdx * 9 + mStar * 3 + enhW * 8 + enhR * 4 + ach.atk;
+    const rAf = (r && r.affix) || {};
+    const baseAtk = (w ? w.atk : 0) + (r ? (r.atk || 0) : 0) + (br ? (br.atk || 0) : 0) + (wAf.atk || 0) + (aAf.atk || 0) + (rAf.atk || 0) + player.realmIdx * 9 + mStar * 3 + enhW * 8 + enhR * 4 + ach.atk;
     const factionAtkMult = f.key === 'CHEONMA' ? 1.10 : 1.0;
     const factionDefBonus = f.key === 'JEONGPA' ? (4 + player.realmIdx) : 0;
     const factionCritBonus = f.key === 'SAPA' ? 0.06 : 0;
@@ -1959,11 +1974,11 @@
     const staminaRegenMult = f.key === 'JEONGPA' ? 1.20 : 1.0;
     return {
       bonusAtk: Math.round(baseAtk * m.atkMult * synMult * awkMult * factionAtkMult),
-      bonusHp: (a ? a.hp : 0) + (hb ? (hb.hp || 0) : 0) + (wAf.hp || 0) + (aAf.hp || 0) + player.realmIdx * 36 + (player.awakened ? 180 : 0) + enhA * 28 + ach.hp,
-      bonusMp: (hb ? (hb.mp || 0) : 0) + player.realmIdx * 8 + (isSimbeopMatched() ? 20 : 0),
-      defense: (a ? a.def : 0) + (br ? (br.def || 0) : 0) + (bt ? (bt.def || 0) : 0) + (wAf.def || 0) + (aAf.def || 0) + player.realmIdx * 3 + factionDefBonus + enhA * 3 + ach.def,
-      critChance: 0.22 + factionCritBonus + weaponCritBonus + (r ? r.crit : 0) + (hb ? (hb.crit || 0) : 0) + (rg ? (rg.crit || 0) : 0) + (wAf.crit || 0) + (aAf.crit || 0) + player.realmIdx * 0.025 + (player.awakened ? 0.10 : 0) + enhR * 0.008 + ach.crit,
-      leechHp: 4 + (r ? r.leech : 0) + (rg ? (rg.leech || 0) : 0) + Math.round(((wAf.leech || 0) + (aAf.leech || 0)) * 100) + (f.key === 'SAPA' && m.kind === '도법' ? 3 : 0) + ach.leech,
+      bonusHp: (a ? a.hp : 0) + (hb ? (hb.hp || 0) : 0) + (wAf.hp || 0) + (aAf.hp || 0) + (rAf.hp || 0) + player.realmIdx * 36 + (player.awakened ? 180 : 0) + enhA * 28 + ach.hp,
+      bonusMp: (hb ? (hb.mp || 0) : 0) + (wAf.mp || 0) + (aAf.mp || 0) + (rAf.mp || 0) + player.realmIdx * 8 + (isSimbeopMatched() ? 20 : 0),
+      defense: (a ? a.def : 0) + (br ? (br.def || 0) : 0) + (bt ? (bt.def || 0) : 0) + (wAf.def || 0) + (aAf.def || 0) + (rAf.def || 0) + player.realmIdx * 3 + factionDefBonus + enhA * 3 + ach.def,
+      critChance: 0.22 + factionCritBonus + weaponCritBonus + (r ? r.crit : 0) + (hb ? (hb.crit || 0) : 0) + (rg ? (rg.crit || 0) : 0) + (wAf.crit || 0) + (aAf.crit || 0) + (rAf.crit || 0) + player.realmIdx * 0.025 + (player.awakened ? 0.10 : 0) + enhR * 0.008 + ach.crit,
+      leechHp: 4 + (r ? r.leech : 0) + (rg ? (rg.leech || 0) : 0) + Math.round(((wAf.leech || 0) + (aAf.leech || 0) + (rAf.leech || 0)) * 100) + (f.key === 'SAPA' && m.kind === '도법' ? 3 : 0) + ach.leech,
       cdMult,
       staminaRegenMult,
       moveSpeedBonus: (bt ? (bt.speed || 0) : 0) + (player.realmIdx >= 2 ? 28 : 0) + (player.realmIdx >= 6 ? 34 : 0), // 3단계 수상비, 7단계 어검비행
@@ -2217,7 +2232,11 @@
   function autoEquipBest() {
     let changed = false;
     const curM = getCurrentMartial();
-    const itemEffScore = (it) => it.score + (it.type === 'RELIC' && it.simbeopKey === curM.simbeop ? 10000 : 0);
+    const itemEffScore = (it) => {
+      const af = it.affix || {};
+      const afScore = (af.atk || 0) * 1.5 + (af.def || 0) * 2 + (af.hp || 0) * 0.25 + (af.mp || 0) * 0.6 + (af.crit || 0) * 350 + (af.leech || 0) * 600;
+      return it.score + afScore + (it.type === 'RELIC' && it.simbeopKey === curM.simbeop ? 10000 : 0);
+    };
     for (const type of ['WEAPON', 'ARMOR', 'RELIC', 'HEADBAND', 'BRACELET', 'RING', 'BOOTS']) {
       let bestItem = null;
       for (const it of player.inventory) {
@@ -2259,7 +2278,7 @@
     for (const [elId, eq, defTxt, defCol] of eqMap) {
       const el = document.getElementById(elId);
       if (el) {
-        el.textContent = eq ? eq.name : defTxt;
+        el.textContent = eq ? `${eq.name}${eq.affixText ? ` [${eq.affixText}]` : ''}` : defTxt;
         el.style.color = eq ? eq.rarity.color : defCol;
       }
     }
@@ -3221,6 +3240,7 @@
           sound.playQuestComplete();
           spawnFloatingText(player.x, player.y - 54, `🏆 ${w}관문 돌파! +🪙${rewSilver} · +💎${rewStones}`, '#fcc419', 17);
           player.arenaNextTimer = 1.6;
+          checkAchievements();
           updateHUD(true);
           saveGame(false);
         } else {
@@ -3414,15 +3434,18 @@
 
     // 3. 위험 시 자동 경공 회피 (WINDUP 중인 근접 적 + 날아오는 투사체 회피)
     if (userSettings.autoDodge && player.dashTimer <= 0 && player.dashCooldown <= 0 && player.slamCastTimer <= 0 && player.stamina >= CONFIG.PLAYER.DASH_COST) {
-      for (const p of enemyProjectiles) {
-        const d = Math.hypot(p.x - player.x, p.y - player.y);
-        if (d <= 120) {
-          const toPlayerX = player.x - p.x, toPlayerY = player.y - p.y;
-          const dot = p.vx * toPlayerX + p.vy * toPlayerY;
-          if (dot > 0) {
-            player.angle = Math.atan2(p.vy, p.vx) + Math.PI * 0.68;
-            tryDash();
-            return;
+      const pressInBasic = state.autoHuntMode === 'BASIC' && player.hp > player.maxHp * 0.72 && !!findNearestEnemy(210);
+      if (!pressInBasic) {
+        for (const p of enemyProjectiles) {
+          const d = Math.hypot(p.x - player.x, p.y - player.y);
+          if (d <= 120) {
+            const toPlayerX = player.x - p.x, toPlayerY = player.y - p.y;
+            const dot = p.vx * toPlayerX + p.vy * toPlayerY;
+            if (dot > 0) {
+              player.angle = Math.atan2(p.vy, p.vx) + Math.PI * 0.68;
+              tryDash();
+              return;
+            }
           }
         }
       }
@@ -4780,7 +4803,7 @@
     if (!force && now - _lastMinimapTime < 50) return;
     _lastMinimapTime = now;
     const zKey = player.zoneId || 'FIELD';
-    miniCtx.fillStyle = zKey === 'CANYON' ? '#241610' : (zKey === 'SANCTUM' ? '#140e19' : '#171c14');
+    miniCtx.fillStyle = zKey === 'CANYON' ? '#241610' : (zKey === 'SANCTUM' ? '#140e19' : (zKey === 'ARENA' ? '#241e12' : '#171c14'));
     miniCtx.fillRect(0, 0, 156, 116);
 
     const cx = 78, cy = 58, scale = 0.033;
@@ -5090,7 +5113,14 @@
     document.getElementById('modalOverlay').style.display = 'none';
     sound.playPotion();
     spawnParticles(0, 0, '#74c0fc', 24, 240);
-    spawnFloatingText(0, -40, '✨ 안전지대에서 운기조식 복귀! (성장 유지)', '#74c0fc', 18);
+    if (getCurrentZone().isArena) {
+      player.arenaWave = 1;
+      player.arenaNextTimer = 0;
+      spawnArenaWave(1);
+      spawnFloatingText(0, -40, '⚔️ 천하비무대 제 1관문부터 재도전! (성장 유지)', '#fcc419', 18);
+    } else {
+      spawnFloatingText(0, -40, '✨ 안전지대에서 운기조식 복귀! (성장 유지)', '#74c0fc', 18);
+    }
     updateHUD(true);
     saveGame(false);
   }
