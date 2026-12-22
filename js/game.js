@@ -519,7 +519,7 @@
   const player = {
     x: 0, y: 0, z: 0, vx: 0, vy: 0, angle: 0.6, radius: 20,
     hp: CONFIG.PLAYER.BASE_MAX_HP, maxHp: CONFIG.PLAYER.BASE_MAX_HP, stamina: CONFIG.PLAYER.MAX_STAMINA, maxStamina: CONFIG.PLAYER.MAX_STAMINA,
-    realmIdx: 0, questIdx: 0, exp: 0, nextExp: 220, canBreakthrough: false, potions: 3, potionCooldown: 0,
+    realmIdx: 0, questIdx: 0, exp: 0, nextExp: 220, canBreakthrough: false, potions: 3, potionCooldown: 0, meditating: false,
     zoneId: 'FIELD', bossKills: 0, trialIdx: 0,
     silver: 0, stones: 0,
     slotEnh: { WEAPON: 0, ARMOR: 0, RELIC: 0, HEADBAND: 0, BRACELET: 0, RING: 0, BOOTS: 0 },
@@ -2258,6 +2258,7 @@
     if (e.code === 'KeyV') trySwordDomain();
     if (e.code === 'KeyT') toggleAutoHunt();
     if (e.code === 'Digit1') usePotion();
+    if (e.code === 'KeyZ') toggleMeditate();
     if (e.code === 'KeyR' && player.canBreakthrough) triggerBreakthrough();
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -2492,6 +2493,25 @@
     sound.playPotion();
     spawnFloatingText(player.x, player.y - 26, `+${heal} 기혈 회복`, '#51cf66', 18);
     spawnParticles(player.x, player.y, '#51cf66', 16, 180);
+  }
+
+  function toggleMeditate(force, silent = false) {
+    if (!state.started || !state.running || state.invOpen || state.martialOpen || state.settingsOpen || state.zoneOpen) return;
+    const next = typeof force === 'boolean' ? force : !player.meditating;
+    if (next === player.meditating) return;
+    if (next && isSkillBusy()) return;
+    player.meditating = next;
+    if (next) {
+      player.vx = 0; player.vy = 0;
+      if (!silent) {
+        sound.playUiClick();
+        spawnFloatingText(player.x, player.y - 36, '🧘 운기조식 시작 (내공·기혈 회복)', '#74c0fc', 16);
+      }
+      spawnParticles(player.x, player.y, '#74c0fc', 12, 120);
+    } else if (!silent) {
+      spawnFloatingText(player.x, player.y - 34, '운기조식 종료', '#d8cfa8', 14);
+    }
+    updateHUD(true);
   }
 
   function triggerShake(intensity, duration = 0.16) {
@@ -3127,6 +3147,23 @@
       usePotion();
     }
 
+    // 2.5. 자동 운기조식 (내공 25% 미만 → 90% 이상 회복될 때까지 착좌 운기조식)
+    if (player.meditating) {
+      if (player.stamina >= player.maxStamina * 0.90) {
+        toggleMeditate(false, true);
+        spawnFloatingText(player.x, player.y - 34, '✨ 내공 충만! 전투 재개', '#69db7c', 15);
+      } else {
+        return;
+      }
+    } else if (state.autoHuntMode === 'SKILL' && player.stamina < player.maxStamina * 0.25 && !isSkillBusy()) {
+      const dangerNear = enemies.some(e => e.hp > 0 && e.aiState === 'WINDUP' && Math.hypot(e.x - player.x, e.y - player.y) <= e.attackRange + 36);
+      if (!dangerNear) {
+        toggleMeditate(true, true);
+        spawnFloatingText(player.x, player.y - 34, '🧘 내공 부족 · 운기조식', '#74c0fc', 15);
+        return;
+      }
+    }
+
     // 3. 위험 시 자동 경공 회피 (WINDUP 중인 근접 적 + 날아오는 투사체 회피)
     if (userSettings.autoDodge && player.dashTimer <= 0 && player.dashCooldown <= 0 && player.slamCastTimer <= 0 && player.stamina >= CONFIG.PLAYER.DASH_COST) {
       for (const p of enemyProjectiles) {
@@ -3214,7 +3251,26 @@
     if (player.potionCooldown > 0) player.potionCooldown -= dt; if (player.invulnTimer > 0) player.invulnTimer -= dt; if (player.hitFlash > 0) player.hitFlash -= dt;
     if (player.skillCastLock > 0) player.skillCastLock -= dt;
     const gear = getGearStats();
-    player.stamina = Math.min(player.maxStamina, player.stamina + CONFIG.PLAYER.STAMINA_REGEN * gear.staminaRegenMult * dt);
+    const hasManualInput = joystick.active || keys['KeyW'] || keys['KeyS'] || keys['KeyA'] || keys['KeyD'] || keys['ArrowUp'] || keys['ArrowDown'] || keys['ArrowLeft'] || keys['ArrowRight'] || keys['KeyJ'] || mouse.down || touchAttack.active;
+    if (player.meditating && (hasManualInput || player.hitFlash > 0.14)) {
+      player.meditating = false;
+      if (player.hitFlash > 0.14) spawnFloatingText(player.x, player.y - 34, '⚠️ 피격으로 운기조식 중단!', '#ff8787', 15);
+    }
+    if (player.meditating) {
+      const mRegen = CONFIG.PLAYER.MEDITATE_STAMINA_REGEN * gear.staminaRegenMult;
+      player.stamina = Math.min(player.maxStamina, player.stamina + mRegen * dt);
+      player.hp = Math.min(player.maxHp, player.hp + player.maxHp * CONFIG.PLAYER.MEDITATE_HP_REGEN_PCT * dt);
+      player.vx = 0; player.vy = 0;
+      if (Math.random() < dt * 8) {
+        spawnParticles(player.x + (Math.random() - 0.5) * 28, player.y + (Math.random() - 0.5) * 14, Math.random() < 0.5 ? '#74c0fc' : '#ffe066', 1, 45);
+      }
+      if (!state.autoHunt && player.stamina >= player.maxStamina && player.hp >= player.maxHp) {
+        player.meditating = false;
+        spawnFloatingText(player.x, player.y - 36, '✨ 운기조식 완료!', '#69db7c', 16);
+      }
+    } else {
+      player.stamina = Math.min(player.maxStamina, player.stamina + CONFIG.PLAYER.STAMINA_REGEN * gear.staminaRegenMult * dt);
+    }
     updateAutoHunt(dt, gear);
 
     if (player.queuedSkill) {
@@ -4168,6 +4224,19 @@
       ctx.arc(0, 0, player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.82 : (isBlade ? 19 : 17), 0, Math.PI * 2);
       ctx.stroke();
     }
+    if (player.meditating) {
+      const mPulse = 1 + 0.08 * Math.sin(state.time * 4.2);
+      ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = '#74c0fc';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(0, 0, 34 * mPulse, 0, Math.PI * 2); ctx.stroke();
+      ctx.rotate(state.time * 1.4);
+      ctx.strokeStyle = '#ffe066';
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(0, 0, 26 * mPulse, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
     if (vfx.tier >= 5) {
       ctx.strokeStyle = vfx.tier >= 7 ? '#b2f2bb' : (curM.trueColor || '#ffe066');
       ctx.globalAlpha = vfx.tier >= 6 ? 0.78 : 0.55;
@@ -4633,7 +4702,10 @@
       else talkBtn.textContent = `💬 ${gNpc.name}과 대화하기 (G키)`;
     }
     _setText('uiHpText', `${Math.ceil(player.hp)} / ${player.maxHp}`); _setWidth('uiHpBar', (player.hp / player.maxHp) * 100);
-    _setText('uiMpText', `내공 ${Math.floor(player.stamina)} / ${player.maxStamina}`); _setWidth('uiStaminaBar', (player.stamina / player.maxStamina) * 100);
+    _setText('uiMpText', player.meditating
+      ? `🧘 운기조식 · 내공 ${Math.floor(player.stamina)} / ${player.maxStamina}`
+      : `내공 ${Math.floor(player.stamina)} / ${player.maxStamina}`);
+    _setWidth('uiStaminaBar', (player.stamina / player.maxStamina) * 100);
     const expPct = Math.min(100, (player.exp / player.nextExp) * 100);
     _setWidth('uiExpBar', expPct);
     _setText('uiExpText', player.canBreakthrough ? '⚡ 돌파 가능 (R키 또는 좌상단 버튼)' : `경지 수련 ${Math.floor(expPct)}%`);
@@ -4725,6 +4797,7 @@
     player.stamina = player.maxStamina;
     player.invulnTimer = 1.6;
     player.hitFlash = 0;
+    player.meditating = false;
     enemyProjectiles = [];
     document.getElementById('modalOverlay').style.display = 'none';
     sound.playPotion();
@@ -4740,6 +4813,7 @@
     state.hitstop = 0; state.shakeTime = 0; state.shakeIntensity = 0;
     Object.keys(keys).forEach(k => { keys[k] = false; });
     player.x = 0; player.y = 0; player.z = 0; player.vx = 0; player.vy = 0; player.realmIdx = 0; player.questIdx = 0; player.exp = 0; player.nextExp = 220; player.canBreakthrough = false;
+    player.meditating = false;
     player.zoneId = 'FIELD'; player.bossKills = 0; player.trialIdx = 0;
     player.silver = 0; player.stones = 0;
     player.slotEnh = { WEAPON: 0, ARMOR: 0, RELIC: 0, HEADBAND: 0, BRACELET: 0, RING: 0, BOOTS: 0 };
