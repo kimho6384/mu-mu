@@ -933,12 +933,110 @@
     body.in-game #mobileControls { display: block; }
     body.in-game #bottomHud .center-cluster { display: none; }
     body.in-game #bottomHud {
-      grid-template-columns: 46px 1fr auto;
+      grid-template-columns: 58px 1fr auto;
       grid-template-rows: auto;
-      padding: 5px 8px;
+      padding: 6px 10px;
       height: auto;
+      gap: 8px;
+    }
+    body.in-game #bottomHud .portrait-frame {
+      width: 54px;
+      height: 58px;
+    }
+    body.in-game #bottomHud .portrait-realm {
+      font-size: 9px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 1px 2px;
+    }
+    body.in-game #lootToast .toast-line {
+      background: rgba(14, 12, 10, 0.94);
+      border: 1.5px solid rgba(229, 198, 135, 0.72);
+      padding: 6px 12px;
+      font-size: 13px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.65);
     }
   }
+
+  /* 태블릿(아이패드 미니 등 700px 이상 터치 기기) 대형 조작계 및 HUD 시인성 최적화 */
+  @media (pointer: coarse) and (min-width: 700px) {
+    #topLeftPanel { max-width: 380px; top: 16px; left: 16px; }
+    .quest-title { font-size: 14px; }
+    .quest-desc { font-size: 12.5px; }
+    .quest-prog { font-size: 12.5px; }
+    #btnBreakthrough { padding: 10px 14px; font-size: 14px; }
+
+    #minimapBox { top: 16px; right: 16px; width: 196px; }
+    .minimap-header { font-size: 12px; padding: 5px 10px; }
+    #minimapCanvas { width: 192px; height: 136px; }
+    .minimap-coords { font-size: 12px; padding: 4px 0; }
+    .combo-box { top: 204px; right: 20px; }
+    .combo-num { font-size: 40px; }
+    .combo-text { font-size: 12px; }
+
+    body.in-game #bottomHud {
+      width: min(1060px, 96vw);
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      grid-template-columns: 70px minmax(260px, 420px) auto;
+      justify-content: space-between;
+      padding: 8px 14px;
+      gap: 14px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, rgba(28, 24, 19, 0.95), rgba(14, 12, 9, 0.97));
+    }
+    body.in-game #bottomHud .portrait-frame { width: 66px; height: 68px; }
+    body.in-game #bottomHud .portrait-realm { font-size: 10.5px; }
+    body.in-game #bottomHud .vital-bars { gap: 6px; }
+    body.in-game #bottomHud .vital-row { height: 22px; border-radius: 4px; }
+    body.in-game #bottomHud .vital-text { font-size: 12.5px; }
+    body.in-game #bottomHud .hud-menu-btns { gap: 6px; }
+    body.in-game #bottomHud .menu-sq-btn {
+      width: 56px;
+      height: 62px;
+      font-size: 11px;
+      border-radius: 6px;
+      gap: 3px;
+    }
+    body.in-game #bottomHud .menu-sq-btn span:first-child { font-size: 18px; }
+
+    #mobileMovePad {
+      left: calc(28px + env(safe-area-inset-left));
+      bottom: calc(108px + env(safe-area-inset-bottom));
+      width: 162px;
+      height: 162px;
+    }
+    #mobileMoveRing { width: 148px; height: 148px; border-width: 2.5px; }
+    #mobileMoveKnob { width: 62px; height: 62px; border-width: 2.5px; }
+
+    #mobileActionPad {
+      right: calc(24px + env(safe-area-inset-right));
+      bottom: calc(106px + env(safe-area-inset-bottom));
+      width: 276px;
+      height: 232px;
+    }
+    .m-btn-atk { width: 96px; height: 96px; right: 6px; bottom: 6px; border-width: 3px; }
+    .m-btn-atk .m-icon { font-size: 32px; }
+    .m-btn-atk .m-lbl { font-size: 12.5px; }
+
+    .m-btn-skill { width: 64px; height: 64px; border-width: 2.5px; }
+    .m-btn-skill .m-key { font-size: 11px; bottom: 3px; }
+    #mBtnWhirl  { right: 118px; bottom: 10px; }
+    #mBtnSlam   { right: 108px; bottom: 84px; }
+    #mBtnWave   { right: 54px;  bottom: 134px; }
+    #mBtnDomain { right: 2px;   bottom: 118px; }
+
+    .m-btn-util { width: 56px; height: 56px; border-width: 2px; }
+    .m-btn-util .m-icon-sm { font-size: 21px; }
+    .m-btn-util .m-lbl { font-size: 10.5px; margin-top: 2px; }
+    #mBtnDash { right: 194px; bottom: 12px; }
+    #mBtnPot  { right: 184px; bottom: 80px; }
+    #mBtnMed  { right: 130px; bottom: 158px; }
+
+    .m-cd-num { font-size: 16px; }
+    .m-lock { font-size: 18px; }
+  }
+
   @media (max-width: 420px) {
     #mobileMovePad { width: 102px; height: 102px; left: 10px; bottom: calc(74px + env(safe-area-inset-bottom)); }
     #mobileMoveRing { width: 94px; height: 94px; }

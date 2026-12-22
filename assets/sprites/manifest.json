@@ -92,6 +92,12 @@
     ],
     "DARK_SHAMAN": [
       "assets/sprites/enemy_shaman.webp"
+    ],
+    "BLOOD_WARRIOR": [
+      "assets/sprites/enemy_blood_warrior.webp"
+    ],
+    "DEMON_GUARD": [
+      "assets/sprites/enemy_demon_guard.webp"
     ]
   },
   "items": {

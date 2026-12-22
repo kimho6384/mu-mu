@@ -1247,13 +1247,18 @@
       worldProps.push({ kind: 'BRAZIER_URN', x: mb.x + 110, y: mb.y - 95, scale: 1.1, colR: 12 });
     }
 
+    const zKey = player.zoneId || 'FIELD';
     const minPropDist = getCurrentZone().isArena ? 760 : 360;
+    const kindPool = zKey === 'FIELD'
+      ? ['PINE', 'BAMBOO', 'ROCK', 'MOUND', 'RAILING', 'BRAZIER_URN']
+      : (zKey === 'CANYON'
+          ? ['PINE', 'ROCK', 'MOUND', 'BRAZIER_URN', 'ROCK']
+          : ['ROCK', 'MOUND', 'BRAZIER_URN', 'PINE']);
     for (let i = 0; i < 115; i++) {
       const a = Math.random() * Math.PI * 2;
       const d = minPropDist + Math.random() * (CONFIG.ARENA_RADIUS - minPropDist - 80);
       const px = Math.cos(a) * d, py = Math.sin(a) * d;
       if (Math.hypot(px - mb.x, py - mb.y) < 185) continue;
-      const kindPool = ['PINE', 'BAMBOO', 'ROCK', 'MOUND', 'RAILING', 'BRAZIER_URN'];
       const kind = kindPool[i % kindPool.length];
       const colR = kind === 'MOUND' ? 28 : (kind === 'ROCK' ? 18 : 14);
       worldProps.push({ kind, x: px, y: py, scale: 0.85 + Math.random() * 0.45, colR });
@@ -3674,9 +3679,16 @@
       if (!tileCache._dirtPatchCanvas || tileCache._patDirtSrc !== dirtTile) {
         const dc = document.createElement('canvas'); dc.width = 256; dc.height = 256;
         const dctx = dc.getContext('2d');
-        dctx.beginPath(); dctx.arc(128, 128, 126, 0, Math.PI * 2); dctx.clip();
         dctx.fillStyle = dctx.createPattern(dirtTile, 'repeat');
         dctx.fillRect(0, 0, 256, 256);
+        dctx.globalCompositeOperation = 'destination-in';
+        const fg = dctx.createRadialGradient(128, 128, 52, 128, 128, 126);
+        fg.addColorStop(0, 'rgba(0,0,0,1)');
+        fg.addColorStop(0.62, 'rgba(0,0,0,0.78)');
+        fg.addColorStop(1, 'rgba(0,0,0,0)');
+        dctx.fillStyle = fg;
+        dctx.fillRect(0, 0, 256, 256);
+        dctx.globalCompositeOperation = 'source-over';
         tileCache._dirtPatchCanvas = dc;
         tileCache._patDirtSrc = dirtTile;
       }
@@ -4316,7 +4328,18 @@
       }
       ctx.restore();
     }
-    for (const ft of floatingTexts) { const sp = toScreen(ft.x, ft.y); ctx.font = `900 ${ft.size}px 'Noto Serif KR', sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, ft.life * 2); ctx.fillStyle = '#000'; ctx.fillText(ft.text, sp.x + 2, sp.y + 2); ctx.fillStyle = ft.color; ctx.fillText(ft.text, sp.x, ft.y); }
+    ctx.lineJoin = 'round';
+    for (const ft of floatingTexts) {
+      const sp = toScreen(ft.x, ft.y);
+      ctx.font = `900 ${ft.size}px 'Noto Serif KR', sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.globalAlpha = Math.min(1, ft.life * 2);
+      ctx.lineWidth = Math.max(3, Math.round(ft.size * 0.22));
+      ctx.strokeStyle = 'rgba(10, 8, 6, 0.92)';
+      ctx.strokeText(ft.text, sp.x, sp.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, sp.x, sp.y);
+    }
     ctx.globalAlpha = 1;
 
     if (joystick.active) {
@@ -4720,15 +4743,26 @@
     ctx.scale(sc, sc);
     if (e.hitFlash > 0) ctx.globalAlpha = 0.55;
     const customBossImg = isBoss && spriteAssets.loaded && spriteAssets.bosses && spriteAssets.bosses[e.type];
+    const isSingleMob = !isBoss && mobFrames && mobFrames.length === 1;
     if (customBossImg && customBossImg.width > 0) {
-      const bob = Math.sin(e.animPhase * (isMoving ? 1.5 : 0.6)) * (isMoving ? 5 : 2.5);
-      const lungeScale = e.attackAnimTimer > 0 ? 1.10 : (e.aiState === 'WINDUP' ? 1.05 : 1.0);
-      const bScale = 0.56 * lungeScale;
+      const stride = e.animPhase * 1.55;
+      const hop = isMoving ? -Math.abs(Math.sin(stride)) * 9 : Math.sin(e.animPhase * 0.75) * 2.2;
+      let tilt = isMoving ? Math.sin(stride) * 0.08 : 0;
+      let sqX = isMoving ? 1 + Math.cos(stride * 2) * 0.04 : 1 - Math.sin(e.animPhase * 0.75) * 0.015;
+      let sqY = isMoving ? 1 - Math.cos(stride * 2) * 0.04 : 1 + Math.sin(e.animPhase * 0.75) * 0.025;
+      let lungeX = 0;
+      if (e.attackAnimTimer > 0) { tilt = 0.22; sqX = 1.12; sqY = 0.92; lungeX = 12; }
+      else if (e.aiState === 'WINDUP') { tilt = -0.14; sqX = 0.93; sqY = 1.08; lungeX = -5; }
+      else if (e.hitFlash > 0) { tilt = -0.15; }
+      const bScale = 0.56;
       const dw = customBossImg.width * bScale, dh = customBossImg.height * bScale;
       if (Math.cos(e.angle) < 0) ctx.scale(-1, 1);
+      ctx.translate(lungeX, hop);
+      ctx.rotate(tilt);
+      ctx.scale(sqX, sqY);
       if (e.enraged) ctx.filter = 'drop-shadow(0 0 12px rgba(255, 50, 50, 0.9))';
       else if (e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 10px ${spec.projColor || '#ff6b6b'})`;
-      ctx.drawImage(customBossImg, -dw / 2, -dh + 10 + bob, dw, dh);
+      ctx.drawImage(customBossImg, -dw / 2, -dh + 10, dw, dh);
       ctx.filter = 'none';
     } else if (isBoss && bossFrames && bossFrames.idle && bossFrames.idle.length > 0) {
       let anim = 'idle';
@@ -4757,13 +4791,28 @@
       const img = mobFrames[fIdx] || mobFrames[0];
       if (img) {
         const isSingle = mobFrames.length === 1;
-        const bob = isSingle ? Math.sin(e.animPhase * (isMoving ? 1.5 : 0.65)) * (isMoving ? 4 : 1.8) : 0;
-        const mScale = (isSingle ? 0.44 : 0.56) * (e.attackAnimTimer > 0 ? 1.08 : 1.0);
+        const mScale = isSingle ? 0.46 : 0.56;
         const dw = img.width * mScale, dh = img.height * mScale;
         if (Math.cos(e.angle) < 0) ctx.scale(-1, 1);
-        if (isSingle && e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 8px ${spec.projColor || '#ff922b'})`;
-        ctx.drawImage(img, -dw / 2, -dh + 8 + bob, dw, dh);
-        ctx.filter = 'none';
+        if (isSingle) {
+          const stride = e.animPhase * 1.65;
+          const hop = isMoving ? -Math.abs(Math.sin(stride)) * 8 : Math.sin(e.animPhase * 0.85) * 1.8;
+          let tilt = isMoving ? Math.sin(stride) * 0.095 : 0;
+          let sqX = isMoving ? 1 + Math.cos(stride * 2) * 0.05 : 1 - Math.sin(e.animPhase * 0.85) * 0.015;
+          let sqY = isMoving ? 1 - Math.cos(stride * 2) * 0.05 : 1 + Math.sin(e.animPhase * 0.85) * 0.025;
+          let lungeX = 0;
+          if (e.attackAnimTimer > 0) { tilt = 0.22; sqX = 1.12; sqY = 0.92; lungeX = 10; }
+          else if (e.aiState === 'WINDUP') { tilt = -0.15; sqX = 0.93; sqY = 1.07; lungeX = -4; }
+          else if (e.hitFlash > 0) { tilt = -0.16; }
+          ctx.translate(lungeX, hop);
+          ctx.rotate(tilt);
+          ctx.scale(sqX, sqY);
+          if (e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 8px ${spec.projColor || '#ff922b'})`;
+          ctx.drawImage(img, -dw / 2, -dh + 8, dw, dh);
+          ctx.filter = 'none';
+        } else {
+          ctx.drawImage(img, -dw / 2, -dh + 8, dw, dh);
+        }
       }
     } else {
       const sprite = getBakedHDCreatureSprite(e.type, e.angle, stridePhase, e.aiState);
@@ -4771,7 +4820,7 @@
     }
     ctx.restore();
 
-    const topY = isBoss ? (sp.y - 84) : (spec.ranged ? (sp.y - 78 * sc) : (sp.y - 46 * sc));
+    const topY = isBoss ? (sp.y - 88) : ((spec.ranged || isSingleMob) ? (sp.y - 82 * sc) : (sp.y - 46 * sc));
     ctx.font = isBoss ? '800 12px "Noto Serif KR", sans-serif' : '700 11px sans-serif'; ctx.textAlign = 'center';
     const stateMark = e.aiState === 'CHASE' ? ' [경계]' : (e.aiState === 'RETURN' ? ' [복귀]' : '');
     ctx.fillStyle = '#000'; ctx.fillText(e.name + stateMark, sp.x + 1, topY - 6);
