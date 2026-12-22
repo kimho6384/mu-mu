@@ -231,6 +231,7 @@
       recLabel: '삼류 ~ 이류 권장',
       desc: '들토끼 · 사슴 · 산늑대 · 미니보스 적풍',
       expMult: 1.0,
+      silverMult: 1.0,
       bgColor: '#182114',
       groundTile: 'FOREST_GRASS',
       patchTile: 'FOREST_DIRT',
@@ -242,9 +243,10 @@
       key: 'CANYON',
       name: '혈풍 협곡',
       recRealm: 2,
-      recLabel: '일류 ~ 절정 권장',
+      recLabel: '일류 ~ 초절정 권장',
       desc: '혈풍 암기수(원거리) · 혈도 무사 · 보스 독고혈',
-      expMult: 1.8,
+      expMult: 2.2,
+      silverMult: 1.8,
       bgColor: '#2e1911',
       groundTile: 'CANYON_GROUND',
       patchTile: 'CANYON_DIRT',
@@ -258,7 +260,8 @@
       recRealm: 5,
       recLabel: '화경 ~ 생사경 권장',
       desc: '흑마 술사(원거리) · 혈마 수호령 · 비경 보스 혈천마',
-      expMult: 3.0,
+      expMult: 4.0,
+      silverMult: 3.0,
       bgColor: '#140d18',
       groundTile: 'SANCTUM_FLOOR',
       patchTile: 'SANCTUM_BLOOD',
@@ -268,9 +271,32 @@
     }
   };
 
+  const EVENT_QUESTS = [
+    {
+      id: 'ev_canyon_entry',
+      targetZone: 'CANYON',
+      reqRealm: 2,
+      title: '[이벤트] 혈풍 협곡의 부름',
+      desc: '일류 경지 도달! 동쪽 이동 신석 [G]으로 [혈풍 협곡]에 진입하십시오.',
+      rewardSilver: 150,
+      rewardStones: 2,
+      rewardPotions: 2
+    },
+    {
+      id: 'ev_sanctum_entry',
+      targetZone: 'SANCTUM',
+      reqRealm: 5,
+      title: '[이벤트] 비경 만마혈굴 개방',
+      desc: '화경 경지 도달! 이동 신석 [G]으로 비경 [만마혈굴]에 도전하십시오.',
+      rewardSilver: 350,
+      rewardStones: 4,
+      rewardPotions: 3
+    }
+  ];
+
   const TRIAL_QUESTS = [
     { title: '시련 ①: 적풍의 그림자', desc: '연무장 외곽의 미니보스 [적풍]을 토벌하십시오.', reqBoss: 1, reqKills: 0, rewardExp: 260, rewardPotions: 2 },
-    { title: '시련 ②: 혈풍 협곡 원정', desc: '지역 이동(M)으로 [혈풍 협곡]에 진입해 보스를 토벌하십시오.', reqBoss: 2, reqKills: 30, rewardExp: 480, rewardPotions: 3 },
+    { title: '시련 ②: 혈풍 협곡 원정', desc: '이동 신석(G) 또는 지도(M)로 [혈풍 협곡] 보스를 토벌하십시오.', reqBoss: 2, reqKills: 30, rewardExp: 480, rewardPotions: 3 },
     { title: '시련 ③: 만마혈굴의 문턱', desc: '비경 [만마혈굴]의 수호자들과 보스에게 도전하십시오.', reqBoss: 3, reqKills: 55, rewardExp: 850, rewardPotions: 4 },
     { title: '시련 ④: 강호 지존의 증표', desc: '수많은 보스를 격파해 천하제일인의 칭호를 얻으십시오.', reqBoss: 5, reqKills: 90, rewardExp: 1500, rewardPotions: 5 }
   ];

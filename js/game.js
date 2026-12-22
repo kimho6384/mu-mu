@@ -524,6 +524,7 @@
     silver: 0, stones: 0,
     slotEnh: { WEAPON: 0, ARMOR: 0, RELIC: 0, HEADBAND: 0, BRACELET: 0, RING: 0, BOOTS: 0 },
     unlockedAch: [],
+    claimedEvents: [],
     tutorialStep: 0, tutorialDone: false,
     tutProgress: { movedDist: 0, dash: 0, attack: 0, q: 0, e: 0, f: 0, v: 0, kills: 0 },
     martialId: 'jp_s_0', activeSimbeop: '화산·무당 기초심법', martialStars: {}, martialExp: {}, awakened: false, enlightenmentKills: 0,
@@ -678,6 +679,50 @@
     }
   }
 
+  function getZonePortals() {
+    const zKey = player.zoneId || 'FIELD';
+    if (zKey === 'CANYON') {
+      return [
+        { targetZone: 'FIELD', x: -185, y: 20, label: '회색안개숲', color: '#69db7c' },
+        { targetZone: 'SANCTUM', x: 185, y: 20, label: '만마혈굴 (비경)', color: '#c084fc' }
+      ];
+    }
+    if (zKey === 'SANCTUM') {
+      return [
+        { targetZone: 'CANYON', x: -185, y: 20, label: '혈풍 협곡', color: '#ffa94d' },
+        { targetZone: 'FIELD', x: 185, y: 20, label: '회색안개숲', color: '#69db7c' }
+      ];
+    }
+    return [
+      { targetZone: 'SANCTUM', x: -185, y: 20, label: '만마혈굴 (비경)', color: '#c084fc' },
+      { targetZone: 'CANYON', x: 185, y: 20, label: '혈풍 협곡', color: '#ffa94d' }
+    ];
+  }
+
+  function getNearestPortal(maxDist = 92) {
+    let best = null, bestD = maxDist;
+    for (const p of getZonePortals()) {
+      const d = Math.hypot(player.x - p.x, player.y - p.y);
+      if (d <= bestD) { bestD = d; best = p; }
+    }
+    return best;
+  }
+
+  function checkZoneEventQuests(enteredZoneKey) {
+    if (!Array.isArray(player.claimedEvents)) player.claimedEvents = [];
+    for (const ev of EVENT_QUESTS) {
+      if (ev.targetZone === enteredZoneKey && player.realmIdx >= ev.reqRealm && !player.claimedEvents.includes(ev.id)) {
+        player.claimedEvents.push(ev.id);
+        player.silver = (player.silver || 0) + ev.rewardSilver;
+        player.stones = (player.stones || 0) + ev.rewardStones;
+        player.potions += ev.rewardPotions;
+        sound.playQuestComplete();
+        spawnFloatingText(0, -68, `🎁 ${ev.title} 완료! (🪙${ev.rewardSilver} · 💎${ev.rewardStones} · 단약+${ev.rewardPotions})`, '#ffe066', 17);
+        checkAchievements();
+      }
+    }
+  }
+
   function switchZone(zoneKey) {
     const z = ZONES[zoneKey];
     if (!z) return;
@@ -693,6 +738,7 @@
     spawnParticles(0, 0, z.key === 'SANCTUM' ? '#c084fc' : (z.key === 'CANYON' ? '#ff922b' : '#74c0fc'), 22, 240);
     const warn = player.realmIdx < z.recRealm ? ` (권장: ${z.recLabel})` : '';
     spawnFloatingText(0, -40, `🗺️ [${z.name}] 진입!${warn}`, player.realmIdx < z.recRealm ? '#ff8787' : '#ffe066', 19);
+    checkZoneEventQuests(z.key);
     updateHUD(true);
     renderMinimap(true);
     saveGame(false);
@@ -930,6 +976,7 @@
         stones: player.stones || 0,
         slotEnh: { ...(player.slotEnh || {}) },
         unlockedAch: Array.isArray(player.unlockedAch) ? [...player.unlockedAch] : [],
+        claimedEvents: Array.isArray(player.claimedEvents) ? [...player.claimedEvents] : [],
         exp: Math.round(player.exp),
         nextExp: Math.round(player.nextExp),
         canBreakthrough: !!player.canBreakthrough,
@@ -1027,6 +1074,7 @@
     player.stones = p.stones || 0;
     player.slotEnh = { WEAPON: 0, ARMOR: 0, RELIC: 0, HEADBAND: 0, BRACELET: 0, RING: 0, BOOTS: 0, ...(p.slotEnh || {}) };
     player.unlockedAch = Array.isArray(p.unlockedAch) ? [...p.unlockedAch] : [];
+    player.claimedEvents = Array.isArray(p.claimedEvents) ? [...p.claimedEvents] : [];
     player.exp = p.exp || 0;
     player.nextExp = p.nextExp || 220;
     player.canBreakthrough = !!p.canBreakthrough;
@@ -1374,12 +1422,17 @@
 
   function interactGuideNpc() {
     if (!state.started || !state.running || state.invOpen || state.martialOpen || state.npcDialogOpen) return;
+    const nearPortal = getNearestPortal(96);
+    if (nearPortal) {
+      switchZone(nearPortal.targetZone);
+      return;
+    }
     const npc = getGuideNpc();
     const dist = Math.hypot(player.x - npc.x, player.y - npc.y);
     if (dist <= 160) {
       openNpcDialog('AUTO');
     } else {
-      spawnFloatingText(player.x, player.y - 30, `${npc.name}에게 더 가까이 다가가세요! (북쪽 연무장)`, '#ffe066', 15);
+      spawnFloatingText(player.x, player.y - 30, `${npc.name} 또는 이동 신석에 가까이 다가가세요!`, '#ffe066', 15);
     }
   }
 
@@ -2171,8 +2224,15 @@
   window.addEventListener('blur', () => { Object.keys(keys).forEach(k => { keys[k] = false; }); mouse.down = false; touchAttack.active = false; });
   canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
   canvas.addEventListener('mousedown', (e) => {
-    if (!state.started || state.invOpen || state.martialOpen || state.settingsOpen || state.npcDialogOpen) return;
+    if (!state.started || state.invOpen || state.martialOpen || state.settingsOpen || state.zoneOpen || state.npcDialogOpen) return;
     if (e.button === 0) {
+      for (const pt of getZonePortals()) {
+        const psp = toScreen(pt.x, pt.y);
+        if (Math.abs(e.clientX - psp.x) <= 42 && e.clientY >= psp.y - 105 && e.clientY <= psp.y + 24) {
+          switchZone(pt.targetZone);
+          return;
+        }
+      }
       const npc = getGuideNpc();
       const nsp = toScreen(npc.x, npc.y);
       if (Math.abs(e.clientX - nsp.x) <= 44 && e.clientY >= nsp.y - 145 && e.clientY <= nsp.y + 18) {
@@ -2794,7 +2854,7 @@
         spawnFloatingText(e.x, e.y - 46, `⚔️ 보스 토벌! (누적 ${player.bossKills}회)`, '#ffe066', 20);
       }
       player.exp += Math.round(e.expReward * zone.expMult);
-      player.silver = (player.silver || 0) + Math.round((8 + e.tier * 9) * zone.expMult);
+      player.silver = (player.silver || 0) + Math.round((8 + e.tier * 9) * (zone.silverMult || zone.expMult));
       if (isBoss) player.stones = (player.stones || 0) + 3;
       else if (e.tier >= 4 || Math.random() < 0.22) player.stones = (player.stones || 0) + 1;
       checkAchievements();
@@ -3508,6 +3568,12 @@
     if (npc.x >= cullMinX && npc.x <= cullMaxX && npc.y >= cullMinY && npc.y <= cullMaxY) {
       renderList.push({ kind: 'npc', y: npc.y, obj: npc });
     }
+    const zonePortals = getZonePortals();
+    for (const pt of zonePortals) {
+      if (pt.x >= cullMinX && pt.x <= cullMaxX && pt.y >= cullMinY && pt.y <= cullMaxY) {
+        renderList.push({ kind: 'portal', y: pt.y, obj: pt });
+      }
+    }
     renderList.sort((a, b) => a.y - b.y);
 
     for (const ai of afterimages) { const sp = toScreen(ai.x, ai.y); ctx.fillStyle = ai.color || '#adb5bd'; ctx.globalAlpha = ai.alpha * 0.4; ctx.beginPath(); ctx.arc(sp.x, sp.y - 24, 15, 0, Math.PI * 2); ctx.fill(); }
@@ -3516,8 +3582,81 @@
     for (const item of renderList) {
       if (item.kind === 'prop') drawWorldProp(item.obj);
       else if (item.kind === 'npc') drawGuideNpcEntity(item.obj);
+      else if (item.kind === 'portal') drawPortalStone(item.obj);
       else if (item.kind === 'player') drawPlayerEntity();
       else drawWildCreatureEntity(item.obj);
+    }
+
+    function drawPortalStone(pt) {
+      const sp = toScreen(pt.x, pt.y);
+      const zTarget = ZONES[pt.targetZone];
+      const ready = zTarget && player.realmIdx >= zTarget.recRealm;
+      const dist = Math.hypot(player.x - pt.x, player.y - pt.y);
+      const near = dist <= 96;
+      const bob = Math.sin(state.time * 2.8 + pt.x * 0.02) * 4.5;
+      const ringCol = ready ? pt.color : '#ff6b6b';
+
+      // 바닥 회전 오방진 / 포탈 링
+      ctx.save();
+      ctx.translate(sp.x, sp.y);
+      ctx.scale(1, CONFIG.ISO_SCALE_Y);
+      ctx.strokeStyle = ringCol;
+      ctx.globalAlpha = near ? 0.92 : 0.6;
+      ctx.lineWidth = near ? 3 : 2;
+      ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.stroke();
+      ctx.rotate(state.time * 1.1);
+      ctx.setLineDash([10, 8]);
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 26, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      // 부유하는 이동 신석 (비석)
+      ctx.save();
+      ctx.translate(sp.x, sp.y - 16 + bob);
+      ctx.shadowColor = ringCol;
+      ctx.shadowBlur = near ? 20 : 12;
+      const grad = ctx.createLinearGradient(0, -56, 0, 6);
+      grad.addColorStop(0, '#f8fafc');
+      grad.addColorStop(0.28, ringCol);
+      grad.addColorStop(1, '#1e1b24');
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = '#fff3d1';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, -60);
+      ctx.lineTo(18, -32);
+      ctx.lineTo(13, 4);
+      ctx.lineTo(-13, 4);
+      ctx.lineTo(-18, -32);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 중앙 발광 룬 문자
+      ctx.shadowBlur = 6;
+      ctx.fillStyle = '#fff9db';
+      ctx.font = '900 15px "Noto Serif KR", serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('傳', 0, -24);
+      ctx.restore();
+
+      // 이름표 & 권장 경지 안내
+      ctx.save();
+      ctx.textAlign = 'center';
+      const label = near ? `⛩️ ${pt.label} [G / 클릭]` : `⛩️ ${pt.label}`;
+      ctx.font = near ? '900 12.5px "Noto Serif KR", sans-serif' : '800 11.5px "Noto Serif KR", sans-serif';
+      ctx.fillStyle = '#000';
+      ctx.fillText(label, sp.x + 1, sp.y - 88);
+      ctx.fillStyle = ready ? '#fff3bf' : '#ffa8a8';
+      ctx.fillText(label, sp.x, sp.y - 89);
+      if (zTarget && !ready) {
+        ctx.font = '700 10px sans-serif';
+        ctx.fillStyle = '#000';
+        ctx.fillText(`(${zTarget.recLabel})`, sp.x + 1, sp.y - 74);
+        ctx.fillStyle = '#ff8787';
+        ctx.fillText(`(${zTarget.recLabel})`, sp.x, sp.y - 75);
+      }
+      ctx.restore();
     }
 
     function drawGuideNpcEntity(gNpc) {
@@ -4321,6 +4460,14 @@
         miniCtx.beginPath(); miniCtx.arc(mx, my, e.tier >= 4 ? 3 : 2, 0, Math.PI * 2); miniCtx.fill();
       }
     }
+    for (const pt of getZonePortals()) {
+      miniCtx.fillStyle = pt.color;
+      miniCtx.strokeStyle = '#ffffff';
+      miniCtx.lineWidth = 0.8;
+      const ptx = cx + pt.x * scale, pty = cy + pt.y * scale;
+      miniCtx.fillRect(ptx - 3, pty - 3, 6, 6);
+      miniCtx.strokeRect(ptx - 3, pty - 3, 6, 6);
+    }
     const gNpc = getGuideNpc();
     miniCtx.fillStyle = '#ffe066';
     miniCtx.beginPath();
@@ -4407,31 +4554,42 @@
       else if (player.tutorialStep === 2) progStr = `Q 사용: ${tp.q} / 1 · E 사용: ${tp.e} / 1`;
       else progStr = tp.kills >= 3 ? '✅ 토벌 완료! 스승에게 돌아가 [G] 보고하세요!' : `외곽 야수 토벌: ${tp.kills} / 3 마리`;
       _setText('uiQuestProg', progStr);
-    } else if (player.questIdx >= f.quests.length - 1 && state.kills >= f.quests[f.quests.length - 1].targetKills) {
-      const tIdx = player.trialIdx || 0;
-      if (tIdx < TRIAL_QUESTS.length) {
-        const tq = TRIAL_QUESTS[tIdx];
-        _setText('uiQuestTitle', `🏆 ${tq.title}`);
-        _setText('uiQuestDesc', tq.desc);
-        _setText('uiQuestProg', `보스: ${player.bossKills || 0}/${tq.reqBoss} · 토벌: ${state.kills}/${tq.reqKills} · [M] 지역이동`);
-      } else {
-        _setText('uiQuestTitle', '👑 천하제일 무인 달성!');
-        _setText('uiQuestDesc', '비경과 협곡의 보스를 토벌하며 끝없는 수련을 이어가십시오.');
-        _setText('uiQuestProg', `총 토벌: ${state.kills} · 보스 토벌: ${player.bossKills || 0}회`);
-      }
     } else {
-      const qData = f.quests[Math.min(player.questIdx, f.quests.length - 1)];
-      _setText('uiQuestTitle', `📜 ${qData.title}`); _setText('uiQuestDesc', qData.desc);
-      const qKillsShown = Math.min(state.kills, qData.targetKills);
-      _setText('uiQuestProg', `토벌: ${qKillsShown} / ${qData.targetKills} 마리 · 수련도: ${Math.min(100, Math.floor((player.exp / player.nextExp) * 100))}%`);
+      const activeEv = (typeof EVENT_QUESTS !== 'undefined')
+        ? EVENT_QUESTS.find(ev => player.realmIdx >= ev.reqRealm && !(player.claimedEvents || []).includes(ev.id))
+        : null;
+      if (activeEv) {
+        _setText('uiQuestTitle', `⚡ ${activeEv.title}`);
+        _setText('uiQuestDesc', activeEv.desc);
+        _setText('uiQuestProg', `보상: 🪙${activeEv.rewardSilver} · 💎${activeEv.rewardStones} · 단약+${activeEv.rewardPotions}`);
+      } else if (player.questIdx >= f.quests.length - 1 && state.kills >= f.quests[f.quests.length - 1].targetKills) {
+        const tIdx = player.trialIdx || 0;
+        if (tIdx < TRIAL_QUESTS.length) {
+          const tq = TRIAL_QUESTS[tIdx];
+          _setText('uiQuestTitle', `🏆 ${tq.title}`);
+          _setText('uiQuestDesc', tq.desc);
+          _setText('uiQuestProg', `보스: ${player.bossKills || 0}/${tq.reqBoss} · 토벌: ${state.kills}/${tq.reqKills} · 신석[G]/지도[M]`);
+        } else {
+          _setText('uiQuestTitle', '👑 천하제일 무인 달성!');
+          _setText('uiQuestDesc', '비경과 협곡의 보스를 토벌하며 끝없는 수련을 이어가십시오.');
+          _setText('uiQuestProg', `총 토벌: ${state.kills} · 보스 토벌: ${player.bossKills || 0}회`);
+        }
+      } else {
+        const qData = f.quests[Math.min(player.questIdx, f.quests.length - 1)];
+        _setText('uiQuestTitle', `📜 ${qData.title}`); _setText('uiQuestDesc', qData.desc);
+        const qKillsShown = Math.min(state.kills, qData.targetKills);
+        _setText('uiQuestProg', `토벌: ${qKillsShown} / ${qData.targetKills} 마리 · 수련도: ${Math.min(100, Math.floor((player.exp / player.nextExp) * 100))}%`);
+      }
     }
     const gNpc = getGuideNpc();
+    const nearPortal = getNearestPortal(96);
     const nearNpc = Math.hypot(player.x - gNpc.x, player.y - gNpc.y) <= 160;
     const talkBtn = _getEl('btnTalkNpc');
     if (talkBtn) {
-      const showTalk = nearNpc || isTutorialReadyToReport();
+      const showTalk = !!nearPortal || nearNpc || isTutorialReadyToReport();
       talkBtn.style.display = showTalk ? 'block' : 'none';
-      if (isTutorialReadyToReport()) talkBtn.textContent = `❗ ${gNpc.name}에게 수련 보고 (G키)`;
+      if (nearPortal) talkBtn.textContent = `⛩️ [${nearPortal.label}] 이동 신석 (G키)`;
+      else if (isTutorialReadyToReport()) talkBtn.textContent = `❗ ${gNpc.name}에게 수련 보고 (G키)`;
       else talkBtn.textContent = `💬 ${gNpc.name}과 대화하기 (G키)`;
     }
     _setText('uiHpText', `${Math.ceil(player.hp)} / ${player.maxHp}`); _setWidth('uiHpBar', (player.hp / player.maxHp) * 100);
@@ -4546,6 +4704,7 @@
     player.silver = 0; player.stones = 0;
     player.slotEnh = { WEAPON: 0, ARMOR: 0, RELIC: 0, HEADBAND: 0, BRACELET: 0, RING: 0, BOOTS: 0 };
     player.unlockedAch = [];
+    player.claimedEvents = [];
     player.tutorialStep = 0; player.tutorialDone = false;
     player.tutProgress = { movedDist: 0, dash: 0, attack: 0, q: 0, e: 0, f: 0, v: 0, kills: 0 };
     state.npcDialogOpen = false;
