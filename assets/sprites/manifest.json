@@ -137,7 +137,13 @@
     "MOUND": "assets/sprites/prop_mound.webp",
     "DUMMY": "assets/sprites/prop_dummy.webp",
     "BRAZIER_URN": "assets/sprites/prop_brazier.webp",
-    "RAILING": "assets/sprites/prop_railing.webp"
+    "RAILING": "assets/sprites/prop_railing.webp",
+    "ROCK_CANYON": "assets/sprites/prop_canyon_rock.webp",
+    "TREE_CANYON": "assets/sprites/prop_canyon_tree.webp",
+    "BRAZIER_CANYON": "assets/sprites/prop_canyon_brazier.webp",
+    "ROCK_SANCTUM": "assets/sprites/prop_sanctum_rock.webp",
+    "PILLAR_SANCTUM": "assets/sprites/prop_sanctum_pillar.webp",
+    "BRAZIER_SANCTUM": "assets/sprites/prop_sanctum_brazier.webp"
   },
   "hero_mid": {
     "idle": [

@@ -5593,7 +5593,20 @@
     const shadowHeight = p.kind === 'SANCTUM' ? 1.45 : (p.kind === 'PINE' || p.kind === 'BAMBOO' ? 1.25 : 0.85);
     drawUniversalCastShadow(ctx, 0, 0, shadowRadX, shadowRadY, shadowHeight, 0.5);
 
-    const propImg = p.kind === 'SANCTUM' ? spriteAssets.sanctum[state.faction.key] : spriteAssets.props[p.kind];
+    let propKey = p.kind;
+    if (p.kind !== 'SANCTUM') {
+      const zKey = player.zoneId || 'FIELD';
+      if (zKey === 'CANYON') {
+        if (p.kind === 'ROCK') propKey = 'ROCK_CANYON';
+        else if (p.kind === 'PINE' || p.kind === 'BAMBOO') propKey = 'TREE_CANYON';
+        else if (p.kind === 'BRAZIER_URN') propKey = 'BRAZIER_CANYON';
+      } else if (zKey === 'SANCTUM') {
+        if (p.kind === 'ROCK') propKey = 'ROCK_SANCTUM';
+        else if (p.kind === 'PINE' || p.kind === 'BAMBOO') propKey = 'PILLAR_SANCTUM';
+        else if (p.kind === 'BRAZIER_URN') propKey = 'BRAZIER_SANCTUM';
+      }
+    }
+    const propImg = p.kind === 'SANCTUM' ? spriteAssets.sanctum[state.faction.key] : (spriteAssets.props[propKey] || spriteAssets.props[p.kind]);
     if (propImg) {
       const yOffset = p.kind === 'SANCTUM' ? 26 : 12;
       ctx.drawImage(propImg, -propImg.width / 2, -propImg.height + yOffset);
