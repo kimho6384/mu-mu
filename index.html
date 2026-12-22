@@ -1233,6 +1233,7 @@
     heroAnchors: {},
     monsters: { RABBIT: [], DEER: [], WOLF: [] },
     miniboss: { idle: [], walk: [], slash: [], aura: [], burst: [], dash: [], hit: [], down: [] },
+    bosses: {},
     items: {},
     tiles: {},
     sanctum: {},
@@ -1301,7 +1302,7 @@
           }
         }
       }
-      for (const cat of ['tiles', 'sanctum', 'props', 'vfx', 'martialIcons', 'weapons', 'npcs', 'npcPortraits']) {
+      for (const cat of ['tiles', 'sanctum', 'props', 'vfx', 'martialIcons', 'weapons', 'npcs', 'npcPortraits', 'bosses']) {
         if (!manifest[cat]) continue;
         for (const [k, src] of Object.entries(manifest[cat])) {
           tasks.push(loadImg(src).then(img => { spriteAssets[cat][k] = img; }));
@@ -2236,6 +2237,10 @@
       recLabel: '삼류 ~ 이류 권장',
       desc: '들토끼 · 사슴 · 산늑대 · 미니보스 적풍',
       expMult: 1.0,
+      bgColor: '#182114',
+      groundTile: 'FOREST_GRASS',
+      patchTile: 'FOREST_DIRT',
+      courtTile: null,
       tint: null,
       spawnCounts: { RABBIT: 22, DEER: 18, WOLF: 14, ALPHA_WOLF: 6, MINI_BOSS: 1 }
     },
@@ -2246,7 +2251,11 @@
       recLabel: '일류 ~ 절정 권장',
       desc: '혈풍 암기수(원거리) · 혈도 무사 · 보스 독고혈',
       expMult: 1.8,
-      tint: 'rgba(140, 48, 18, 0.16)',
+      bgColor: '#2e1911',
+      groundTile: 'CANYON_GROUND',
+      patchTile: 'CANYON_DIRT',
+      courtTile: 'CANYON_DIRT',
+      tint: 'rgba(140, 48, 18, 0.06)',
       spawnCounts: { WOLF: 10, CROSSBOWMAN: 10, BLOOD_WARRIOR: 9, CANYON_BOSS: 1 }
     },
     SANCTUM: {
@@ -2256,7 +2265,11 @@
       recLabel: '화경 ~ 생사경 권장',
       desc: '흑마 술사(원거리) · 혈마 수호령 · 비경 보스 혈천마',
       expMult: 3.0,
-      tint: 'rgba(72, 16, 92, 0.24)',
+      bgColor: '#140d18',
+      groundTile: 'SANCTUM_FLOOR',
+      patchTile: 'SANCTUM_BLOOD',
+      courtTile: 'SANCTUM_BLOOD',
+      tint: 'rgba(72, 16, 92, 0.09)',
       spawnCounts: { DARK_SHAMAN: 10, DEMON_GUARD: 10, SANCTUM_BOSS: 1 }
     }
   };
@@ -4982,13 +4995,15 @@
   function toScreen(wx, wy) { return { x: width / 2 + (wx - state.camera.x), y: height / 2 + (wy * CONFIG.ISO_SCALE_Y - state.camera.y) }; }
 
   function render() {
-    ctx.fillStyle = '#182114'; ctx.fillRect(0, 0, width, height);
+    const curZone = getCurrentZone();
+    ctx.fillStyle = curZone.bgColor || '#182114'; ctx.fillRect(0, 0, width, height);
     ctx.save();
     if (state.shakeTime > 0) { const mag = state.shakeIntensity * (state.shakeTime / 0.2); ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2); }
 
-    const baseTileKey = state.faction.key === 'JEONGPA' ? 'JEONGPA_STONE' : (state.faction.key === 'CHEONMA' ? 'CHEONMA_BASALT' : 'SAPA_GRAVEL');
-    const grassTile = getBakedIsoTile('FOREST_GRASS');
-    const dirtTile = getBakedIsoTile('FOREST_DIRT');
+    const factionCourtKey = state.faction.key === 'JEONGPA' ? 'JEONGPA_STONE' : (state.faction.key === 'CHEONMA' ? 'CHEONMA_BASALT' : 'SAPA_GRAVEL');
+    const baseTileKey = curZone.courtTile || factionCourtKey;
+    const grassTile = getBakedIsoTile(curZone.groundTile || 'FOREST_GRASS');
+    const dirtTile = getBakedIsoTile(curZone.patchTile || 'FOREST_DIRT');
     const courtTile = getBakedIsoTile(baseTileKey);
 
     // 1. 전체 숲 바닥: ISO_SCALE_Y 사전 스케일 패턴으로 매 프레임 비균일 리샘플링 제거
@@ -5925,7 +5940,18 @@
     ctx.translate(sp.x, sp.y);
     ctx.scale(sc, sc);
     if (e.hitFlash > 0) ctx.globalAlpha = 0.55;
-    if (isBoss && bossFrames && bossFrames.idle && bossFrames.idle.length > 0) {
+    const customBossImg = isBoss && spriteAssets.loaded && spriteAssets.bosses && spriteAssets.bosses[e.type];
+    if (customBossImg && customBossImg.width > 0) {
+      const bob = Math.sin(e.animPhase * (isMoving ? 1.5 : 0.6)) * (isMoving ? 5 : 2.5);
+      const lungeScale = e.attackAnimTimer > 0 ? 1.10 : (e.aiState === 'WINDUP' ? 1.05 : 1.0);
+      const bScale = 0.56 * lungeScale;
+      const dw = customBossImg.width * bScale, dh = customBossImg.height * bScale;
+      if (Math.cos(e.angle) < 0) ctx.scale(-1, 1);
+      if (e.enraged) ctx.filter = 'drop-shadow(0 0 12px rgba(255, 50, 50, 0.9))';
+      else if (e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 10px ${spec.projColor || '#ff6b6b'})`;
+      ctx.drawImage(customBossImg, -dw / 2, -dh + 10 + bob, dw, dh);
+      ctx.filter = 'none';
+    } else if (isBoss && bossFrames && bossFrames.idle && bossFrames.idle.length > 0) {
       let anim = 'idle';
       if (e.hitFlash > 0 && bossFrames.hit.length > 0) anim = 'hit';
       else if (e.aiState === 'WINDUP' && bossFrames.aura.length > 0) anim = 'aura';

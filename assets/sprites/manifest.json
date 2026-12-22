@@ -119,7 +119,11 @@
     "SAPA_GRAVEL": "assets/sprites/tile_sapa_gravel.webp",
     "CHEONMA_BASALT": "assets/sprites/tile_cheonma_basalt.webp",
     "FOREST_GRASS": "assets/sprites/tile_forest_grass.webp",
-    "FOREST_DIRT": "assets/sprites/tile_forest_dirt.webp"
+    "FOREST_DIRT": "assets/sprites/tile_forest_dirt.webp",
+    "CANYON_GROUND": "assets/sprites/tile_canyon_ground.webp",
+    "CANYON_DIRT": "assets/sprites/tile_canyon_dirt.webp",
+    "SANCTUM_FLOOR": "assets/sprites/tile_sanctum_floor.webp",
+    "SANCTUM_BLOOD": "assets/sprites/tile_sanctum_blood.webp"
   },
   "sanctum": {
     "JEONGPA": "assets/sprites/sanctum_jeongpa.webp",
@@ -1168,5 +1172,9 @@
     "f": "assets/sprites/skill_f.webp",
     "v": "assets/sprites/skill_v.webp",
     "dash": "assets/sprites/skill_dash.webp"
+  },
+  "bosses": {
+    "CANYON_BOSS": "assets/sprites/boss_canyon.webp",
+    "SANCTUM_BOSS": "assets/sprites/boss_sanctum.webp"
   }
 }
