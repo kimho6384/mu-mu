@@ -551,6 +551,59 @@
     color: #ffd8d8;
   }
   .settings-note { font-size: 10.5px; color: #9e8e70; }
+
+  #zoneWindow {
+    position: fixed;
+    top: 48%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(520px, 94vw);
+    max-height: 84vh;
+    z-index: 46;
+    display: none;
+    flex-direction: column;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .zone-list {
+    padding: 12px 14px;
+    background: rgba(16, 14, 11, 0.97);
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    overflow-y: auto;
+  }
+  .zone-card {
+    background: #1a1611;
+    border: 1px solid #594b34;
+    border-radius: 5px;
+    padding: 10px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .zone-card.current {
+    border-color: #f5b942;
+    background: #251e14;
+    box-shadow: 0 0 12px rgba(245, 185, 66, 0.25);
+  }
+  .zone-info { display: flex; flex-direction: column; gap: 3px; }
+  .zone-name { font-family: 'Noto Serif KR', serif; font-size: 14px; font-weight: 900; color: #f2dfa7; }
+  .zone-meta { font-size: 11px; color: #c7ba9c; }
+  .zone-btn {
+    padding: 7px 14px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid #d4a656;
+    background: linear-gradient(180deg, #8c6222, #543810);
+    color: #fff6dc;
+    white-space: nowrap;
+  }
+  .zone-btn:disabled { opacity: 0.45; cursor: default; }
+  #minimapBox .minimap-header { cursor: pointer; }
 </style>
 </head>
 <body>
@@ -937,6 +990,14 @@
       </div>
     </div>
   </div>
+</div>
+
+<div id="zoneWindow" class="classic-frame">
+  <div class="win-header">
+    <span class="win-title">🗺️ 강호 지역 · 비경 이동 (M)</span>
+    <button class="win-close" id="btnZoneClose">✕</button>
+  </div>
+  <div class="zone-list" id="zoneList"></div>
 </div>
 
 <div id="joystick-zone"></div>
@@ -1968,8 +2029,54 @@
     DEER:   { name: '뿔 산사슴', tier: 2, hp: 74, speed: 125, radius: 17, dmg: 11, exp: 24, aggroRange: 165, leashRange: 380, attackRange: 56, windup: 0.52, recover: 0.78, scale: 0.72 },
     WOLF:   { name: '회색 산늑대', tier: 3, hp: 125, speed: 152, radius: 18, dmg: 18, exp: 42, aggroRange: 220, leashRange: 430, attackRange: 64, windup: 0.48, recover: 0.68, scale: 0.74 },
     ALPHA_WOLF: { name: '흉포한 흑늑대왕', tier: 4, hp: 260, speed: 132, radius: 25, dmg: 28, exp: 120, aggroRange: 250, leashRange: 480, attackRange: 84, windup: 0.68, recover: 0.85, scale: 0.96 },
-    MINI_BOSS: { name: '적풍 · 혈검사범 [미니보스]', tier: 5, hp: 580, speed: 148, radius: 24, dmg: 38, exp: 260, aggroRange: 300, leashRange: 560, attackRange: 96, windup: 0.62, recover: 0.72, scale: 1.0 }
+    MINI_BOSS: { name: '적풍 · 혈검사범 [미니보스]', tier: 5, isBoss: true, hp: 580, speed: 148, radius: 24, dmg: 38, exp: 260, aggroRange: 300, leashRange: 560, attackRange: 96, windup: 0.62, recover: 0.72, scale: 1.0, projColor: '#ff6b6b' },
+    CROSSBOWMAN: { name: '혈풍 암기수', tier: 3, ranged: true, spriteKey: 'WOLF', hp: 165, speed: 118, radius: 17, dmg: 22, exp: 65, aggroRange: 310, leashRange: 500, attackRange: 270, windup: 0.65, recover: 1.15, scale: 0.72, projColor: '#ff922b', tint: 'rgba(255, 110, 50, 0.25)' },
+    BLOOD_WARRIOR: { name: '혈도 무사', tier: 4, spriteKey: 'ALPHA_WOLF', hp: 340, speed: 155, radius: 22, dmg: 32, exp: 115, aggroRange: 260, leashRange: 500, attackRange: 78, windup: 0.56, recover: 0.74, scale: 0.88, tint: 'rgba(220, 40, 40, 0.28)' },
+    CANYON_BOSS: { name: '혈풍채주 · 독고혈 [보스]', tier: 6, isBoss: true, hp: 1180, speed: 154, radius: 28, dmg: 48, exp: 520, aggroRange: 340, leashRange: 620, attackRange: 108, windup: 0.58, recover: 0.68, scale: 1.12, projColor: '#ff4d4d', tint: 'rgba(255, 140, 0, 0.22)' },
+    DEMON_GUARD: { name: '혈마 수호령', tier: 5, spriteKey: 'ALPHA_WOLF', hp: 560, speed: 142, radius: 24, dmg: 42, exp: 190, aggroRange: 290, leashRange: 520, attackRange: 86, windup: 0.58, recover: 0.72, scale: 0.96, tint: 'rgba(160, 50, 220, 0.3)' },
+    DARK_SHAMAN: { name: '흑마 술사', tier: 5, ranged: true, spriteKey: 'DEER', hp: 390, speed: 112, radius: 19, dmg: 40, exp: 175, aggroRange: 340, leashRange: 520, attackRange: 310, windup: 0.62, recover: 1.10, scale: 0.82, projColor: '#c084fc', tint: 'rgba(180, 60, 255, 0.28)' },
+    SANCTUM_BOSS: { name: '만마제존 · 혈천마 [비경 보스]', tier: 7, isBoss: true, hp: 2250, speed: 160, radius: 32, dmg: 64, exp: 1100, aggroRange: 380, leashRange: 680, attackRange: 118, windup: 0.52, recover: 0.62, scale: 1.24, projColor: '#d946ef', tint: 'rgba(190, 20, 220, 0.25)' }
   };
+
+  const ZONES = {
+    FIELD: {
+      key: 'FIELD',
+      name: '회색안개숲',
+      recRealm: 0,
+      recLabel: '삼류 ~ 이류 권장',
+      desc: '들토끼 · 사슴 · 산늑대 · 미니보스 적풍',
+      expMult: 1.0,
+      tint: null,
+      spawnCounts: { RABBIT: 22, DEER: 18, WOLF: 14, ALPHA_WOLF: 6, MINI_BOSS: 1 }
+    },
+    CANYON: {
+      key: 'CANYON',
+      name: '혈풍 협곡',
+      recRealm: 2,
+      recLabel: '일류 ~ 절정 권장',
+      desc: '혈풍 암기수(원거리) · 혈도 무사 · 보스 독고혈',
+      expMult: 1.8,
+      tint: 'rgba(140, 48, 18, 0.16)',
+      spawnCounts: { WOLF: 10, CROSSBOWMAN: 10, BLOOD_WARRIOR: 9, CANYON_BOSS: 1 }
+    },
+    SANCTUM: {
+      key: 'SANCTUM',
+      name: '만마혈굴 (비경)',
+      recRealm: 5,
+      recLabel: '화경 ~ 생사경 권장',
+      desc: '흑마 술사(원거리) · 혈마 수호령 · 비경 보스 혈천마',
+      expMult: 3.0,
+      tint: 'rgba(72, 16, 92, 0.24)',
+      spawnCounts: { DARK_SHAMAN: 10, DEMON_GUARD: 10, SANCTUM_BOSS: 1 }
+    }
+  };
+
+  const TRIAL_QUESTS = [
+    { title: '시련 ①: 적풍의 그림자', desc: '연무장 외곽의 미니보스 [적풍]을 토벌하십시오.', reqBoss: 1, reqKills: 0, rewardExp: 260, rewardPotions: 2 },
+    { title: '시련 ②: 혈풍 협곡 원정', desc: '지역 이동(M)으로 [혈풍 협곡]에 진입해 보스를 토벌하십시오.', reqBoss: 2, reqKills: 30, rewardExp: 480, rewardPotions: 3 },
+    { title: '시련 ③: 만마혈굴의 문턱', desc: '비경 [만마혈굴]의 수호자들과 보스에게 도전하십시오.', reqBoss: 3, reqKills: 55, rewardExp: 850, rewardPotions: 4 },
+    { title: '시련 ④: 강호 지존의 증표', desc: '수많은 보스를 격파해 천하제일인의 칭호를 얻으십시오.', reqBoss: 5, reqKills: 90, rewardExp: 1500, rewardPotions: 5 }
+  ];
 
   const CONFIG = {
     ARENA_RADIUS: 1725,
@@ -1999,7 +2106,7 @@
   window.addEventListener('resize', resize); resize();
 
   const state = {
-    started: false, running: true, invOpen: false, martialOpen: false, settingsOpen: false, npcDialogOpen: false, autoHunt: false, autoHuntMode: 'SKILL', faction: FACTIONS.JEONGPA,
+    started: false, running: true, invOpen: false, martialOpen: false, settingsOpen: false, zoneOpen: false, npcDialogOpen: false, autoHunt: false, autoHuntMode: 'SKILL', faction: FACTIONS.JEONGPA,
     weaponKind: '검법', martialTab: '검법',
     time: 0, hitstop: 0, shakeTime: 0, shakeIntensity: 0, kills: 0, combo: 0, comboTimer: 0,
     camera: { x: 0, y: 0 }
@@ -2009,6 +2116,7 @@
     x: 0, y: 0, z: 0, vx: 0, vy: 0, angle: 0.6, radius: 20,
     hp: CONFIG.PLAYER.BASE_MAX_HP, maxHp: CONFIG.PLAYER.BASE_MAX_HP, stamina: CONFIG.PLAYER.MAX_STAMINA, maxStamina: CONFIG.PLAYER.MAX_STAMINA,
     realmIdx: 0, questIdx: 0, exp: 0, nextExp: 220, canBreakthrough: false, potions: 3, potionCooldown: 0,
+    zoneId: 'FIELD', bossKills: 0, trialIdx: 0,
     tutorialStep: 0, tutorialDone: false,
     tutProgress: { movedDist: 0, dash: 0, attack: 0, q: 0, e: 0, f: 0, v: 0, kills: 0 },
     martialId: 'jp_s_0', activeSimbeop: '화산·무당 기초심법', martialStars: {}, martialExp: {}, awakened: false, enlightenmentKills: 0,
@@ -2023,7 +2131,7 @@
     inventory: [], unseenLootCount: 0
   };
 
-  let enemies = [], lootDrops = [], slashes = [], shockwaves = [], riftCracks = [], projectiles = [], groundBursts = [];
+  let enemies = [], lootDrops = [], slashes = [], shockwaves = [], riftCracks = [], projectiles = [], enemyProjectiles = [], groundBursts = [];
   let particles = [], floatingTexts = [], afterimages = [], groundDecals = [], worldProps = [];
 
   // ==========================================
@@ -2115,6 +2223,106 @@
     }
   }
 
+  function getCurrentZone() {
+    return ZONES[player.zoneId] || ZONES.FIELD;
+  }
+
+  function toggleZoneWindow(force) {
+    state.zoneOpen = typeof force === 'boolean' ? force : !state.zoneOpen;
+    const win = document.getElementById('zoneWindow');
+    if (win) win.style.display = state.zoneOpen ? 'flex' : 'none';
+    if (state.zoneOpen) {
+      renderZoneModal();
+      sound.playUiClick();
+    }
+  }
+
+  function renderZoneModal() {
+    const list = document.getElementById('zoneList');
+    if (!list) return;
+    list.innerHTML = '';
+    for (const z of Object.values(ZONES)) {
+      const isCur = z.key === (player.zoneId || 'FIELD');
+      const card = document.createElement('div');
+      card.className = 'zone-card' + (isCur ? ' current' : '');
+      const warn = player.realmIdx < z.recRealm ? ' <span style="color:#ff8787;">(위험)</span>' : '';
+      card.innerHTML = `
+        <div class="zone-info">
+          <div class="zone-name">${z.name}${isCur ? ' · 현재 위치' : ''}</div>
+          <div class="zone-meta">권장: ${z.recLabel}${warn} · 보상 x${z.expMult.toFixed(1)}</div>
+          <div class="zone-meta" style="color:#a99c80;">${z.desc}</div>
+        </div>
+        <button type="button" class="zone-btn" ${isCur ? 'disabled' : ''}>${isCur ? '체류 중' : '이동'}</button>
+      `;
+      const btn = card.querySelector('button');
+      if (!isCur) {
+        btn.addEventListener('click', () => switchZone(z.key));
+      }
+      list.appendChild(card);
+    }
+  }
+
+  function populateZoneEnemies(zoneKey) {
+    const z = ZONES[zoneKey] || ZONES.FIELD;
+    enemies = [];
+    enemyProjectiles = [];
+    for (const [tKey, count] of Object.entries(z.spawnCounts)) {
+      for (let i = 0; i < count; i++) spawnWildCreature(tKey);
+    }
+  }
+
+  function switchZone(zoneKey) {
+    const z = ZONES[zoneKey];
+    if (!z) return;
+    player.zoneId = z.key;
+    player.x = 0;
+    player.y = 0;
+    player.vx = 0;
+    player.vy = 0;
+    lootDrops = [];
+    populateZoneEnemies(z.key);
+    toggleZoneWindow(false);
+    sound.playDash();
+    spawnParticles(0, 0, z.key === 'SANCTUM' ? '#c084fc' : (z.key === 'CANYON' ? '#ff922b' : '#74c0fc'), 22, 240);
+    const warn = player.realmIdx < z.recRealm ? ` (권장: ${z.recLabel})` : '';
+    spawnFloatingText(0, -40, `🗺️ [${z.name}] 진입!${warn}`, player.realmIdx < z.recRealm ? '#ff8787' : '#ffe066', 19);
+    updateHUD(true);
+    renderMinimap(true);
+    saveGame(false);
+  }
+
+  function checkTrialProgress() {
+    if (!player.tutorialDone || player.questIdx < state.faction.quests.length - 1) return;
+    const tIdx = player.trialIdx || 0;
+    if (tIdx >= TRIAL_QUESTS.length) return;
+    const t = TRIAL_QUESTS[tIdx];
+    if ((player.bossKills || 0) >= t.reqBoss && state.kills >= t.reqKills) {
+      player.exp += t.rewardExp;
+      player.potions += t.rewardPotions;
+      player.trialIdx = tIdx + 1;
+      sound.playQuestComplete();
+      spawnFloatingText(player.x, player.y - 54, `🏆 ${t.title} 달성! (+${t.rewardExp} 수련, 단약 +${t.rewardPotions})`, '#ffe066', 18);
+      if (player.exp >= player.nextExp && player.realmIdx < 7 && !player.canBreakthrough) {
+        player.canBreakthrough = true;
+        const btnB = document.getElementById('btnBreakthrough');
+        if (btnB) btnB.style.display = 'block';
+      }
+      saveGame(false);
+    }
+  }
+
+  function spawnEnemyProjectile(x, y, angle, speed, dmg, color) {
+    enemyProjectiles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      radius: 9,
+      dmg,
+      color: color || '#ff6b6b',
+      life: 2.2
+    });
+  }
+
   function normalizeItem(it) {
     if (!it || typeof it !== 'object') return null;
     const rKey = (it.rarity && it.rarity.key) || (typeof it.rarity === 'string' ? it.rarity : 'COMMON');
@@ -2140,6 +2348,9 @@
         stamina: Math.round(player.stamina),
         realmIdx: player.realmIdx,
         questIdx: player.questIdx,
+        zoneId: player.zoneId || 'FIELD',
+        bossKills: player.bossKills || 0,
+        trialIdx: player.trialIdx || 0,
         exp: Math.round(player.exp),
         nextExp: Math.round(player.nextExp),
         canBreakthrough: !!player.canBreakthrough,
@@ -2230,6 +2441,9 @@
     player.y = typeof p.y === 'number' ? p.y : 0;
     player.realmIdx = p.realmIdx || 0;
     player.questIdx = p.questIdx || 0;
+    player.zoneId = (p.zoneId && ZONES[p.zoneId]) ? p.zoneId : 'FIELD';
+    player.bossKills = p.bossKills || 0;
+    player.trialIdx = p.trialIdx || 0;
     player.exp = p.exp || 0;
     player.nextExp = p.nextExp || 220;
     player.canBreakthrough = !!p.canBreakthrough;
@@ -2259,6 +2473,7 @@
     if (player.canBreakthrough) document.getElementById('btnBreakthrough').style.display = 'block';
 
     generateWorldProps();
+    populateZoneEnemies(player.zoneId);
     renderPortrait();
     updateHUD(true);
     renderMinimap(true);
@@ -3303,12 +3518,14 @@
     if (e.code === 'KeyI' || e.code === 'KeyC' || e.code === 'Tab') { e.preventDefault(); toggleInventory(); return; }
     if (e.code === 'KeyK') { e.preventDefault(); toggleMartialWindow(); return; }
     if (e.code === 'KeyO') { e.preventDefault(); toggleSettingsWindow(); return; }
+    if (e.code === 'KeyM') { e.preventDefault(); toggleZoneWindow(); return; }
     if (e.code === 'Escape') {
+      if (state.zoneOpen) { toggleZoneWindow(false); return; }
       if (state.settingsOpen) { toggleSettingsWindow(false); return; }
       if (state.invOpen) { toggleInventory(false); return; }
       if (state.martialOpen) { toggleMartialWindow(false); return; }
     }
-    if (state.invOpen || state.martialOpen || state.settingsOpen) return;
+    if (state.invOpen || state.martialOpen || state.settingsOpen || state.zoneOpen) return;
     keys[e.code] = true;
     if (e.code === 'KeyG') { e.preventDefault(); interactGuideNpc(); return; }
     if (e.code === 'Space' || e.code === 'ShiftLeft') { e.preventDefault(); tryDash(); }
@@ -3462,6 +3679,12 @@
   });
   document.getElementById('btnSettings').addEventListener('click', () => toggleSettingsWindow());
   document.getElementById('btnSettingsClose').addEventListener('click', () => toggleSettingsWindow(false));
+  document.getElementById('btnZoneClose').addEventListener('click', () => toggleZoneWindow(false));
+  const mmHeader = document.querySelector('#minimapBox .minimap-header');
+  if (mmHeader) {
+    mmHeader.title = '클릭하여 지역/비경 이동 (M)';
+    mmHeader.addEventListener('click', () => { if (state.started) toggleZoneWindow(); });
+  }
   document.getElementById('btnContinueGame').addEventListener('click', continueFromSave);
   document.getElementById('btnReset').addEventListener('click', () => {
     if (state.started && state.running) saveGame(false);
@@ -3470,6 +3693,7 @@
     toggleAutoHunt(false);
     toggleInventory(false);
     toggleSettingsWindow(false);
+    toggleZoneWindow(false);
     closeNpcDialog(false);
     document.getElementById('modalOverlay').style.display = 'none';
     document.getElementById('titleScreen').style.display = 'flex';
@@ -3917,8 +4141,26 @@
     state.combo += 1; state.comboTimer = 3.2; sound.playHit(isCrit);
     spawnFloatingText(e.x, e.y, isCrit ? `회심 ${amount}!` : `${amount}`, isCrit ? '#fcc419' : '#fff', isCrit ? 22 : 16);
     spawnParticles(e.x, e.y, isCrit ? '#fcc419' : '#ff6b6b', isCrit ? 14 : 8, 240);
+    if (e.hp > 0 && WILD_CREATURES[e.type]?.isBoss && !e.enraged && e.hp <= e.maxHp * 0.5) {
+      e.enraged = true;
+      e.speed *= 1.18;
+      e.dmg = Math.round(e.dmg * 1.25);
+      shockwaves.push({ x: e.x, y: e.y, maxR: 160, life: 0.45, maxLife: 0.45, color: '#ff3b3b' });
+      spawnParticles(e.x, e.y, '#ff4d4d', 24, 260);
+      spawnFloatingText(e.x, e.y - 42, '🔥 광폭화 (2페이즈)!', '#ff6b6b', 20);
+      sound.playSlamExplosion();
+      triggerShake(10, 0.25);
+    }
     if (e.hp <= 0) {
-      const gear = getGearStats(); state.kills += 1; player.exp += e.expReward;
+      const gear = getGearStats();
+      const zone = getCurrentZone();
+      const isBoss = !!WILD_CREATURES[e.type]?.isBoss;
+      state.kills += 1;
+      if (isBoss) {
+        player.bossKills = (player.bossKills || 0) + 1;
+        spawnFloatingText(e.x, e.y - 46, `⚔️ 보스 토벌! (누적 ${player.bossKills}회)`, '#ffe066', 20);
+      }
+      player.exp += Math.round(e.expReward * zone.expMult);
       advanceTutorial('KILL');
       gainMartialExp(e.tier * 12);
       if (player.realmIdx >= 8 && !player.awakened && e.tier >= 3 && player.enlightenmentKills < 3) {
@@ -3937,6 +4179,7 @@
         sound.playLoot(true);
         spawnFloatingText(player.x, player.y - 46, `📜 임무 달성! 수련도 +${bonusExp}`, '#74c0fc', 18);
       }
+      checkTrialProgress();
       if (player.exp >= player.nextExp && player.realmIdx < 7 && !player.canBreakthrough) {
         player.canBreakthrough = true; document.getElementById('btnBreakthrough').style.display = 'block';
         spawnFloatingText(player.x, player.y - 34, '⚡ 내공 충만! 경지 돌파 가능!', '#ffe066', 19);
@@ -3946,19 +4189,20 @@
 
   function spawnWildCreature(typeKey) {
     const spec = WILD_CREATURES[typeKey];
+    if (!spec) return;
     let sx, sy;
-    if (typeKey === 'MINI_BOSS') {
-      sx = CONFIG.MINI_BOSS_SPAWN.x;
-      sy = CONFIG.MINI_BOSS_SPAWN.y;
+    if (spec.isBoss) {
+      sx = CONFIG.MINI_BOSS_SPAWN.x * (typeKey === 'CANYON_BOSS' ? 0.85 : (typeKey === 'SANCTUM_BOSS' ? 0.72 : 1.0));
+      sy = CONFIG.MINI_BOSS_SPAWN.y * (typeKey === 'CANYON_BOSS' ? -0.75 : (typeKey === 'SANCTUM_BOSS' ? 0.65 : 1.0));
     } else {
       const angle = Math.random() * Math.PI * 2;
-      const minD = typeKey === 'ALPHA_WOLF' ? 760 : 400;
-      const maxD = typeKey === 'ALPHA_WOLF' ? (CONFIG.ARENA_RADIUS - 160) : (CONFIG.ARENA_RADIUS - 110);
+      const minD = (typeKey === 'ALPHA_WOLF' || spec.tier >= 4) ? 620 : 400;
+      const maxD = CONFIG.ARENA_RADIUS - 140;
       const dist = minD + Math.random() * Math.max(80, maxD - minD);
       sx = Math.cos(angle) * dist;
       sy = Math.sin(angle) * dist;
     }
-    enemies.push({ type: typeKey, name: spec.name, tier: spec.tier, x: sx, y: sy, homeX: sx, homeY: sy, vx: 0, vy: 0, angle: Math.random() * Math.PI * 2, radius: spec.radius, hp: spec.hp, maxHp: spec.hp, speed: spec.speed, dmg: spec.dmg, expReward: spec.exp, aggroRange: spec.aggroRange, leashRange: spec.leashRange, attackRange: spec.attackRange, aiState: 'IDLE', aiTimer: 1 + Math.random() * 2, attackAngle: 0, hitFlash: 0, stunTimer: 0, animPhase: Math.random() * 6, bossPattern: 0, attackAnimTimer: 0 });
+    enemies.push({ type: typeKey, name: spec.name, tier: spec.tier, x: sx, y: sy, homeX: sx, homeY: sy, vx: 0, vy: 0, angle: Math.random() * Math.PI * 2, radius: spec.radius, hp: spec.hp, maxHp: spec.hp, speed: spec.speed, dmg: spec.dmg, expReward: spec.exp, aggroRange: spec.aggroRange, leashRange: spec.leashRange, attackRange: spec.attackRange, aiState: 'IDLE', aiTimer: 1 + Math.random() * 2, attackAngle: 0, hitFlash: 0, stunTimer: 0, animPhase: Math.random() * 6, bossPattern: 0, enraged: false, attackAnimTimer: 0 });
   }
 
   function updateLootDrops(dt) {
@@ -3984,9 +4228,10 @@
   }
 
   function updateEnemies(dt) {
-    const targetCounts = { RABBIT: 22, DEER: 18, WOLF: 14, ALPHA_WOLF: 6, MINI_BOSS: 1 };
+    const targetCounts = getCurrentZone().spawnCounts;
     for (const [tKey, count] of Object.entries(targetCounts)) {
-      const rate = tKey === 'MINI_BOSS' ? 0.12 : (tKey === 'ALPHA_WOLF' ? 0.35 : 1.8);
+      const sp = WILD_CREATURES[tKey];
+      const rate = sp?.isBoss ? 0.12 : (tKey === 'ALPHA_WOLF' || (sp && sp.tier >= 4) ? 0.35 : 1.8);
       if (enemies.filter(e => e.type === tKey && e.hp > 0).length < count && Math.random() < dt * rate) spawnWildCreature(tKey);
     }
     const gear = getGearStats();
@@ -4027,32 +4272,67 @@
         if (!playerInSafe && distToPlayer <= e.aggroRange) e.aiState = 'CHASE';
       } else if (e.aiState === 'CHASE') {
         if (playerInSafe || distFromHome > e.leashRange || distToPlayer > e.aggroRange * 1.95) e.aiState = 'RETURN';
-        else { e.angle = Math.atan2(dy, dx); if (distToPlayer > e.attackRange * 0.85) { e.vx += Math.cos(e.angle) * e.speed * 6 * dt; e.vy += Math.sin(e.angle) * e.speed * 6 * dt; } else { e.aiState = 'WINDUP'; e.aiTimer = spec.windup; e.attackAngle = e.angle; if (e.type === 'MINI_BOSS') e.bossPattern = (e.bossPattern + 1) % 3; } }
+        else {
+          e.angle = Math.atan2(dy, dx);
+          if (distToPlayer > e.attackRange * 0.88) {
+            e.vx += Math.cos(e.angle) * e.speed * 6 * dt;
+            e.vy += Math.sin(e.angle) * e.speed * 6 * dt;
+          } else {
+            e.aiState = 'WINDUP';
+            e.aiTimer = spec.windup * (e.enraged ? 0.8 : 1.0);
+            e.attackAngle = e.angle;
+            if (spec.isBoss) e.bossPattern = (e.bossPattern + 1) % 3;
+          }
+        }
       } else if (e.aiState === 'RETURN') {
         const hdx = e.homeX - e.x, hdy = e.homeY - e.y, hdist = Math.hypot(hdx, hdy);
         e.hp = Math.min(e.maxHp, e.hp + e.maxHp * 0.25 * dt);
-        if (hdist < 24) { e.aiState = 'IDLE'; e.hp = e.maxHp; } else { e.angle = Math.atan2(hdy, hdx); e.vx += Math.cos(e.angle) * e.speed * 1.15 * 6 * dt; e.vy += Math.sin(e.angle) * e.speed * 1.15 * 6 * dt; }
+        if (hdist < 24) { e.aiState = 'IDLE'; e.hp = e.maxHp; e.enraged = false; }
+        else { e.angle = Math.atan2(hdy, hdx); e.vx += Math.cos(e.angle) * e.speed * 1.15 * 6 * dt; e.vy += Math.sin(e.angle) * e.speed * 1.15 * 6 * dt; }
       } else if (e.aiState === 'WINDUP') {
         e.aiTimer -= dt;
         if (e.aiTimer <= 0) {
-          const isBoss = e.type === 'MINI_BOSS';
-          const lungeSpd = (isBoss && e.bossPattern === 1) ? 520 : 240;
-          e.vx += Math.cos(e.attackAngle) * lungeSpd; e.vy += Math.sin(e.attackAngle) * lungeSpd;
+          const isBoss = !!spec.isBoss;
           e.attackAnimTimer = 0.45;
-          if (isBoss && e.bossPattern === 2) {
-            shockwaves.push({ x: e.x, y: e.y, maxR: 135, life: 0.35, maxLife: 0.35, color: '#ff4d4d' });
-            spawnParticles(e.x, e.y, '#ff4d4d', 16, 220);
+          if (spec.ranged) {
+            spawnEnemyProjectile(e.x, e.y, e.attackAngle, 290, e.dmg, spec.projColor || '#ff922b');
+            e.aiState = 'RECOVER'; e.aiTimer = spec.recover;
+          } else if (isBoss && e.bossPattern === 1) {
+            // 부채꼴 / 전방위 탄막 패턴 (광폭화 시 탄환 수 증가)
+            const shots = e.type === 'SANCTUM_BOSS' ? (e.enraged ? 8 : 5) : (e.enraged ? 5 : 3);
+            if (shots >= 8) {
+              for (let s = 0; s < shots; s++) {
+                const ang = (Math.PI * 2 / shots) * s + e.attackAngle;
+                spawnEnemyProjectile(e.x, e.y, ang, 285, Math.round(e.dmg * 0.9), spec.projColor);
+              }
+            } else {
+              const spread = 0.28;
+              for (let s = 0; s < shots; s++) {
+                const offset = (s - (shots - 1) / 2) * spread;
+                spawnEnemyProjectile(e.x, e.y, e.attackAngle + offset, 310, Math.round(e.dmg * 0.9), spec.projColor);
+              }
+            }
+            spawnParticles(e.x, e.y, spec.projColor || '#ff6b6b', 12, 180);
+            e.aiState = 'RECOVER'; e.aiTimer = spec.recover * (e.enraged ? 0.85 : 1.0);
+          } else {
+            const lungeSpd = (isBoss && e.bossPattern === 0) ? 460 : 240;
+            e.vx += Math.cos(e.attackAngle) * lungeSpd; e.vy += Math.sin(e.attackAngle) * lungeSpd;
+            const aoeR = e.type === 'SANCTUM_BOSS' ? 168 : 138;
+            if (isBoss && e.bossPattern === 2) {
+              shockwaves.push({ x: e.x, y: e.y, maxR: aoeR, life: 0.35, maxLife: 0.35, color: spec.projColor || '#ff4d4d' });
+              spawnParticles(e.x, e.y, spec.projColor || '#ff4d4d', 18, 220);
+            }
+            const hitDist = Math.hypot(player.x - e.x, player.y - e.y);
+            let angleDiff = Math.atan2(player.y - e.y, player.x - e.x) - e.attackAngle;
+            while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
+            while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
+            const aoeHit = isBoss && e.bossPattern === 2 && hitDist <= aoeR + player.radius;
+            if (aoeHit || (hitDist <= e.attackRange + player.radius && (Math.abs(angleDiff) < 1.1 || hitDist < 45))) {
+              if (player.invulnTimer <= 0) { const dmgAmt = (isBoss && e.bossPattern === 2) ? Math.round(e.dmg * 1.25) : e.dmg; const mitigated = Math.max(1, dmgAmt - gear.defense); player.hp = Math.max(0, player.hp - mitigated); player.invulnTimer = 0.45; player.hitFlash = 0.2; sound.playPlayerHurt(); triggerShake(isBoss ? 12 : 8, 0.2); spawnFloatingText(player.x, player.y, `-${mitigated}`, '#ff6b6b', 19); if (player.hp <= 0) gameOver(); }
+              else spawnFloatingText(player.x, player.y, '신법 회피!', '#4dabf7', 15);
+            }
+            e.aiState = 'RECOVER'; e.aiTimer = spec.recover * (e.enraged ? 0.8 : 1.0);
           }
-          const hitDist = Math.hypot(player.x - e.x, player.y - e.y);
-          let angleDiff = Math.atan2(player.y - e.y, player.x - e.x) - e.attackAngle;
-          while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
-          while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
-          const aoeHit = isBoss && e.bossPattern === 2 && hitDist <= 135 + player.radius;
-          if (aoeHit || (hitDist <= e.attackRange + player.radius && (Math.abs(angleDiff) < 1.1 || hitDist < 45))) {
-            if (player.invulnTimer <= 0) { const dmgAmt = (isBoss && e.bossPattern === 2) ? Math.round(e.dmg * 1.25) : e.dmg; const mitigated = Math.max(1, dmgAmt - gear.defense); player.hp = Math.max(0, player.hp - mitigated); player.invulnTimer = 0.45; player.hitFlash = 0.2; sound.playPlayerHurt(); triggerShake(isBoss ? 12 : 8, 0.2); spawnFloatingText(player.x, player.y, `-${mitigated}`, '#ff6b6b', 19); if (player.hp <= 0) gameOver(); }
-            else spawnFloatingText(player.x, player.y, '신법 회피!', '#4dabf7', 15);
-          }
-          e.aiState = 'RECOVER'; e.aiTimer = spec.recover;
         }
       } else if (e.aiState === 'RECOVER') { e.aiTimer -= dt; if (e.aiTimer <= 0) e.aiState = 'CHASE'; }
       for (let j = 0; j < enemies.length; j++) {
@@ -4066,6 +4346,30 @@
       const damp = Math.pow(0.88, dt * 60);
       e.vx *= damp; e.vy *= damp;
       resolvePropAndArenaCollision(e);
+    }
+
+    // 원거리 몬스터 & 보스 탄막 투사체 업데이트
+    for (let i = enemyProjectiles.length - 1; i >= 0; i--) {
+      const p = enemyProjectiles[i];
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.life -= dt;
+      if (p.life <= 0) { enemyProjectiles.splice(i, 1); continue; }
+      if (Math.hypot(player.x - p.x, player.y - p.y) <= p.radius + player.radius) {
+        if (player.invulnTimer <= 0) {
+          const mitigated = Math.max(1, p.dmg - gear.defense);
+          player.hp = Math.max(0, player.hp - mitigated);
+          player.invulnTimer = 0.42;
+          player.hitFlash = 0.18;
+          sound.playPlayerHurt();
+          triggerShake(6, 0.15);
+          spawnFloatingText(player.x, player.y, `-${mitigated}`, '#ff8787', 17);
+          spawnParticles(p.x, p.y, p.color, 8, 140);
+          if (player.hp <= 0) gameOver();
+        } else {
+          spawnFloatingText(player.x, player.y, '신법 회피!', '#4dabf7', 14);
+        }
+        enemyProjectiles.splice(i, 1);
+      }
     }
   }
 
@@ -4148,7 +4452,7 @@
   }
 
   function update(dt) {
-    if (!state.started || !state.running || state.invOpen || state.martialOpen || state.settingsOpen || state.jeoljeongOpen || state.npcDialogOpen) return;
+    if (!state.started || !state.running || state.invOpen || state.martialOpen || state.settingsOpen || state.zoneOpen || state.jeoljeongOpen || state.npcDialogOpen) return;
     if (state.hitstop > 0) { state.hitstop -= dt; return; }
     state.time += dt;
     autoSaveTimer += dt;
@@ -4803,6 +5107,27 @@
     }
     for (const p of particles) { const sp = toScreen(p.x, p.y); ctx.fillStyle = p.color; ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.beginPath(); ctx.arc(sp.x, sp.y - 16, p.size, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
+    // 적/보스 탄막 투사체 렌더링
+    for (const p of enemyProjectiles) {
+      const sp = toScreen(p.x, p.y);
+      if (sp.x < -40 || sp.x > width + 40 || sp.y < -40 || sp.y > height + 40) continue;
+      ctx.save();
+      ctx.fillStyle = p.color;
+      ctx.shadowColor = p.color;
+      ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y - 10, p.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(sp.x, sp.y - 10, p.radius * 0.42, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    const curZoneTint = getCurrentZone().tint;
+    if (curZoneTint) {
+      ctx.save();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = curZoneTint;
+      ctx.fillRect(0, 0, width, height);
+      ctx.restore();
+    }
     for (const ft of floatingTexts) { const sp = toScreen(ft.x, ft.y); ctx.font = `900 ${ft.size}px 'Noto Serif KR', sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, ft.life * 2); ctx.fillStyle = '#000'; ctx.fillText(ft.text, sp.x + 2, sp.y + 2); ctx.fillStyle = ft.color; ctx.fillText(ft.text, sp.x, ft.y); }
     ctx.globalAlpha = 1;
 
@@ -5144,16 +5469,35 @@
 
     drawUniversalCastShadow(ctx, sp.x, sp.y, 15 * sc, 9 * sc, 0.95, 0.58);
 
-    const mKey = e.type === 'ALPHA_WOLF' ? 'WOLF' : e.type;
+    const mKey = spec.spriteKey || (e.type === 'ALPHA_WOLF' ? 'WOLF' : e.type);
     const mobFrames = spriteAssets.loaded ? spriteAssets.monsters[mKey] : null;
-    const isBoss = e.type === 'MINI_BOSS';
+    const isBoss = !!spec.isBoss;
     const bossFrames = isBoss && spriteAssets.loaded ? spriteAssets.miniboss : null;
 
-    if (isBoss || e.type === 'ALPHA_WOLF') {
+    // 보스 / 원거리 공격 바닥 텔레그래프 경고 장판
+    if (e.aiState === 'WINDUP' && (isBoss || spec.ranged)) {
       ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
-      ctx.strokeStyle = isBoss ? (e.aiState === 'WINDUP' ? '#ff4d4d' : 'rgba(255, 77, 77, 0.75)') : 'rgba(255, 60, 60, 0.5)';
-      ctx.lineWidth = isBoss ? (e.aiState === 'WINDUP' ? 3.2 : 2.2) : 1.8;
-      ctx.beginPath(); ctx.arc(0, 0, isBoss ? 25 : 18, 0, Math.PI * 2); ctx.stroke();
+      if (isBoss && e.bossPattern === 2) {
+        const aoeR = e.type === 'SANCTUM_BOSS' ? 168 : 138;
+        ctx.fillStyle = 'rgba(255, 50, 50, 0.20)';
+        ctx.strokeStyle = 'rgba(255, 90, 90, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, aoeR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else {
+        const lineLen = spec.ranged ? Math.min(260, e.attackRange) : 165;
+        ctx.strokeStyle = spec.ranged ? 'rgba(255, 160, 60, 0.65)' : 'rgba(255, 80, 80, 0.72)';
+        ctx.lineWidth = isBoss ? 4 : 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(e.attackAngle) * lineLen, Math.sin(e.attackAngle) * lineLen); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    if (isBoss || e.type === 'ALPHA_WOLF' || spec.tier >= 4) {
+      ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
+      ctx.strokeStyle = isBoss ? (e.enraged ? '#ff1f1f' : (e.aiState === 'WINDUP' ? '#ff4d4d' : 'rgba(255, 77, 77, 0.75)')) : (spec.tint || 'rgba(255, 60, 60, 0.5)');
+      ctx.lineWidth = isBoss ? (e.enraged || e.aiState === 'WINDUP' ? 3.8 : 2.2) : 1.8;
+      ctx.beginPath(); ctx.arc(0, 0, isBoss ? 28 : 18, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
@@ -5309,7 +5653,7 @@
     const gear = getGearStats(), f = state.faction, realmName = f.realms[player.realmIdx];
     _setText('uiFactionTag', f.name);
     if (_hudCache._fCol !== f.themeColor) { _hudCache._fCol = f.themeColor; _getEl('uiFactionTag').style.color = f.themeColor; }
-    _setText('uiMapName', f.baseMapName); _setText('uiRealmShort', realmName);
+    _setText('uiMapName', `🗺️ ${getCurrentZone().name}`); _setText('uiRealmShort', realmName);
     _setText('uiPortraitRealm', realmName.split('·').pop().trim());
     _setText('uiCoords', `<${Math.round(player.x / 10)}, ${Math.round(player.y / 10)}> · 토벌 ${state.kills}`);
     if (!player.tutorialDone) {
@@ -5323,13 +5667,23 @@
       else if (player.tutorialStep === 2) progStr = `Q 사용: ${tp.q} / 1 · E 사용: ${tp.e} / 1`;
       else progStr = tp.kills >= 3 ? '✅ 토벌 완료! 스승에게 돌아가 [G] 보고하세요!' : `외곽 야수 토벌: ${tp.kills} / 3 마리`;
       _setText('uiQuestProg', progStr);
+    } else if (player.questIdx >= f.quests.length - 1 && state.kills >= f.quests[f.quests.length - 1].targetKills) {
+      const tIdx = player.trialIdx || 0;
+      if (tIdx < TRIAL_QUESTS.length) {
+        const tq = TRIAL_QUESTS[tIdx];
+        _setText('uiQuestTitle', `🏆 ${tq.title}`);
+        _setText('uiQuestDesc', tq.desc);
+        _setText('uiQuestProg', `보스: ${player.bossKills || 0}/${tq.reqBoss} · 토벌: ${state.kills}/${tq.reqKills} · [M] 지역이동`);
+      } else {
+        _setText('uiQuestTitle', '👑 천하제일 무인 달성!');
+        _setText('uiQuestDesc', '비경과 협곡의 보스를 토벌하며 끝없는 수련을 이어가십시오.');
+        _setText('uiQuestProg', `총 토벌: ${state.kills} · 보스 토벌: ${player.bossKills || 0}회`);
+      }
     } else {
       const qData = f.quests[Math.min(player.questIdx, f.quests.length - 1)];
       _setText('uiQuestTitle', `📜 ${qData.title}`); _setText('uiQuestDesc', qData.desc);
       const qKillsShown = Math.min(state.kills, qData.targetKills);
-      _setText('uiQuestProg', state.kills >= qData.targetKills && player.questIdx >= f.quests.length - 1
-        ? `✅ 모든 초입 임무 완료! (${state.kills} 마리 토벌)`
-        : `토벌: ${qKillsShown} / ${qData.targetKills} 마리 · 수련도: ${Math.min(100, Math.floor((player.exp / player.nextExp) * 100))}%`);
+      _setText('uiQuestProg', `토벌: ${qKillsShown} / ${qData.targetKills} 마리 · 수련도: ${Math.min(100, Math.floor((player.exp / player.nextExp) * 100))}%`);
     }
     const gNpc = getGuideNpc();
     const nearNpc = Math.hypot(player.x - gNpc.x, player.y - gNpc.y) <= 160;
@@ -5399,6 +5753,7 @@
     state.hitstop = 0; state.shakeTime = 0; state.shakeIntensity = 0;
     Object.keys(keys).forEach(k => { keys[k] = false; });
     player.x = 0; player.y = 0; player.z = 0; player.vx = 0; player.vy = 0; player.realmIdx = 0; player.questIdx = 0; player.exp = 0; player.nextExp = 220; player.canBreakthrough = false;
+    player.zoneId = 'FIELD'; player.bossKills = 0; player.trialIdx = 0;
     player.tutorialStep = 0; player.tutorialDone = false;
     player.tutProgress = { movedDist: 0, dash: 0, attack: 0, q: 0, e: 0, f: 0, v: 0, kills: 0 };
     state.npcDialogOpen = false;
@@ -5418,11 +5773,11 @@
     player.whirlTimer = 0; player.whirlTickTimer = 0; player.whirlCooldown = 0;
     player.slamCastTimer = 0; player.slamCooldown = 0;
     player.waveCooldown = 0; player.domainTimer = 0; player.domainTickTimer = 0; player.domainCooldown = 0;
-    enemies = []; lootDrops = []; slashes = []; shockwaves = []; riftCracks = []; projectiles = []; groundBursts = []; particles = []; floatingTexts = []; afterimages = []; groundDecals = [];
+    enemies = []; lootDrops = []; slashes = []; shockwaves = []; riftCracks = []; projectiles = []; enemyProjectiles = []; groundBursts = []; particles = []; floatingTexts = []; afterimages = []; groundDecals = [];
     generateWorldProps(); renderPortrait(); updateHUD(true); renderMinimap(true);
-    state.martialOpen = false;
-    document.getElementById('btnBreakthrough').style.display = 'none'; document.getElementById('charWindow').style.display = 'none'; document.getElementById('martialWindow').style.display = 'none'; document.getElementById('modalOverlay').style.display = 'none'; document.getElementById('jeoljeongModal').style.display = 'none';
-    for (let i = 0; i < 22; i++) spawnWildCreature('RABBIT'); for (let i = 0; i < 18; i++) spawnWildCreature('DEER'); for (let i = 0; i < 14; i++) spawnWildCreature('WOLF'); for (let i = 0; i < 6; i++) spawnWildCreature('ALPHA_WOLF'); spawnWildCreature('MINI_BOSS');
+    state.martialOpen = false; state.zoneOpen = false;
+    document.getElementById('btnBreakthrough').style.display = 'none'; document.getElementById('charWindow').style.display = 'none'; document.getElementById('martialWindow').style.display = 'none'; document.getElementById('zoneWindow').style.display = 'none'; document.getElementById('modalOverlay').style.display = 'none'; document.getElementById('jeoljeongModal').style.display = 'none';
+    populateZoneEnemies('FIELD');
   }
 
   const titleBgImg = new Image();
