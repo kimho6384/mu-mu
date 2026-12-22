@@ -812,8 +812,8 @@
     position: fixed;
     right: calc(14px + env(safe-area-inset-right));
     bottom: calc(80px + env(safe-area-inset-bottom));
-    width: 205px;
-    height: 175px;
+    width: 212px;
+    height: 185px;
     pointer-events: none;
     touch-action: none;
   }
@@ -869,10 +869,10 @@
     color: #ffe066;
     text-shadow: 0 1px 2px #000;
   }
-  #mBtnWhirl  { right: 94px; bottom: 10px; }
-  #mBtnSlam   { right: 86px; bottom: 68px; }
-  #mBtnWave   { right: 44px; bottom: 104px; }
-  #mBtnDomain { right: 2px;  bottom: 92px; }
+  #mBtnWhirl  { right: 96px;  bottom: 8px; }
+  #mBtnSlam   { right: 92px;  bottom: 68px; }
+  #mBtnWave   { right: 60px;  bottom: 122px; }
+  #mBtnDomain { right: 2px;   bottom: 100px; }
 
   .m-btn-util {
     width: 44px;
@@ -889,9 +889,9 @@
     margin-top: 1px;
     text-shadow: 0 1px 2px #000;
   }
-  #mBtnDash { right: 152px; bottom: 10px; border-color: #74c0fc; }
-  #mBtnPot  { right: 144px; bottom: 64px; border-color: #69db7c; }
-  #mBtnMed  { right: 102px; bottom: 124px; border-color: #ffe066; }
+  #mBtnDash { right: 158px; bottom: 8px; border-color: #74c0fc; }
+  #mBtnPot  { right: 152px; bottom: 64px; border-color: #69db7c; }
+  #mBtnMed  { right: 122px; bottom: 126px; border-color: #ffe066; }
   .m-btn-med.active {
     background: radial-gradient(circle, #1864ab, #0b2d52);
     box-shadow: 0 0 14px rgba(116, 192, 252, 0.85);
@@ -1001,20 +1001,13 @@
     }
     body.in-game #bottomHud .menu-sq-btn span:first-child { font-size: 18px; }
 
-    #mobileMovePad {
-      left: calc(28px + env(safe-area-inset-left));
-      bottom: calc(108px + env(safe-area-inset-bottom));
-      width: 162px;
-      height: 162px;
-    }
-    #mobileMoveRing { width: 148px; height: 148px; border-width: 2.5px; }
-    #mobileMoveKnob { width: 62px; height: 62px; border-width: 2.5px; }
+    #mobileMovePad { display: none !important; pointer-events: none !important; }
 
     #mobileActionPad {
       right: calc(24px + env(safe-area-inset-right));
       bottom: calc(106px + env(safe-area-inset-bottom));
-      width: 276px;
-      height: 232px;
+      width: 286px;
+      height: 240px;
     }
     .m-btn-atk { width: 96px; height: 96px; right: 6px; bottom: 6px; border-width: 3px; }
     .m-btn-atk .m-icon { font-size: 32px; }
@@ -1022,28 +1015,29 @@
 
     .m-btn-skill { width: 64px; height: 64px; border-width: 2.5px; }
     .m-btn-skill .m-key { font-size: 11px; bottom: 3px; }
-    #mBtnWhirl  { right: 118px; bottom: 10px; }
-    #mBtnSlam   { right: 108px; bottom: 84px; }
-    #mBtnWave   { right: 54px;  bottom: 134px; }
-    #mBtnDomain { right: 2px;   bottom: 118px; }
+    #mBtnWhirl  { right: 118px; bottom: 8px; }
+    #mBtnSlam   { right: 112px; bottom: 86px; }
+    #mBtnWave   { right: 74px;  bottom: 156px; }
+    #mBtnDomain { right: 2px;   bottom: 124px; }
 
     .m-btn-util { width: 56px; height: 56px; border-width: 2px; }
     .m-btn-util .m-icon-sm { font-size: 21px; }
     .m-btn-util .m-lbl { font-size: 10.5px; margin-top: 2px; }
-    #mBtnDash { right: 194px; bottom: 12px; }
-    #mBtnPot  { right: 184px; bottom: 80px; }
-    #mBtnMed  { right: 130px; bottom: 158px; }
+    #mBtnDash { right: 196px; bottom: 10px; }
+    #mBtnPot  { right: 190px; bottom: 82px; }
+    #mBtnMed  { right: 154px; bottom: 164px; }
 
     .m-cd-num { font-size: 16px; }
     .m-lock { font-size: 18px; }
   }
 
   @media (max-width: 420px) {
-    #mobileMovePad { width: 102px; height: 102px; left: 10px; bottom: calc(74px + env(safe-area-inset-bottom)); }
-    #mobileMoveRing { width: 94px; height: 94px; }
-    #mobileMoveKnob { width: 40px; height: 40px; }
+    #mobileMovePad { display: none !important; pointer-events: none !important; }
     #mobileActionPad { right: 8px; bottom: calc(72px + env(safe-area-inset-bottom)); transform: scale(0.92); transform-origin: bottom right; }
   }
+
+  /* 고정형 조이스틱 비활성화 — 이동형(플로팅) 조이스틱만 투명하게 사용 */
+  #mobileMovePad { display: none !important; pointer-events: none !important; }
 
   .m-btn.no-qi, .q-slot.no-qi {
     filter: grayscale(0.75) brightness(0.55);

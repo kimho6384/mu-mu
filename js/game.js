@@ -2568,7 +2568,8 @@
 
   const mMovePad = document.getElementById('mobileMovePad');
   const mMoveKnob = document.getElementById('mobileMoveKnob');
-  if (mMovePad && mMoveKnob) {
+  // 고정형 조이스틱 비활성화 — 화면 터치 이동형(플로팅) 조이스틱만 단독 사용
+  if (false && mMovePad && mMoveKnob) {
     let padTouchId = null;
     let padCx = 0, padCy = 0, padMaxR = 40;
     const updatePad = (clientX, clientY) => {
@@ -4379,17 +4380,7 @@
     }
     ctx.globalAlpha = 1;
 
-    if (joystick.active) {
-      const jr = joystick.maxR || 48;
-      ctx.save();
-      ctx.fillStyle = 'rgba(18, 16, 12, 0.35)';
-      ctx.strokeStyle = 'rgba(229, 198, 135, 0.65)';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.arc(joystick.startX, joystick.startY, jr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(229, 198, 135, 0.85)';
-      ctx.beginPath(); ctx.arc(joystick.startX + joystick.dx * jr, joystick.startY + joystick.dy * jr, 18, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-    }
+    // 이동형(플로팅) 조이스틱은 터치 입력만 유지하고 화면 이미지는 표시하지 않음
     ctx.restore();
     renderMinimap();
   }
@@ -4729,13 +4720,14 @@
         else { tilt = 0.18; sqX = 1.09; sqY = 0.93; lungeX = Math.sin(Math.min(1, prog) * Math.PI) * 12; }
       } else if (animKey === 'walk') {
         const dirFrames = pickDirFrames(d5.key, 'E');
-        const stride = player.walkAnimTime * 9.5;
-        const fIdx = Math.floor((player.walkAnimTime * 7.2) % dirFrames.length);
+        const walkFps = 5.4;
+        const stride = player.walkAnimTime * walkFps * Math.PI;
+        const fIdx = Math.floor((player.walkAnimTime * walkFps) % dirFrames.length);
         img = dirFrames[fIdx] || dirFrames[0];
-        hop = -Math.abs(Math.sin(stride)) * 6.5;
-        tilt = Math.sin(stride) * 0.06;
-        sqX = 1 + Math.cos(stride * 2) * 0.035;
-        sqY = 1 - Math.cos(stride * 2) * 0.035;
+        hop = Math.sin(stride * 2) * 1.6;
+        tilt = Math.sin(stride) * 0.020;
+        sqX = 1 + Math.cos(stride * 2) * 0.012;
+        sqY = 1 - Math.cos(stride * 2) * 0.012;
       } else {
         const dirFrames = pickDirFrames(d5.key, 'S');
         img = dirFrames[0];
