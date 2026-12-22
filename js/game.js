@@ -1933,10 +1933,23 @@
     saveGame(false);
   }
 
+  function toggleItemLock(itemId) {
+    const it = player.inventory.find(x => x.id === itemId);
+    if (!it) return;
+    it.locked = !it.locked;
+    sound.playUiClick();
+    renderInventoryUI();
+    saveGame(false);
+  }
+
   function salvageItem(itemId) {
     const idx = player.inventory.findIndex(it => it.id === itemId);
     if (idx === -1) return;
     const item = player.inventory[idx];
+    if (item.locked) {
+      spawnFloatingText(player.x, player.y - 26, '🔒 잠긴 장비는 흡수할 수 없습니다.', '#ffd43b', 15);
+      return;
+    }
     player.inventory.splice(idx, 1);
     const mult = item.rarity.mult;
     const sGain = Math.round(14 * mult);
@@ -1959,7 +1972,7 @@
     for (const item of player.inventory) {
       const rKey = (item.rarity && item.rarity.key) || 'COMMON';
       const rank = RARITY_RANK[rKey] ?? 0;
-      if (rank <= maxRank) {
+      if (!item.locked && rank <= maxRank) {
         const mult = item.rarity.mult;
         totalHeal += Math.round(20 * mult);
         totalExp += Math.round(4 * mult);
@@ -2086,20 +2099,32 @@
       const iconHtml = itemImg
         ? `<img src="${itemImg.src}" style="width:34px;height:34px;border-radius:4px;border:1px solid ${item.rarity.color};object-fit:contain;flex-shrink:0;">`
         : `<span style="font-size:20px;">${item.icon}</span>`;
+      const curEq = player.equipped[item.type];
+      const delta = curEq ? Math.round(item.score - curEq.score) : null;
+      const cmpHtml = delta === null
+        ? `<span style="font-size:10px;font-weight:800;color:#fcc419;margin-left:4px;">NEW</span>`
+        : (delta > 0
+            ? `<span style="font-size:10px;font-weight:800;color:#69db7c;margin-left:4px;">▲+${delta}</span>`
+            : (delta < 0
+                ? `<span style="font-size:10px;font-weight:800;color:#ff8787;margin-left:4px;">▼${delta}</span>`
+                : `<span style="font-size:10px;font-weight:800;color:#adb5bd;margin-left:4px;">=</span>`));
+      const lockIcon = item.locked ? '🔒' : '🔓';
       card.innerHTML = `
         <div class="loot-card-top">
           ${iconHtml}
-          <div>
-            <div class="loot-card-title" style="color:${item.rarity.color}">${item.name}</div>
+          <div style="min-width:0;flex:1;">
+            <div class="loot-card-title" style="color:${item.rarity.color}">${item.name}${cmpHtml}</div>
             <div class="loot-card-stat">${item.statText}</div>
           </div>
         </div>
         <div class="loot-card-btns">
           <button class="btn-wear">장착/수련</button>
-          <button class="btn-sell">기혈흡수</button>
+          <button class="btn-lock" title="잠금 (흡수 보호)" style="background:${item.locked ? '#4d3d12' : '#24201a'};border:1px solid ${item.locked ? '#fcc419' : '#594b34'};color:${item.locked ? '#ffe066' : '#adb5bd'};padding:3px 6px;border-radius:3px;font-size:11px;cursor:pointer;">${lockIcon}</button>
+          <button class="btn-sell" ${item.locked ? 'disabled style="opacity:0.45;cursor:not-allowed;"' : ''}>흡수</button>
         </div>
       `;
       card.querySelector('.btn-wear').addEventListener('click', () => equipItem(item.id));
+      card.querySelector('.btn-lock').addEventListener('click', () => toggleItemLock(item.id));
       card.querySelector('.btn-sell').addEventListener('click', () => salvageItem(item.id));
       grid.appendChild(card);
     }
@@ -3754,6 +3779,43 @@
       ctx.fillRect(0, 0, width, height);
       ctx.restore();
     }
+    // 지역별 환경 파티클 (안개/반딧불 · 협곡 모래바람/불티 · 비경 마기/재)
+    {
+      const zKey = player.zoneId || 'FIELD';
+      const ambCount = userSettings.graphics === 'low' ? 12 : 26;
+      const t = state.time;
+      ctx.save();
+      for (let i = 0; i < ambCount; i++) {
+        const seed = (i + 1) * 137.508;
+        if (zKey === 'CANYON') {
+          const px = ((seed * 19 + t * (95 + (i % 5) * 28)) % (width + 80)) - 40;
+          const py = ((seed * 31 + t * (16 + (i % 3) * 9) + Math.sin(t * 2 + i) * 14) % (height + 40)) - 20;
+          if (i % 4 === 0) {
+            ctx.globalAlpha = 0.55 + 0.3 * Math.sin(t * 5 + i);
+            ctx.fillStyle = '#ffa94d';
+            ctx.beginPath(); ctx.arc(px, py, 1.8 + (i % 2), 0, Math.PI * 2); ctx.fill();
+          } else {
+            ctx.globalAlpha = 0.22;
+            ctx.strokeStyle = '#d99a66';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + 20 + (i % 3) * 10, py + 4); ctx.stroke();
+          }
+        } else if (zKey === 'SANCTUM') {
+          const px = ((seed * 23 + Math.sin(t * 1.3 + i) * 28) % width + width) % width;
+          const py = height - (((seed * 17 + t * (28 + (i % 4) * 12)) % (height + 40)) - 20);
+          ctx.globalAlpha = 0.35 + 0.3 * Math.sin(t * 3 + i * 1.7);
+          ctx.fillStyle = i % 3 === 0 ? '#ff6b6b' : '#c084fc';
+          ctx.beginPath(); ctx.arc(px, py, 1.7 + (i % 3) * 0.9, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const px = ((seed * 29 + Math.sin(t * 0.7 + i) * 32 + t * 10) % (width + 40)) - 20;
+          const py = ((seed * 13 + Math.cos(t * 0.9 + i * 1.3) * 22 + t * 6) % (height + 40)) - 20;
+          ctx.globalAlpha = 0.28 + 0.28 * Math.sin(t * 2.2 + i);
+          ctx.fillStyle = i % 3 === 0 ? '#d8f5a2' : '#ffe066';
+          ctx.beginPath(); ctx.arc(px, py, 1.5 + (i % 2) * 1.1, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+    }
     for (const ft of floatingTexts) { const sp = toScreen(ft.x, ft.y); ctx.font = `900 ${ft.size}px 'Noto Serif KR', sans-serif`; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, ft.life * 2); ctx.fillStyle = '#000'; ctx.fillText(ft.text, sp.x + 2, sp.y + 2); ctx.fillStyle = ft.color; ctx.fillText(ft.text, sp.x, ft.y); }
     ctx.globalAlpha = 1;
 
@@ -4215,16 +4277,12 @@
     const now = performance.now();
     if (!force && now - _lastMinimapTime < 50) return;
     _lastMinimapTime = now;
-    miniCtx.fillStyle = '#171c14';
+    const zKey = player.zoneId || 'FIELD';
+    miniCtx.fillStyle = zKey === 'CANYON' ? '#241610' : (zKey === 'SANCTUM' ? '#140e19' : '#171c14');
     miniCtx.fillRect(0, 0, 156, 116);
 
     const cx = 78, cy = 58, scale = 0.033;
-    miniCtx.strokeStyle = 'rgba(255, 77, 77, 0.45)';
-    miniCtx.lineWidth = 1;
-    miniCtx.beginPath();
-    miniCtx.arc(cx + CONFIG.MINI_BOSS_SPAWN.x * scale, cy + CONFIG.MINI_BOSS_SPAWN.y * scale, 5.5, 0, Math.PI * 2);
-    miniCtx.stroke();
-    miniCtx.fillStyle = '#4e5c47';
+    miniCtx.fillStyle = zKey === 'CANYON' ? '#6b4730' : (zKey === 'SANCTUM' ? '#4a355c' : '#4e5c47');
     for (const p of worldProps) miniCtx.fillRect(cx + p.x * scale - 1, cy + p.y * scale - 1, 2, 2);
     for (const d of lootDrops) {
       const rk = d.item.rarity.key;
@@ -4236,24 +4294,50 @@
         miniCtx.fillRect(cx + d.x * scale - sz / 2, cy + d.y * scale - sz / 2, sz, sz);
       }
     }
+    let bossRef = null;
     for (const e of enemies) {
-      if (e.type === 'MINI_BOSS') {
+      if (e.hp <= 0) continue;
+      const sp = WILD_CREATURES[e.type];
+      const mx = cx + e.x * scale, my = cy + e.y * scale;
+      if (sp && sp.isBoss) {
+        bossRef = e;
+        // 보스 전용 펄스 다이아몬드 표식
+        const pulse = 1 + 0.28 * Math.sin(now * 0.008);
+        miniCtx.strokeStyle = 'rgba(255, 90, 90, 0.55)';
+        miniCtx.lineWidth = 1.1;
+        miniCtx.beginPath(); miniCtx.arc(mx, my, 6.5 * pulse, 0, Math.PI * 2); miniCtx.stroke();
         miniCtx.fillStyle = '#ff2a2a';
         miniCtx.strokeStyle = '#ffe066';
         miniCtx.lineWidth = 1.2;
-        miniCtx.beginPath(); miniCtx.arc(cx + e.x * scale, cy + e.y * scale, 4.2, 0, Math.PI * 2); miniCtx.fill(); miniCtx.stroke();
+        miniCtx.beginPath();
+        miniCtx.moveTo(mx, my - 5); miniCtx.lineTo(mx + 5, my);
+        miniCtx.lineTo(mx, my + 5); miniCtx.lineTo(mx - 5, my);
+        miniCtx.closePath(); miniCtx.fill(); miniCtx.stroke();
+      } else if (sp && sp.ranged) {
+        miniCtx.fillStyle = '#ffa94d';
+        miniCtx.beginPath(); miniCtx.arc(mx, my, 2.6, 0, Math.PI * 2); miniCtx.fill();
       } else {
-        miniCtx.fillStyle = e.tier >= 3 ? '#ff4d4d' : '#74c0fc';
-        miniCtx.beginPath(); miniCtx.arc(cx + e.x * scale, cy + e.y * scale, e.tier === 4 ? 3 : 2, 0, Math.PI * 2); miniCtx.fill();
+        miniCtx.fillStyle = e.tier >= 4 ? '#ff4d4d' : (e.tier === 3 ? '#ff8787' : '#74c0fc');
+        miniCtx.beginPath(); miniCtx.arc(mx, my, e.tier >= 4 ? 3 : 2, 0, Math.PI * 2); miniCtx.fill();
       }
     }
     const gNpc = getGuideNpc();
     miniCtx.fillStyle = '#ffe066';
     miniCtx.beginPath();
-    miniCtx.arc(cx + gNpc.x * scale, cy + gNpc.y * scale, 3.4, 0, Math.PI * 2);
+    miniCtx.arc(cx + gNpc.x * scale, cy + gNpc.y * scale, 3.2, 0, Math.PI * 2);
     miniCtx.fill();
+
+    // 플레이어 위치 + 보스 방향 가이드 화살표
+    const px = cx + player.x * scale, py = cy + player.y * scale;
+    if (bossRef) {
+      const ang = Math.atan2(bossRef.y - player.y, bossRef.x - player.x);
+      const ax = px + Math.cos(ang) * 9.5, ay = py + Math.sin(ang) * 9.5;
+      miniCtx.strokeStyle = '#ff6b6b';
+      miniCtx.lineWidth = 1.5;
+      miniCtx.beginPath(); miniCtx.moveTo(px + Math.cos(ang) * 4.5, py + Math.sin(ang) * 4.5); miniCtx.lineTo(ax, ay); miniCtx.stroke();
+    }
     miniCtx.fillStyle = '#ffffff';
-    miniCtx.beginPath(); miniCtx.arc(cx + player.x * scale, cy + player.y * scale, 3, 0, Math.PI * 2); miniCtx.fill();
+    miniCtx.beginPath(); miniCtx.arc(px, py, 3, 0, Math.PI * 2); miniCtx.fill();
   }
 
   function renderPortrait() {
