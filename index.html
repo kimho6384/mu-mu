@@ -331,43 +331,64 @@
     #topLeftPanel {
       top: calc(8px + env(safe-area-inset-top));
       left: 8px;
-      max-width: calc(100vw - 130px);
+      max-width: calc(100vw - 126px);
+      gap: 4px;
     }
-    .quest-box { padding: 6px 8px; }
-    .q-header { font-size: 11px; padding-bottom: 3px; margin-bottom: 3px; }
+    .quest-box { padding: 5px 7px; }
+    .q-header { font-size: 10.5px; padding-bottom: 2px; margin-bottom: 2px; gap: 4px; }
     .q-body {
-      font-size: 11px; line-height: 1.3;
+      font-size: 10.5px; line-height: 1.28;
       display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
     }
-    .q-prog { font-size: 10px; margin-top: 3px; }
+    .q-prog { font-size: 9.5px; margin-top: 2px; }
+    .npc-talk-btn, .breakthrough-btn { font-size: 10.5px; padding: 4px 6px; margin-top: 4px; }
     #minimapBox {
       top: calc(8px + env(safe-area-inset-top));
       right: 8px;
-      width: 112px;
+      width: 108px;
     }
-    .minimap-header { font-size: 10px; padding: 3px 6px; }
-    #minimapCanvas { width: 108px; height: 76px; }
-    .minimap-coords { font-size: 10px; padding: 2px 0; }
-    .combo-box { top: calc(118px + env(safe-area-inset-top)); right: 10px; }
-    .combo-num { font-size: 28px; }
+    .minimap-header { font-size: 9.5px; padding: 2px 5px; }
+    #minimapCanvas { width: 104px; height: 74px; }
+    .minimap-coords { font-size: 9px; padding: 2px 0; }
+    .combo-box { top: calc(118px + env(safe-area-inset-top)); right: 8px; }
+    .combo-num { font-size: 26px; }
     #bottomHud {
       bottom: calc(6px + env(safe-area-inset-bottom));
       width: 97vw;
-      grid-template-columns: 46px 1fr auto;
+      grid-template-columns: 44px 1fr auto;
       gap: 4px 5px;
       padding: 5px 6px;
     }
-    .portrait-frame { width: 44px; height: 46px; }
+    .portrait-frame { width: 42px; height: 44px; }
     .portrait-realm { font-size: 9px; }
     .vital-bars { gap: 3px; }
     .vital-row { height: 14px; }
     .vital-text { font-size: 9.5px; }
     .hud-menu-btns { gap: 2px; }
-    .menu-sq-btn { width: 33px; height: 46px; font-size: 7.5px; }
+    .menu-sq-btn { width: 30px; height: 44px; font-size: 7px; padding: 2px 1px; }
     .q-slot { height: 44px; max-width: none; }
     .q-icon { font-size: 14px; margin-top: 2px; }
     .q-name { font-size: 7.5px; }
     .q-key { font-size: 8px; }
+  }
+  @media (max-width: 395px) {
+    #topLeftPanel {
+      left: 6px;
+      max-width: calc(100vw - 116px);
+    }
+    #minimapBox {
+      right: 6px;
+      width: 98px;
+    }
+    #minimapCanvas { width: 94px; height: 66px; }
+    .minimap-header { font-size: 8.5px; padding: 2px 4px; }
+    .minimap-coords { font-size: 8.5px; }
+    .q-header { font-size: 9.5px; }
+    .q-header #uiFactionTag { display: none; }
+    .q-body { font-size: 9.5px; -webkit-line-clamp: 2; }
+    .q-prog { font-size: 9px; }
+    .combo-box { top: calc(108px + env(safe-area-inset-top)); right: 6px; }
+    .menu-sq-btn { width: 27px; height: 42px; font-size: 6.5px; }
   }
 
   .paperdoll-panel { background: #14120e; border: 1px solid #594b34; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
@@ -425,6 +446,111 @@
   .modal-title { font-family: 'Noto Serif KR', serif; font-size: 24px; font-weight: 900; color: #ff6b6b; margin-bottom: 8px; }
   .modal-desc { font-size: 13px; color: #d8cfa8; margin-bottom: 20px; }
   .primary-btn { background: linear-gradient(180deg, #9c6f28, #634414); border: 1px solid #e5c687; color: #fff8e6; font-family: 'Noto Serif KR', serif; font-weight: 800; font-size: 14px; padding: 10px 24px; border-radius: 4px; cursor: pointer; }
+
+  #continueBanner {
+    display: none;
+    margin-bottom: 10px;
+    padding: 9px 18px;
+    border-radius: 6px;
+    background: linear-gradient(180deg, rgba(42, 34, 22, 0.94), rgba(20, 16, 11, 0.96));
+    border: 1px solid #d4a656;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+    align-items: center;
+    gap: 14px;
+    max-width: min(560px, 92vw);
+    z-index: 4;
+  }
+  .continue-meta { font-size: 12px; color: #e5d8b8; line-height: 1.35; }
+  .continue-meta strong { color: #ffd56b; font-family: 'Noto Serif KR', serif; font-size: 13.5px; }
+  .continue-btn {
+    background: linear-gradient(180deg, #b8892d, #6e4e14);
+    border: 1px solid #f2dfa7;
+    color: #fff9e6;
+    font-family: 'Noto Serif KR', serif;
+    font-weight: 800;
+    font-size: 13px;
+    padding: 7px 14px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .continue-btn:hover { filter: brightness(1.1); }
+
+  #settingsWindow {
+    position: fixed;
+    top: 48%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: min(440px, 93vw);
+    max-height: 84vh;
+    z-index: 46;
+    display: none;
+    flex-direction: column;
+    border-radius: 5px;
+    overflow: hidden;
+  }
+  .settings-body {
+    padding: 12px 14px;
+    background: rgba(16, 14, 11, 0.97);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .settings-group {
+    background: #1a1711;
+    border: 1px solid #4a3f2d;
+    border-radius: 4px;
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .settings-group-title {
+    font-family: 'Noto Serif KR', serif;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #f2dfa7;
+    border-bottom: 1px solid #352e22;
+    padding-bottom: 4px;
+  }
+  .settings-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: #d8cfa8;
+  }
+  .settings-row input[type="range"] { width: 145px; accent-color: #d4a656; cursor: pointer; }
+  .settings-row select {
+    background: #110f0b;
+    color: #f2dfa7;
+    border: 1px solid #6b593c;
+    border-radius: 3px;
+    padding: 3px 6px;
+    font-size: 11.5px;
+    cursor: pointer;
+  }
+  .settings-btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .settings-action-btn {
+    flex: 1;
+    min-width: 110px;
+    padding: 6px 10px;
+    border-radius: 3px;
+    font-size: 11.5px;
+    font-weight: 800;
+    cursor: pointer;
+    border: 1px solid #8c734b;
+    background: #2b2419;
+    color: #f2dfa7;
+  }
+  .settings-action-btn.danger {
+    border-color: #b85454;
+    background: #421818;
+    color: #ffd8d8;
+  }
+  .settings-note { font-size: 10.5px; color: #9e8e70; }
 </style>
 </head>
 <body>
@@ -434,6 +560,11 @@
   <div class="game-logo-wrap">
     <div class="game-sub-ep">CHAPTER 1 · 강호초출</div>
     <div class="game-main-title">무 협</div>
+  </div>
+
+  <div id="continueBanner">
+    <div class="continue-meta" id="continueMeta">저장된 수련 기록을 불러옵니다...</div>
+    <button type="button" class="continue-btn" id="btnContinueGame">이어하기</button>
   </div>
 
   <div class="faction-cards">
@@ -641,6 +772,10 @@
       <span style="font-size:15px;" id="soundIcon">🔊</span>
       <span>음향</span>
     </button>
+    <button class="menu-sq-btn" id="btnSettings" title="설정 (O)">
+      <span style="font-size:15px;">⚙️</span>
+      <span>설정</span>
+    </button>
     <button class="menu-sq-btn" id="btnReset">
       <span style="font-size:15px;">⛩️</span>
       <span>문파</span>
@@ -730,6 +865,76 @@
         </div>
       </div>
       <div class="bag-grid" id="bagGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div id="settingsWindow" class="classic-frame">
+  <div class="win-header">
+    <span class="win-title">환경 설정 · 저장 관리 (O)</span>
+    <button class="win-close" id="btnSettingsClose">✕</button>
+  </div>
+  <div class="settings-body">
+    <div class="settings-group">
+      <div class="settings-group-title">🔊 음향 (Audio)</div>
+      <div class="settings-row">
+        <span>전체 음소거</span>
+        <input type="checkbox" id="optMuted">
+      </div>
+      <div class="settings-row">
+        <span>효과음 (SFX) <strong id="optSfxVal">85%</strong></span>
+        <input type="range" id="optSfxVol" min="0" max="100" step="5" value="85">
+      </div>
+      <div class="settings-row">
+        <span>배경음 (BGM) <strong id="optBgmVal">32%</strong></span>
+        <input type="range" id="optBgmVol" min="0" max="100" step="2" value="32">
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-title">🤖 자동 사냥 필터</div>
+      <div class="settings-row">
+        <span>단약 자동 복용 HP</span>
+        <select id="optAutoPotionHp">
+          <option value="30">30% 이하</option>
+          <option value="55" selected>55% 이하</option>
+          <option value="75">75% 이하</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <span>자동 기혈흡수 등급</span>
+        <select id="optAutoSalvageMax">
+          <option value="NONE">자동 흡수 안 함</option>
+          <option value="COMMON">하급만 흡수 (중급↑ 보호)</option>
+          <option value="RARE" selected>중급 이하 흡수 (상급↑ 보호)</option>
+          <option value="EPIC">상급 이하 흡수 (절세만 보호)</option>
+        </select>
+      </div>
+      <div class="settings-row">
+        <span>위험 시 자동 경공 회피</span>
+        <input type="checkbox" id="optAutoDodge" checked>
+      </div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-title">✨ 그래픽 품질</div>
+      <div class="settings-row">
+        <span>효과/파티클 밀도</span>
+        <select id="optGraphics">
+          <option value="high" selected>상급 (기본)</option>
+          <option value="low">절약 (모바일 권장)</option>
+        </select>
+      </div>
+      <div class="settings-note">절약 모드는 파티클 개수를 줄여 발열과 프레임 드랍을 완화합니다.</div>
+    </div>
+
+    <div class="settings-group">
+      <div class="settings-group-title">💾 자동 저장 (localStorage)</div>
+      <div class="settings-note" id="optSaveStatus">아직 저장된 기록이 없습니다. (8초마다 자동 저장)</div>
+      <div class="settings-btn-row">
+        <button type="button" class="settings-action-btn" id="btnManualSave">즉시 저장</button>
+        <button type="button" class="settings-action-btn danger" id="btnDeleteSave">저장 삭제</button>
+      </div>
     </div>
   </div>
 </div>
@@ -1240,13 +1445,33 @@
   // 1. Web Audio API 신디사이저 효과음 엔진
   // ==========================================
   class SoundEngine {
-    constructor() { this.ctx = null; this.enabled = true; this._noiseBuf = null; }
+    constructor() {
+      this.ctx = null;
+      this.enabled = true;
+      this.sfxVol = 0.85;
+      this.bgmVol = 0.32;
+      this.sfxGain = null;
+      this.bgmGain = null;
+      this._noiseBuf = null;
+      this._bgmTimer = null;
+      this._bgmFaction = 'JEONGPA';
+      this._bgmStep = 0;
+    }
     init() {
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (AudioCtx) this.ctx = new AudioCtx();
+        if (AudioCtx) {
+          this.ctx = new AudioCtx();
+          this.sfxGain = this.ctx.createGain();
+          this.bgmGain = this.ctx.createGain();
+          this.sfxGain.connect(this.ctx.destination);
+          this.bgmGain.connect(this.ctx.destination);
+          this._applyVolumes();
+        }
       }
-      if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
       if (this.ctx && !this._noiseBuf) {
         const len = Math.floor(this.ctx.sampleRate * 0.25);
         const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
@@ -1255,18 +1480,133 @@
         this._noiseBuf = buf;
       }
     }
+    _out() {
+      return this.sfxGain || (this.ctx && this.ctx.destination);
+    }
+    _applyVolumes() {
+      if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const sfx = this.enabled ? Math.max(0, Math.min(1, this.sfxVol)) : 0;
+      const bgm = this.enabled ? Math.max(0, Math.min(1, this.bgmVol)) : 0;
+      if (this.sfxGain) this.sfxGain.gain.setTargetAtTime(sfx, now, 0.03);
+      if (this.bgmGain) this.bgmGain.gain.setTargetAtTime(bgm, now, 0.06);
+    }
+    setVolumes(sfxVol, bgmVol, muted) {
+      if (typeof sfxVol === 'number') this.sfxVol = Math.max(0, Math.min(1, sfxVol));
+      if (typeof bgmVol === 'number') this.bgmVol = Math.max(0, Math.min(1, bgmVol));
+      if (typeof muted === 'boolean') this.enabled = !muted;
+      this._applyVolumes();
+    }
     toggle() {
       this.enabled = !this.enabled;
       if (!this.enabled && window.speechSynthesis) {
         try { window.speechSynthesis.cancel(); } catch (_) {}
       }
+      this._applyVolumes();
       return this.enabled;
+    }
+    startBgm(factionKey) {
+      if (factionKey) this._bgmFaction = factionKey;
+      if (this._bgmTimer) return;
+      this._bgmStep = 0;
+      const tick = () => {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running' || !this.bgmGain || this.bgmVol <= 0.005) return;
+        const fk = this._bgmFaction;
+        const now = this.ctx.currentTime;
+        const scales = {
+          JEONGPA: [293.66, 329.63, 369.99, 440.00, 493.88, 587.33],
+          SAPA:    [146.83, 174.61, 196.00, 220.00, 261.63, 293.66],
+          CHEONMA: [138.59, 146.83, 174.61, 207.65, 220.00, 277.18]
+        };
+        const scale = scales[fk] || scales.JEONGPA;
+        const step = this._bgmStep++;
+
+        // Gentle plucked pentatonic note (guzheng / flute vibe)
+        if (step % 2 === 0 || (fk === 'JEONGPA' && Math.random() < 0.45)) {
+          const idx = (step * (fk === 'CHEONMA' ? 2 : 3) + (Math.random() < 0.35 ? 1 : 0)) % scale.length;
+          const freq = scale[idx] * (fk === 'JEONGPA' && Math.random() < 0.25 ? 2 : 1);
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = fk === 'JEONGPA' ? 'triangle' : (fk === 'SAPA' ? 'sine' : 'sawtooth');
+          const flt = this.ctx.createBiquadFilter();
+          flt.type = 'lowpass';
+          flt.frequency.setValueAtTime(fk === 'JEONGPA' ? 1600 : (fk === 'SAPA' ? 920 : 620), now);
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(fk === 'CHEONMA' ? 0.08 : 0.11, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + (fk === 'JEONGPA' ? 1.55 : 1.25));
+          osc.connect(flt); flt.connect(gain); gain.connect(this.bgmGain);
+          osc.start(now); osc.stop(now + 1.65);
+        }
+
+        // Low ambient drone / taiko pulse every 4 beats
+        if (step % 4 === 0) {
+          const drone = this.ctx.createOscillator();
+          const dGain = this.ctx.createGain();
+          drone.type = 'sine';
+          const root = fk === 'JEONGPA' ? 146.83 : (fk === 'SAPA' ? 73.42 : 69.30);
+          drone.frequency.setValueAtTime(root, now);
+          if (fk === 'CHEONMA') {
+            drone.frequency.exponentialRampToValueAtTime(root * 0.88, now + 0.45);
+          }
+          dGain.gain.setValueAtTime(0.001, now);
+          dGain.gain.linearRampToValueAtTime(fk === 'JEONGPA' ? 0.09 : 0.14, now + 0.18);
+          dGain.gain.exponentialRampToValueAtTime(0.001, now + 2.2);
+          drone.connect(dGain); dGain.connect(this.bgmGain);
+          drone.start(now); drone.stop(now + 2.3);
+        }
+      };
+      this._bgmTimer = setInterval(tick, 680);
+    }
+    updateBgmFaction(factionKey) {
+      this._bgmFaction = factionKey || 'JEONGPA';
+    }
+    stopBgm() {
+      if (this._bgmTimer) {
+        clearInterval(this._bgmTimer);
+        this._bgmTimer = null;
+      }
+    }
+    playUiClick() {
+      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(640, now); osc.frequency.exponentialRampToValueAtTime(420, now + 0.055);
+      gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+      osc.connect(gain); gain.connect(this._out());
+      osc.start(now); osc.stop(now + 0.065);
+    }
+    playEquip() {
+      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      [330, 495].forEach((f, i) => {
+        const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + i * 0.05);
+        gain.gain.setValueAtTime(0.14, now + i * 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.05 + 0.14);
+        osc.connect(gain); gain.connect(this._out());
+        osc.start(now + i * 0.05); osc.stop(now + i * 0.05 + 0.15);
+      });
+    }
+    playQuestComplete() {
+      if (!this.enabled) return; this.init(); if (!this.ctx) return;
+      const now = this.ctx.currentTime;
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + i * 0.07);
+        gain.gain.setValueAtTime(0.18, now + i * 0.07);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.30);
+        osc.connect(gain); gain.connect(this._out());
+        osc.start(now + i * 0.07); osc.stop(now + i * 0.07 + 0.32);
+      });
     }
     playSlash(step) {
       if (!this.enabled) return; this.init(); if (!this.ctx || !this._noiseBuf) return;
       const now = this.ctx.currentTime;
       const dur = step === 3 ? 0.17 : 0.13;
-      // 1) 칼이 허공을 가르는 "슉!" 풍절음 (밴드패스 필터링된 화이트 노이즈 스윕)
       const src = this.ctx.createBufferSource();
       src.buffer = this._noiseBuf;
       const filter = this.ctx.createBiquadFilter();
@@ -1279,21 +1619,19 @@
       nGain.gain.setValueAtTime(0.01, now);
       nGain.gain.linearRampToValueAtTime(step === 3 ? 0.42 : 0.30, now + 0.022);
       nGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
-      src.connect(filter); filter.connect(nGain); nGain.connect(this.ctx.destination);
+      src.connect(filter); filter.connect(nGain); nGain.connect(this._out());
       src.start(now); src.stop(now + dur + 0.01);
 
-      // 2) 날카로운 검날 여운
       const osc = this.ctx.createOscillator(); const gain = this.ctx.createGain();
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(step === 1 ? 520 : (step === 2 ? 620 : 410), now);
       osc.frequency.exponentialRampToValueAtTime(110, now + 0.09);
       gain.gain.setValueAtTime(0.09, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
-      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.connect(gain); gain.connect(this._out());
       osc.start(now); osc.stop(now + 0.10);
     }
     playKiai() {
-      // 가끔 터지는 짧은 "하!" 기합 소리 (포먼트 필터 합성 + 호흡음)
       if (!this.enabled) return; this.init(); if (!this.ctx || !this._noiseBuf) return;
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -1311,7 +1649,7 @@
 
       osc.connect(f1); osc.connect(f2);
       f1.connect(vGain); f2.connect(vGain);
-      vGain.connect(this.ctx.destination);
+      vGain.connect(this._out());
       osc.start(now); osc.stop(now + 0.15);
 
       const breath = this.ctx.createBufferSource(); breath.buffer = this._noiseBuf;
@@ -1319,7 +1657,7 @@
       const bGain = this.ctx.createGain();
       bGain.gain.setValueAtTime(0.14, now);
       bGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
-      breath.connect(bf); bf.connect(bGain); bGain.connect(this.ctx.destination);
+      breath.connect(bf); bf.connect(bGain); bGain.connect(this._out());
       breath.start(now); breath.stop(now + 0.07);
     }
     speakSkill(_skillName) {
@@ -1332,7 +1670,7 @@
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(300, now); osc.frequency.exponentialRampToValueAtTime(115, now + 0.11);
       gain.gain.setValueAtTime(0.14, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.connect(gain); gain.connect(this._out());
       osc.start(now); osc.stop(now + 0.13);
     }
     playSlamExplosion() {
@@ -1342,7 +1680,7 @@
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(145, now); osc.frequency.exponentialRampToValueAtTime(26, now + 0.42);
       gain.gain.setValueAtTime(0.35, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
-      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.connect(gain); gain.connect(this._out());
       osc.start(now); osc.stop(now + 0.45);
     }
     playHit(isCrit) {
@@ -1352,7 +1690,7 @@
       osc.type = isCrit ? 'square' : 'sine';
       osc.frequency.setValueAtTime(isCrit ? 165 : 120, now); osc.frequency.exponentialRampToValueAtTime(35, now + 0.12);
       gain.gain.setValueAtTime(isCrit ? 0.28 : 0.19, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
-      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.connect(gain); gain.connect(this._out());
       osc.start(now); osc.stop(now + 0.14);
     }
     playBreakthrough() {
@@ -1364,7 +1702,7 @@
         osc.frequency.setValueAtTime(freq, now + idx * 0.08);
         gain.gain.setValueAtTime(0.22, now + idx * 0.08);
         gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.08 + 0.35);
-        osc.connect(gain); gain.connect(this.ctx.destination);
+        osc.connect(gain); gain.connect(this._out());
         osc.start(now + idx * 0.08); osc.stop(now + idx * 0.08 + 0.36);
       });
     }
@@ -1376,7 +1714,7 @@
       osc.frequency.setValueAtTime(high ? 587 : 440, now);
       osc.frequency.setValueAtTime(high ? 880 : 659, now + 0.08);
       gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
-      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.connect(gain); gain.connect(this._out());
       osc.start(now); osc.stop(now + 0.28);
     }
     playPotion() {
@@ -1386,7 +1724,7 @@
       osc.type = 'sine';
       osc.frequency.setValueAtTime(340, now); osc.frequency.exponentialRampToValueAtTime(720, now + 0.22);
       gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
-      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.connect(gain); gain.connect(this._out());
       osc.start(now); osc.stop(now + 0.25);
     }
     playDash() {
@@ -1396,7 +1734,7 @@
       osc.type = 'sine';
       osc.frequency.setValueAtTime(390, now); osc.frequency.exponentialRampToValueAtTime(125, now + 0.18);
       gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
-      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.connect(gain); gain.connect(this._out());
       osc.start(now); osc.stop(now + 0.2);
     }
     playPlayerHurt() {
@@ -1406,7 +1744,7 @@
       osc.type = 'sawtooth';
       osc.frequency.setValueAtTime(130, now); osc.frequency.linearRampToValueAtTime(60, now + 0.22);
       gain.gain.setValueAtTime(0.24, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.23);
-      osc.connect(gain); gain.connect(this.ctx.destination);
+      osc.connect(gain); gain.connect(this._out());
       osc.start(now); osc.stop(now + 0.24);
     }
   }
@@ -1661,7 +1999,7 @@
   window.addEventListener('resize', resize); resize();
 
   const state = {
-    started: false, running: true, invOpen: false, martialOpen: false, npcDialogOpen: false, autoHunt: false, autoHuntMode: 'SKILL', faction: FACTIONS.JEONGPA,
+    started: false, running: true, invOpen: false, martialOpen: false, settingsOpen: false, npcDialogOpen: false, autoHunt: false, autoHuntMode: 'SKILL', faction: FACTIONS.JEONGPA,
     weaponKind: '검법', martialTab: '검법',
     time: 0, hitstop: 0, shakeTime: 0, shakeIntensity: 0, kills: 0, combo: 0, comboTimer: 0,
     camera: { x: 0, y: 0 }
@@ -1687,6 +2025,252 @@
 
   let enemies = [], lootDrops = [], slashes = [], shockwaves = [], riftCracks = [], projectiles = [], groundBursts = [];
   let particles = [], floatingTexts = [], afterimages = [], groundDecals = [], worldProps = [];
+
+  // ==========================================
+  // 2. 환경 설정 & 자동 저장/불러오기 (localStorage)
+  // ==========================================
+  const SETTINGS_KEY = 'mu_mu_settings_v1';
+  const SAVE_KEY = 'mu_mu_save_v1';
+  const SAVE_VERSION = 1;
+  const RARITY_RANK = { NONE: -1, COMMON: 0, RARE: 1, EPIC: 2, LEGEND: 3 };
+  const DEFAULT_SETTINGS = {
+    sfxVol: 0.85,
+    bgmVol: 0.32,
+    muted: false,
+    graphics: 'high',
+    autoPotionHp: 55,
+    autoSalvageMaxRarity: 'RARE',
+    autoDodge: true
+  };
+  let userSettings = { ...DEFAULT_SETTINGS };
+  let autoSaveTimer = 0;
+  let lastSavedAt = 0;
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        userSettings = { ...DEFAULT_SETTINGS, ...parsed };
+      }
+    } catch (_) {}
+    applySettingsToEngine();
+  }
+
+  function saveSettings() {
+    try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(userSettings)); } catch (_) {}
+    applySettingsToEngine();
+  }
+
+  function applySettingsToEngine() {
+    sound.setVolumes(userSettings.sfxVol, userSettings.bgmVol, userSettings.muted);
+    const icon = document.getElementById('soundIcon');
+    if (icon) icon.textContent = userSettings.muted ? '🔇' : '🔊';
+  }
+
+  function syncSettingsUI() {
+    const elMuted = document.getElementById('optMuted');
+    const elSfx = document.getElementById('optSfxVol');
+    const elSfxVal = document.getElementById('optSfxVal');
+    const elBgm = document.getElementById('optBgmVol');
+    const elBgmVal = document.getElementById('optBgmVal');
+    const elPot = document.getElementById('optAutoPotionHp');
+    const elSal = document.getElementById('optAutoSalvageMax');
+    const elDodge = document.getElementById('optAutoDodge');
+    const elGfx = document.getElementById('optGraphics');
+    if (elMuted) elMuted.checked = !!userSettings.muted;
+    if (elSfx) elSfx.value = Math.round(userSettings.sfxVol * 100);
+    if (elSfxVal) elSfxVal.textContent = `${Math.round(userSettings.sfxVol * 100)}%`;
+    if (elBgm) elBgm.value = Math.round(userSettings.bgmVol * 100);
+    if (elBgmVal) elBgmVal.textContent = `${Math.round(userSettings.bgmVol * 100)}%`;
+    if (elPot) elPot.value = String(userSettings.autoPotionHp);
+    if (elSal) elSal.value = userSettings.autoSalvageMaxRarity;
+    if (elDodge) elDodge.checked = !!userSettings.autoDodge;
+    if (elGfx) elGfx.value = userSettings.graphics;
+    updateSaveStatusText();
+  }
+
+  function updateSaveStatusText() {
+    const el = document.getElementById('optSaveStatus');
+    if (!el) return;
+    const saved = readRawSave();
+    if (!saved) {
+      el.textContent = '아직 저장된 기록이 없습니다. (8초마다 자동 저장)';
+      return;
+    }
+    const ts = saved.savedAt || lastSavedAt;
+    const timeStr = ts ? new Date(ts).toLocaleTimeString('ko-KR') : '-';
+    const f = FACTIONS[saved.factionKey] || FACTIONS.JEONGPA;
+    const realmName = (f.realms && f.realms[saved.player?.realmIdx || 0]) || '삼류';
+    el.textContent = `마지막 저장: ${timeStr} · ${f.name} · ${realmName} · 토벌 ${saved.kills || 0}`;
+  }
+
+  function toggleSettingsWindow(force) {
+    state.settingsOpen = typeof force === 'boolean' ? force : !state.settingsOpen;
+    const win = document.getElementById('settingsWindow');
+    if (win) win.style.display = state.settingsOpen ? 'flex' : 'none';
+    if (state.settingsOpen) {
+      syncSettingsUI();
+      sound.playUiClick();
+    }
+  }
+
+  function normalizeItem(it) {
+    if (!it || typeof it !== 'object') return null;
+    const rKey = (it.rarity && it.rarity.key) || (typeof it.rarity === 'string' ? it.rarity : 'COMMON');
+    return { ...it, rarity: RARITIES[rKey] || RARITIES.COMMON };
+  }
+
+  function serializeGame() {
+    const eq = {};
+    for (const slot of ['WEAPON', 'ARMOR', 'RELIC', 'HEADBAND', 'BRACELET', 'RING', 'BOOTS']) {
+      eq[slot] = player.equipped[slot] ? normalizeItem(player.equipped[slot]) : null;
+    }
+    return {
+      version: SAVE_VERSION,
+      savedAt: Date.now(),
+      factionKey: state.faction.key,
+      weaponKind: state.weaponKind,
+      martialTab: state.martialTab,
+      kills: state.kills,
+      player: {
+        x: Math.round(player.x),
+        y: Math.round(player.y),
+        hp: Math.round(player.hp),
+        stamina: Math.round(player.stamina),
+        realmIdx: player.realmIdx,
+        questIdx: player.questIdx,
+        exp: Math.round(player.exp),
+        nextExp: Math.round(player.nextExp),
+        canBreakthrough: !!player.canBreakthrough,
+        potions: player.potions,
+        tutorialStep: player.tutorialStep,
+        tutorialDone: !!player.tutorialDone,
+        tutProgress: { ...player.tutProgress },
+        martialId: player.martialId,
+        activeSimbeop: player.activeSimbeop,
+        martialStars: { ...player.martialStars },
+        martialExp: { ...player.martialExp },
+        awakened: !!player.awakened,
+        enlightenmentKills: player.enlightenmentKills,
+        unlockedWeapons: Array.isArray(player.unlockedWeapons) ? [...player.unlockedWeapons] : [state.weaponKind],
+        askedSecondWeapon: !!player.askedSecondWeapon,
+        chosenHighMartialId: player.chosenHighMartialId || null,
+        equipped: eq,
+        inventory: (player.inventory || []).map(normalizeItem).filter(Boolean)
+      }
+    };
+  }
+
+  function readRawSave() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !data.player || !data.factionKey || !FACTIONS[data.factionKey]) return null;
+      return data;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveGame(showToast = false) {
+    if (!state.started) return false;
+    try {
+      const payload = serializeGame();
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+      lastSavedAt = payload.savedAt;
+      updateSaveStatusText();
+      if (showToast) spawnFloatingText(player.x, player.y - 36, '💾 수련 기록 저장 완료', '#a5d8ff', 15);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function clearGameSave() {
+    try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+    lastSavedAt = 0;
+    updateSaveStatusText();
+    refreshContinueBanner();
+  }
+
+  function refreshContinueBanner() {
+    const banner = document.getElementById('continueBanner');
+    const meta = document.getElementById('continueMeta');
+    if (!banner || !meta) return;
+    const saved = readRawSave();
+    if (!saved) {
+      banner.style.display = 'none';
+      return;
+    }
+    const f = FACTIONS[saved.factionKey] || FACTIONS.JEONGPA;
+    const rName = (f.realms && f.realms[saved.player.realmIdx || 0]) || '삼류';
+    const wLabel = saved.weaponKind === '도법' ? '도(刀)' : '검(劍)';
+    meta.innerHTML = `<strong>${f.name} · ${wLabel}</strong><br>${rName} · 토벌 ${saved.kills || 0}마리 · 행낭 ${(saved.player.inventory || []).length}개`;
+    banner.style.display = 'flex';
+  }
+
+  function continueFromSave() {
+    const saved = readRawSave();
+    if (!saved) return;
+    sound.init();
+    sound.playUiClick();
+    state.faction = FACTIONS[saved.factionKey] || FACTIONS.JEONGPA;
+    state.weaponKind = saved.weaponKind === '도법' ? '도법' : '검법';
+    state.martialTab = saved.martialTab || state.weaponKind;
+    state.started = true;
+    closeWeaponModal();
+    document.getElementById('titleScreen').style.display = 'none';
+    resetGame();
+
+    const p = saved.player;
+    state.kills = saved.kills || 0;
+    player.x = typeof p.x === 'number' ? p.x : 0;
+    player.y = typeof p.y === 'number' ? p.y : 0;
+    player.realmIdx = p.realmIdx || 0;
+    player.questIdx = p.questIdx || 0;
+    player.exp = p.exp || 0;
+    player.nextExp = p.nextExp || 220;
+    player.canBreakthrough = !!p.canBreakthrough;
+    player.potions = typeof p.potions === 'number' ? p.potions : 3;
+    player.tutorialStep = p.tutorialStep || 0;
+    player.tutorialDone = !!p.tutorialDone;
+    player.tutProgress = { movedDist: 0, dash: 0, attack: 0, q: 0, e: 0, f: 0, v: 0, kills: 0, ...(p.tutProgress || {}) };
+    player.martialId = p.martialId || player.martialId;
+    player.activeSimbeop = p.activeSimbeop || getCurrentSimbeop(player.realmIdx);
+    player.martialStars = p.martialStars || player.martialStars;
+    player.martialExp = p.martialExp || {};
+    player.awakened = !!p.awakened;
+    player.enlightenmentKills = p.enlightenmentKills || 0;
+    player.unlockedWeapons = Array.isArray(p.unlockedWeapons) ? p.unlockedWeapons : [state.weaponKind];
+    player.askedSecondWeapon = !!p.askedSecondWeapon;
+    player.chosenHighMartialId = p.chosenHighMartialId || null;
+
+    if (p.equipped) {
+      for (const slot of ['WEAPON', 'ARMOR', 'RELIC', 'HEADBAND', 'BRACELET', 'RING', 'BOOTS']) {
+        player.equipped[slot] = p.equipped[slot] ? normalizeItem(p.equipped[slot]) : null;
+      }
+    }
+    player.inventory = Array.isArray(p.inventory) ? p.inventory.map(normalizeItem).filter(Boolean) : [];
+    recalcPlayerMaxHp();
+    player.hp = Math.max(1, Math.min(player.maxHp, typeof p.hp === 'number' ? p.hp : player.maxHp));
+    player.stamina = Math.max(0, Math.min(player.maxStamina, typeof p.stamina === 'number' ? p.stamina : player.maxStamina));
+    if (player.canBreakthrough) document.getElementById('btnBreakthrough').style.display = 'block';
+
+    generateWorldProps();
+    renderPortrait();
+    updateHUD(true);
+    renderMinimap(true);
+    sound.startBgm(state.faction.key);
+    sound.updateBgmFaction(state.faction.key);
+    spawnFloatingText(player.x, player.y - 36, `📜 저장된 수련을 이어갑니다 (${state.faction.name})`, state.faction.themeColor, 18);
+  }
+
+  window.addEventListener('beforeunload', () => { if (state.started && state.running) saveGame(false); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && state.started && state.running) saveGame(false);
+  });
 
   const tileCache = {};
   function getBakedIsoTile(typeKey) {
@@ -1795,6 +2379,9 @@
     closeWeaponModal();
     document.getElementById('titleScreen').style.display = 'none';
     resetGame();
+    sound.startBgm(state.faction.key);
+    sound.updateBgmFaction(state.faction.key);
+    saveGame(false);
     const wLabel = state.weaponKind === '도법' ? '도(刀)' : '검(劍)';
     spawnFloatingText(player.x, player.y - 36, `${state.faction.name} · ${wLabel} 입문 완료!`, state.faction.themeColor, 20);
     openNpcDialog('INTRO');
@@ -1928,7 +2515,7 @@
         }
         showLootToast(starterItem);
       }
-      sound.playBreakthrough();
+      sound.playQuestComplete();
       spawnParticles(player.x, player.y, '#ffe066', 24, 240);
       spawnFloatingText(player.x, player.y - 48, '🎉 초보자 입문 수련 완료! (+180 수련도)', '#ffe066', 20);
       if (player.exp >= player.nextExp && player.realmIdx < 7 && !player.canBreakthrough) {
@@ -1939,6 +2526,7 @@
       }
     }
     updateHUD(true);
+    saveGame(false);
   }
 
   function advanceTutorial(action) {
@@ -2537,10 +3125,11 @@
     player.inventory.splice(idx, 1);
     if (prev) player.inventory.push(prev);
     player.equipped[item.type] = item;
-    recalcPlayerMaxHp(); sound.playPotion();
+    recalcPlayerMaxHp(); sound.playEquip();
     spawnFloatingText(player.x, player.y - 26, `${item.name} 장착!`, item.rarity.color, 16);
     renderInventoryUI();
     updateHUD();
+    saveGame(false);
   }
 
   function salvageItem(itemId) {
@@ -2551,17 +3140,28 @@
     player.hp = Math.min(player.maxHp, player.hp + Math.round(20 * item.rarity.mult));
     player.exp += Math.round(4 * item.rarity.mult);
     sound.playPotion(); renderInventoryUI(); updateHUD();
+    saveGame(false);
   }
 
-  function salvageAllItems() {
+  function salvageAllItems(maxRarityFilter = null) {
     if (player.inventory.length === 0) return;
-    let totalHeal = 0, totalExp = 0;
-    const count = player.inventory.length;
+    if (maxRarityFilter === 'NONE') return;
+    const maxRank = maxRarityFilter ? (RARITY_RANK[maxRarityFilter] ?? 3) : 3;
+    let totalHeal = 0, totalExp = 0, count = 0;
+    const kept = [];
     for (const item of player.inventory) {
-      totalHeal += Math.round(20 * item.rarity.mult);
-      totalExp += Math.round(4 * item.rarity.mult);
+      const rKey = (item.rarity && item.rarity.key) || 'COMMON';
+      const rank = RARITY_RANK[rKey] ?? 0;
+      if (rank <= maxRank) {
+        totalHeal += Math.round(20 * item.rarity.mult);
+        totalExp += Math.round(4 * item.rarity.mult);
+        count++;
+      } else {
+        kept.push(item);
+      }
     }
-    player.inventory = [];
+    if (count === 0) return;
+    player.inventory = kept;
     player.unseenLootCount = 0;
     player.hp = Math.min(player.maxHp, player.hp + totalHeal);
     player.exp += totalExp;
@@ -2573,6 +3173,7 @@
     spawnFloatingText(player.x, player.y - 30, `🩸 ${count}개 일괄 기혈흡수 (+${totalHeal} HP, +${totalExp} 수련)`, '#ff8787', 16);
     renderInventoryUI();
     updateHUD();
+    saveGame(false);
   }
 
   function autoEquipBest() {
@@ -2701,8 +3302,13 @@
     }
     if (e.code === 'KeyI' || e.code === 'KeyC' || e.code === 'Tab') { e.preventDefault(); toggleInventory(); return; }
     if (e.code === 'KeyK') { e.preventDefault(); toggleMartialWindow(); return; }
-    if (e.code === 'Escape') { if (state.invOpen) { toggleInventory(false); return; } if (state.martialOpen) { toggleMartialWindow(false); return; } }
-    if (state.invOpen || state.martialOpen) return;
+    if (e.code === 'KeyO') { e.preventDefault(); toggleSettingsWindow(); return; }
+    if (e.code === 'Escape') {
+      if (state.settingsOpen) { toggleSettingsWindow(false); return; }
+      if (state.invOpen) { toggleInventory(false); return; }
+      if (state.martialOpen) { toggleMartialWindow(false); return; }
+    }
+    if (state.invOpen || state.martialOpen || state.settingsOpen) return;
     keys[e.code] = true;
     if (e.code === 'KeyG') { e.preventDefault(); interactGuideNpc(); return; }
     if (e.code === 'Space' || e.code === 'ShiftLeft') { e.preventDefault(); tryDash(); }
@@ -2719,7 +3325,7 @@
   window.addEventListener('blur', () => { Object.keys(keys).forEach(k => { keys[k] = false; }); mouse.down = false; touchAttack.active = false; });
   canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
   canvas.addEventListener('mousedown', (e) => {
-    if (!state.started || state.invOpen || state.martialOpen || state.npcDialogOpen) return;
+    if (!state.started || state.invOpen || state.martialOpen || state.settingsOpen || state.npcDialogOpen) return;
     if (e.button === 0) {
       const npc = getGuideNpc();
       const nsp = toScreen(npc.x, npc.y);
@@ -2845,21 +3451,81 @@
   document.getElementById('btnMartialClose').addEventListener('click', () => toggleMartialWindow(false));
   document.getElementById('btnInv').addEventListener('click', () => { if (state.started) toggleInventory(); });
   document.getElementById('btnInvClose').addEventListener('click', () => toggleInventory(false));
-  document.getElementById('btnAutoEquip').addEventListener('click', autoEquipBest);
-  document.getElementById('btnSalvageAll').addEventListener('click', salvageAllItems);
-  document.getElementById('btnSound').addEventListener('click', () => { const on = sound.toggle(); document.getElementById('soundIcon').textContent = on ? '🔊' : '🔇'; });
+  document.getElementById('btnAutoEquip').addEventListener('click', () => { autoEquipBest(); sound.playEquip(); saveGame(false); });
+  document.getElementById('btnSalvageAll').addEventListener('click', () => salvageAllItems(null));
+  document.getElementById('btnSound').addEventListener('click', () => {
+    sound.init();
+    userSettings.muted = !userSettings.muted;
+    saveSettings();
+    if (!userSettings.muted && state.started) sound.startBgm(state.faction.key);
+    syncSettingsUI();
+  });
+  document.getElementById('btnSettings').addEventListener('click', () => toggleSettingsWindow());
+  document.getElementById('btnSettingsClose').addEventListener('click', () => toggleSettingsWindow(false));
+  document.getElementById('btnContinueGame').addEventListener('click', continueFromSave);
   document.getElementById('btnReset').addEventListener('click', () => {
+    if (state.started && state.running) saveGame(false);
     state.started = false;
+    sound.stopBgm();
     toggleAutoHunt(false);
     toggleInventory(false);
+    toggleSettingsWindow(false);
     closeNpcDialog(false);
     document.getElementById('modalOverlay').style.display = 'none';
     document.getElementById('titleScreen').style.display = 'flex';
+    refreshContinueBanner();
   });
   document.getElementById('btnModalRestart').addEventListener('click', resetGame);
   document.getElementById('btnNpcConfirm').addEventListener('click', () => closeNpcDialog(true));
   document.getElementById('btnNpcSkip').addEventListener('click', () => { closeNpcDialog(false); completeTutorial(false); });
   document.getElementById('btnTalkNpc').addEventListener('click', interactGuideNpc);
+
+  document.getElementById('optMuted').addEventListener('change', (e) => {
+    sound.init();
+    userSettings.muted = !!e.target.checked;
+    saveSettings();
+    if (!userSettings.muted && state.started) sound.startBgm(state.faction.key);
+  });
+  document.getElementById('optSfxVol').addEventListener('input', (e) => {
+    userSettings.sfxVol = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+    const el = document.getElementById('optSfxVal');
+    if (el) el.textContent = `${e.target.value}%`;
+    saveSettings();
+  });
+  document.getElementById('optBgmVol').addEventListener('input', (e) => {
+    sound.init();
+    userSettings.bgmVol = Math.max(0, Math.min(1, Number(e.target.value) / 100));
+    const el = document.getElementById('optBgmVal');
+    if (el) el.textContent = `${e.target.value}%`;
+    saveSettings();
+    if (state.started && userSettings.bgmVol > 0 && !userSettings.muted) sound.startBgm(state.faction.key);
+  });
+  document.getElementById('optAutoPotionHp').addEventListener('change', (e) => {
+    userSettings.autoPotionHp = Number(e.target.value) || 55;
+    saveSettings();
+  });
+  document.getElementById('optAutoSalvageMax').addEventListener('change', (e) => {
+    userSettings.autoSalvageMaxRarity = e.target.value || 'RARE';
+    saveSettings();
+  });
+  document.getElementById('optAutoDodge').addEventListener('change', (e) => {
+    userSettings.autoDodge = !!e.target.checked;
+    saveSettings();
+  });
+  document.getElementById('optGraphics').addEventListener('change', (e) => {
+    userSettings.graphics = e.target.value === 'low' ? 'low' : 'high';
+    saveSettings();
+  });
+  document.getElementById('btnManualSave').addEventListener('click', () => {
+    if (saveGame(true)) sound.playUiClick();
+  });
+  document.getElementById('btnDeleteSave').addEventListener('click', () => {
+    if (confirm('저장된 수련 기록을 모두 삭제하시겠습니까?')) {
+      clearGameSave();
+      sound.playUiClick();
+      spawnFloatingText(player.x, player.y - 36, '저장 기록이 삭제되었습니다.', '#ff8787', 15);
+    }
+  });
 
   function usePotion() {
     if (!state.running || state.invOpen || player.potions <= 0 || player.potionCooldown > 0 || player.hp >= player.maxHp) return;
@@ -2881,7 +3547,8 @@
   }
 
   function spawnParticles(x, y, color, count = 10, speed = 220) {
-    for (let i = 0; i < count; i++) {
+    const finalCount = userSettings.graphics === 'low' ? Math.max(2, Math.ceil(count * 0.45)) : count;
+    for (let i = 0; i < finalCount; i++) {
       const a = Math.random() * Math.PI * 2, s = (0.3 + Math.random() * 0.7) * speed;
       particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, size: 2.5 + Math.random() * 3.5, color, life: 0.28 + Math.random() * 0.22, maxLife: 0.5 });
     }
@@ -3307,7 +3974,7 @@
           showLootToast(drop.item);
           if (state.autoHunt) {
             autoEquipBest();
-            if (player.inventory.length >= 20) salvageAllItems();
+            if (player.inventory.length >= 20) salvageAllItems(userSettings.autoSalvageMaxRarity);
           }
           if (state.invOpen) renderInventoryUI();
         } else player.hp = Math.min(player.maxHp, player.hp + 15);
@@ -3413,13 +4080,14 @@
       }
     }
 
-    // 2. 자동 단약 회복 (HP 55% 이하)
-    if (player.hp <= player.maxHp * 0.55 && player.potions > 0 && player.potionCooldown <= 0) {
+    // 2. 자동 단약 회복 (설정된 HP 기준 이하)
+    const potThreshold = Math.max(0.15, Math.min(0.95, (userSettings.autoPotionHp || 55) / 100));
+    if (player.hp <= player.maxHp * potThreshold && player.potions > 0 && player.potionCooldown <= 0) {
       usePotion();
     }
 
     // 3. 위험 시 자동 경공 회피 (WINDUP 중인 적이 사거리 내에 있을 때)
-    if (player.dashTimer <= 0 && player.dashCooldown <= 0 && player.slamCastTimer <= 0 && player.stamina >= CONFIG.PLAYER.DASH_COST) {
+    if (userSettings.autoDodge && player.dashTimer <= 0 && player.dashCooldown <= 0 && player.slamCastTimer <= 0 && player.stamina >= CONFIG.PLAYER.DASH_COST) {
       for (const e of enemies) {
         if (e.hp > 0 && e.aiState === 'WINDUP' && e.aiTimer < 0.18 && Math.hypot(e.x - player.x, e.y - player.y) <= e.attackRange + player.radius + 16) {
           player.angle = Math.atan2(player.y - e.y, player.x - e.x);
@@ -3480,9 +4148,11 @@
   }
 
   function update(dt) {
-    if (!state.started || !state.running || state.invOpen || state.martialOpen || state.jeoljeongOpen || state.npcDialogOpen) return;
+    if (!state.started || !state.running || state.invOpen || state.martialOpen || state.settingsOpen || state.jeoljeongOpen || state.npcDialogOpen) return;
     if (state.hitstop > 0) { state.hitstop -= dt; return; }
     state.time += dt;
+    autoSaveTimer += dt;
+    if (autoSaveTimer >= 8.0) { autoSaveTimer = 0; saveGame(false); }
     if (state.shakeTime > 0) state.shakeTime -= dt;
     if (state.comboTimer > 0) { state.comboTimer -= dt; if (state.comboTimer <= 0) state.combo = 0; }
     if (player.attackCooldown > 0) player.attackCooldown -= dt; if (player.comboWindow > 0) { player.comboWindow -= dt; if (player.comboWindow <= 0) player.comboStep = 0; }
@@ -5114,6 +5784,8 @@
     }
     requestAnimationFrame(loop);
   }
+  loadSettings();
+  refreshContinueBanner();
   requestAnimationFrame(loop);
 })();
 </script>
