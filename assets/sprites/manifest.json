@@ -1256,10 +1256,24 @@
   },
   "mobDir": {
     "BLOOD_WARRIOR": {
-      "S": "assets/sprites/mob_blood_warrior_s.webp",
-      "E": "assets/sprites/mob_blood_warrior_e.webp",
-      "N": "assets/sprites/mob_blood_warrior_n.webp",
-      "ATK": "assets/sprites/mob_blood_warrior_atk.webp"
+      "S": [
+        "assets/sprites/mob_blood_warrior_s.webp",
+        "assets/sprites/mob_blood_warrior_s_1.webp"
+      ],
+      "SE": [
+        "assets/sprites/mob_blood_warrior_se.webp"
+      ],
+      "E": [
+        "assets/sprites/mob_blood_warrior_e.webp",
+        "assets/sprites/mob_blood_warrior_e_1.webp"
+      ],
+      "N": [
+        "assets/sprites/mob_blood_warrior_n.webp",
+        "assets/sprites/mob_blood_warrior_n_1.webp"
+      ],
+      "ATK": [
+        "assets/sprites/mob_blood_warrior_atk.webp"
+      ]
     },
     "DEMON_GUARD": {
       "S": "assets/sprites/mob_demon_guard_s.webp",

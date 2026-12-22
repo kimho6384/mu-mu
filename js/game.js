@@ -118,8 +118,12 @@
         if (!manifest[dirCat]) continue;
         for (const [entKey, mapObj] of Object.entries(manifest[dirCat])) {
           spriteAssets[dirCat][entKey] = {};
-          for (const [pKey, src] of Object.entries(mapObj)) {
-            tasks.push(loadImg(src).then(img => { spriteAssets[dirCat][entKey][pKey] = img; }));
+          for (const [pKey, srcOrList] of Object.entries(mapObj)) {
+            const list = Array.isArray(srcOrList) ? srcOrList : [srcOrList];
+            spriteAssets[dirCat][entKey][pKey] = new Array(list.length);
+            list.forEach((src, i) => {
+              tasks.push(loadImg(src).then(img => { spriteAssets[dirCat][entKey][pKey][i] = img; }));
+            });
           }
         }
       }
@@ -4544,6 +4548,25 @@
     return { key: 'E', flip: false };
   }
 
+  function resolveDirPackFrame(pack, angle, animPhase, isMoving, isAtkPose) {
+    const asArr = (v) => (Array.isArray(v) ? v.filter(Boolean) : (v ? [v] : []));
+    const atkArr = asArr(pack.ATK);
+    if (isAtkPose && atkArr.length > 0) {
+      return { img: atkArr[0], flipX: Math.cos(angle) < 0, hasMultiFrame: atkArr.length > 1 };
+    }
+    const hasDiag = asArr(pack.SE).length > 0 || asArr(pack.NE).length > 0;
+    const d = hasDiag ? getIsoDir5(angle) : getIsoDir4(angle);
+    let frames = asArr(pack[d.key]);
+    if (frames.length === 0) {
+      if (d.key === 'NE') frames = asArr(pack.N).length > 0 ? asArr(pack.N) : asArr(pack.E);
+      else if (d.key === 'SE') frames = asArr(pack.E).length > 0 ? asArr(pack.E) : asArr(pack.S);
+      else frames = asArr(pack.E);
+    }
+    if (frames.length === 0) frames = asArr(pack.S);
+    const fIdx = (isMoving && frames.length > 1) ? (Math.floor((animPhase * 0.72) % frames.length)) : 0;
+    return { img: frames[fIdx] || frames[0] || null, flipX: d.flip, hasMultiFrame: frames.length > 1 };
+  }
+
   function drawPlayerEntity() {
     const sp = toScreen(player.x, player.y);
     const gear = getGearStats();
@@ -4870,39 +4893,40 @@
     const customBossImg = isBoss && spriteAssets.loaded && spriteAssets.bosses && spriteAssets.bosses[e.type];
     const isSingleMob = !isBoss && (dirMobPack || (mobFrames && mobFrames.length === 1));
     if (dirBossPack && dirBossPack.E) {
-      const d4 = getIsoDir4(e.angle);
       const isAtkPose = e.attackAnimTimer > 0 || e.aiState === 'WINDUP';
-      const img = (isAtkPose && dirBossPack.ATK) ? dirBossPack.ATK : (dirBossPack[d4.key] || dirBossPack.E);
-      const flipX = isAtkPose ? (Math.cos(e.angle) < 0) : d4.flip;
-      const stride = e.animPhase * 1.55;
-      const hop = isMoving ? -Math.abs(Math.sin(stride)) * 9 : Math.sin(e.animPhase * 0.75) * 2.2;
-      let tilt = isMoving ? Math.sin(stride) * 0.075 : 0;
-      let sqX = isMoving ? 1 + Math.cos(stride * 2) * 0.04 : 1 - Math.sin(e.animPhase * 0.75) * 0.015;
-      let sqY = isMoving ? 1 - Math.cos(stride * 2) * 0.04 : 1 + Math.sin(e.animPhase * 0.75) * 0.025;
-      let lungeX = 0;
-      if (e.attackAnimTimer > 0) { tilt = 0.20; sqX = 1.12; sqY = 0.92; lungeX = 14; }
-      else if (e.aiState === 'WINDUP') { tilt = -0.14; sqX = 0.93; sqY = 1.08; lungeX = -5; }
-      else if (e.hitFlash > 0) { tilt = -0.15; }
-      const bScale = 0.50;
-      const dw = img.width * bScale, dh = img.height * bScale;
-      if (flipX) ctx.scale(-1, 1);
-      ctx.translate(lungeX, hop);
-      ctx.rotate(tilt);
-      ctx.scale(sqX, sqY);
-      if (e.enraged) ctx.filter = 'drop-shadow(0 0 12px rgba(255, 50, 50, 0.9))';
-      else if (e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 10px ${spec.projColor || '#ff6b6b'})`;
-      ctx.drawImage(img, -dw / 2, -dh + 10, dw, dh);
-      ctx.filter = 'none';
+      const { img, flipX, hasMultiFrame } = resolveDirPackFrame(dirBossPack, e.angle, e.animPhase, isMoving, isAtkPose);
+      if (img) {
+        const stride = e.animPhase * 0.85;
+        const hopAmp = hasMultiFrame ? 1.5 : 2.0;
+        const hop = isMoving ? Math.sin(stride * 2) * hopAmp : Math.sin(e.animPhase * 0.5) * 1.2;
+        let tilt = isMoving ? Math.sin(stride) * (hasMultiFrame ? 0.022 : 0.03) : 0;
+        let sqX = isMoving ? 1 + Math.cos(stride * 2) * (hasMultiFrame ? 0.012 : 0.018) : 1 - Math.sin(e.animPhase * 0.5) * 0.01;
+        let sqY = isMoving ? 1 - Math.cos(stride * 2) * (hasMultiFrame ? 0.012 : 0.018) : 1 + Math.sin(e.animPhase * 0.5) * 0.014;
+        let lungeX = 0;
+        if (e.attackAnimTimer > 0) { tilt = 0.16; sqX = 1.09; sqY = 0.94; lungeX = 12; }
+        else if (e.aiState === 'WINDUP') { tilt = -0.10; sqX = 0.95; sqY = 1.05; lungeX = -4; }
+        else if (e.hitFlash > 0) { tilt = -0.12; }
+        const bScale = 0.50;
+        const dw = img.width * bScale, dh = img.height * bScale;
+        if (flipX) ctx.scale(-1, 1);
+        ctx.translate(lungeX, hop);
+        ctx.rotate(tilt);
+        ctx.scale(sqX, sqY);
+        if (e.enraged) ctx.filter = 'drop-shadow(0 0 12px rgba(255, 50, 50, 0.9))';
+        else if (e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 10px ${spec.projColor || '#ff6b6b'})`;
+        ctx.drawImage(img, -dw / 2, -dh + 10, dw, dh);
+        ctx.filter = 'none';
+      }
     } else if (customBossImg && customBossImg.width > 0) {
-      const stride = e.animPhase * 1.55;
-      const hop = isMoving ? -Math.abs(Math.sin(stride)) * 9 : Math.sin(e.animPhase * 0.75) * 2.2;
-      let tilt = isMoving ? Math.sin(stride) * 0.08 : 0;
-      let sqX = isMoving ? 1 + Math.cos(stride * 2) * 0.04 : 1 - Math.sin(e.animPhase * 0.75) * 0.015;
-      let sqY = isMoving ? 1 - Math.cos(stride * 2) * 0.04 : 1 + Math.sin(e.animPhase * 0.75) * 0.025;
+      const stride = e.animPhase * 0.85;
+      const hop = isMoving ? Math.sin(stride * 2) * 2.0 : Math.sin(e.animPhase * 0.5) * 1.2;
+      let tilt = isMoving ? Math.sin(stride) * 0.03 : 0;
+      let sqX = isMoving ? 1 + Math.cos(stride * 2) * 0.018 : 1 - Math.sin(e.animPhase * 0.5) * 0.01;
+      let sqY = isMoving ? 1 - Math.cos(stride * 2) * 0.018 : 1 + Math.sin(e.animPhase * 0.5) * 0.014;
       let lungeX = 0;
-      if (e.attackAnimTimer > 0) { tilt = 0.22; sqX = 1.12; sqY = 0.92; lungeX = 12; }
-      else if (e.aiState === 'WINDUP') { tilt = -0.14; sqX = 0.93; sqY = 1.08; lungeX = -5; }
-      else if (e.hitFlash > 0) { tilt = -0.15; }
+      if (e.attackAnimTimer > 0) { tilt = 0.16; sqX = 1.09; sqY = 0.94; lungeX = 10; }
+      else if (e.aiState === 'WINDUP') { tilt = -0.10; sqX = 0.95; sqY = 1.05; lungeX = -4; }
+      else if (e.hitFlash > 0) { tilt = -0.12; }
       const bScale = 0.56;
       const dw = customBossImg.width * bScale, dh = customBossImg.height * bScale;
       if (Math.cos(e.angle) < 0) ctx.scale(-1, 1);
@@ -4929,28 +4953,31 @@
         ctx.drawImage(img, -dw / 2, -dh + 6, dw, dh);
       }
     } else if (dirMobPack && dirMobPack.E) {
-      const d4 = getIsoDir4(e.angle);
       const isAtkPose = e.attackAnimTimer > 0 || e.aiState === 'WINDUP';
-      const img = (isAtkPose && dirMobPack.ATK) ? dirMobPack.ATK : (dirMobPack[d4.key] || dirMobPack.E);
-      const flipX = isAtkPose ? (Math.cos(e.angle) < 0) : d4.flip;
-      const mScale = 0.46;
-      const dw = img.width * mScale, dh = img.height * mScale;
-      const stride = e.animPhase * 1.65;
-      const hop = isMoving ? -Math.abs(Math.sin(stride)) * 8 : Math.sin(e.animPhase * 0.85) * 1.8;
-      let tilt = isMoving ? Math.sin(stride) * 0.085 : 0;
-      let sqX = isMoving ? 1 + Math.cos(stride * 2) * 0.045 : 1 - Math.sin(e.animPhase * 0.85) * 0.015;
-      let sqY = isMoving ? 1 - Math.cos(stride * 2) * 0.045 : 1 + Math.sin(e.animPhase * 0.85) * 0.025;
-      let lungeX = 0;
-      if (e.attackAnimTimer > 0) { tilt = 0.22; sqX = 1.12; sqY = 0.92; lungeX = 11; }
-      else if (e.aiState === 'WINDUP') { tilt = -0.15; sqX = 0.93; sqY = 1.07; lungeX = -4; }
-      else if (e.hitFlash > 0) { tilt = -0.16; }
-      if (flipX) ctx.scale(-1, 1);
-      ctx.translate(lungeX, hop);
-      ctx.rotate(tilt);
-      ctx.scale(sqX, sqY);
-      if (e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 8px ${spec.projColor || '#ff922b'})`;
-      ctx.drawImage(img, -dw / 2, -dh + 8, dw, dh);
-      ctx.filter = 'none';
+      const { img, flipX, hasMultiFrame } = resolveDirPackFrame(dirMobPack, e.angle, e.animPhase, isMoving, isAtkPose);
+      if (img) {
+        const mScale = 0.46;
+        const dw = img.width * mScale, dh = img.height * mScale;
+        const stride = e.animPhase * 0.85;
+        const isRabbit = mKey === 'RABBIT';
+        const hop = isMoving
+          ? (isRabbit ? -Math.abs(Math.sin(stride * 1.3)) * 4.0 : Math.sin(stride * 2) * (hasMultiFrame ? 1.4 : 1.8))
+          : Math.sin(e.animPhase * 0.55) * 1.0;
+        let tilt = isMoving ? Math.sin(stride) * (hasMultiFrame ? 0.022 : 0.032) : 0;
+        let sqX = isMoving ? 1 + Math.cos(stride * 2) * (hasMultiFrame ? 0.01 : 0.018) : 1 - Math.sin(e.animPhase * 0.55) * 0.01;
+        let sqY = isMoving ? 1 - Math.cos(stride * 2) * (hasMultiFrame ? 0.01 : 0.018) : 1 + Math.sin(e.animPhase * 0.55) * 0.014;
+        let lungeX = 0;
+        if (e.attackAnimTimer > 0) { tilt = 0.16; sqX = 1.09; sqY = 0.94; lungeX = 10; }
+        else if (e.aiState === 'WINDUP') { tilt = -0.11; sqX = 0.95; sqY = 1.05; lungeX = -4; }
+        else if (e.hitFlash > 0) { tilt = -0.12; }
+        if (flipX) ctx.scale(-1, 1);
+        ctx.translate(lungeX, hop);
+        ctx.rotate(tilt);
+        ctx.scale(sqX, sqY);
+        if (e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 8px ${spec.projColor || '#ff922b'})`;
+        ctx.drawImage(img, -dw / 2, -dh + 8, dw, dh);
+        ctx.filter = 'none';
+      }
     } else if (customSheets.monster) {
       const cols = 4, rows = 4;
       const fw = customSheets.monster.width / cols, fh = customSheets.monster.height / rows;
@@ -4967,15 +4994,15 @@
         const dw = img.width * mScale, dh = img.height * mScale;
         if (Math.cos(e.angle) < 0) ctx.scale(-1, 1);
         if (isSingle) {
-          const stride = e.animPhase * 1.65;
-          const hop = isMoving ? -Math.abs(Math.sin(stride)) * 8 : Math.sin(e.animPhase * 0.85) * 1.8;
-          let tilt = isMoving ? Math.sin(stride) * 0.095 : 0;
-          let sqX = isMoving ? 1 + Math.cos(stride * 2) * 0.05 : 1 - Math.sin(e.animPhase * 0.85) * 0.015;
-          let sqY = isMoving ? 1 - Math.cos(stride * 2) * 0.05 : 1 + Math.sin(e.animPhase * 0.85) * 0.025;
+          const stride = e.animPhase * 0.85;
+          const hop = isMoving ? Math.sin(stride * 2) * 1.8 : Math.sin(e.animPhase * 0.55) * 1.0;
+          let tilt = isMoving ? Math.sin(stride) * 0.032 : 0;
+          let sqX = isMoving ? 1 + Math.cos(stride * 2) * 0.018 : 1 - Math.sin(e.animPhase * 0.55) * 0.01;
+          let sqY = isMoving ? 1 - Math.cos(stride * 2) * 0.018 : 1 + Math.sin(e.animPhase * 0.55) * 0.014;
           let lungeX = 0;
-          if (e.attackAnimTimer > 0) { tilt = 0.22; sqX = 1.12; sqY = 0.92; lungeX = 10; }
-          else if (e.aiState === 'WINDUP') { tilt = -0.15; sqX = 0.93; sqY = 1.07; lungeX = -4; }
-          else if (e.hitFlash > 0) { tilt = -0.16; }
+          if (e.attackAnimTimer > 0) { tilt = 0.16; sqX = 1.09; sqY = 0.94; lungeX = 9; }
+          else if (e.aiState === 'WINDUP') { tilt = -0.11; sqX = 0.95; sqY = 1.05; lungeX = -4; }
+          else if (e.hitFlash > 0) { tilt = -0.12; }
           ctx.translate(lungeX, hop);
           ctx.rotate(tilt);
           ctx.scale(sqX, sqY);
