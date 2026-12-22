@@ -1059,6 +1059,7 @@
     state.started = true;
     closeWeaponModal();
     document.getElementById('titleScreen').style.display = 'none';
+    document.body.classList.add('in-game');
     resetGame();
 
     const p = saved.player;
@@ -1224,6 +1225,7 @@
     state.started = true;
     closeWeaponModal();
     document.getElementById('titleScreen').style.display = 'none';
+    document.body.classList.add('in-game');
     resetGame();
     sound.startBgm(state.faction.key);
     sound.updateBgmFaction(state.faction.key);
@@ -2392,6 +2394,96 @@
   bindSlotAction('slotDomain', () => trySwordDomain());
   bindSlotAction('slotDash', () => tryDash());
   bindSlotAction('slotPotion', () => usePotion());
+
+  // 모바일 듀얼 썸 컨트롤러 바인딩
+  bindSlotAction('mBtnWhirl', () => tryWhirlwind());
+  bindSlotAction('mBtnSlam', () => tryRiftSlam(true));
+  bindSlotAction('mBtnWave', () => trySwordWave(true));
+  bindSlotAction('mBtnDomain', () => trySwordDomain());
+  bindSlotAction('mBtnDash', () => tryDash());
+  bindSlotAction('mBtnPot', () => usePotion());
+  bindSlotAction('mBtnMed', () => toggleMeditate());
+
+  const mBtnAtk = document.getElementById('mBtnAtk');
+  if (mBtnAtk) {
+    let atkTouchId = null;
+    const startAtk = (e) => {
+      e.preventDefault(); e.stopPropagation(); sound.init();
+      if (!state.started) return;
+      mBtnAtk.classList.add('pressed');
+      if (e.changedTouches && e.changedTouches[0]) atkTouchId = e.changedTouches[0].identifier;
+      touchAttack.active = true;
+      tryAttack(true);
+    };
+    const endAtk = (e) => {
+      if (e.changedTouches && atkTouchId !== null) {
+        let matched = false;
+        for (const t of e.changedTouches) { if (t.identifier === atkTouchId) matched = true; }
+        if (!matched) return;
+      }
+      atkTouchId = null;
+      touchAttack.active = false;
+      mBtnAtk.classList.remove('pressed');
+    };
+    mBtnAtk.addEventListener('touchstart', startAtk, { passive: false });
+    mBtnAtk.addEventListener('touchend', endAtk, { passive: false });
+    mBtnAtk.addEventListener('touchcancel', endAtk, { passive: false });
+    mBtnAtk.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); sound.init(); if (state.started) { mBtnAtk.classList.add('pressed'); touchAttack.active = true; tryAttack(true); } });
+    window.addEventListener('mouseup', () => { if (mBtnAtk.classList.contains('pressed')) { mBtnAtk.classList.remove('pressed'); touchAttack.active = false; } });
+  }
+
+  const mMovePad = document.getElementById('mobileMovePad');
+  const mMoveKnob = document.getElementById('mobileMoveKnob');
+  if (mMovePad && mMoveKnob) {
+    let padTouchId = null;
+    let padCx = 0, padCy = 0, padMaxR = 40;
+    const updatePad = (clientX, clientY) => {
+      const rx = clientX - padCx, ry = clientY - padCy;
+      const dist = Math.hypot(rx, ry);
+      const clamped = Math.min(dist, padMaxR);
+      const ang = dist > 0.01 ? Math.atan2(ry, rx) : 0;
+      const ox = Math.cos(ang) * clamped, oy = Math.sin(ang) * clamped;
+      mMoveKnob.style.transform = `translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px)`;
+      joystick.active = true;
+      joystick.moved = dist > 6;
+      joystick.dx = dist > 0.01 ? (ox / padMaxR) : 0;
+      joystick.dy = dist > 0.01 ? (oy / padMaxR) : 0;
+    };
+    const resetPad = () => {
+      padTouchId = null;
+      joystick.active = false;
+      joystick.dx = 0; joystick.dy = 0;
+      mMoveKnob.style.transform = 'translate(0px, 0px)';
+    };
+    mMovePad.addEventListener('touchstart', (e) => {
+      e.preventDefault(); e.stopPropagation(); sound.init();
+      const t = e.changedTouches[0];
+      if (!t) return;
+      const rect = mMovePad.getBoundingClientRect();
+      padCx = rect.left + rect.width / 2;
+      padCy = rect.top + rect.height / 2;
+      padMaxR = Math.max(30, rect.width * 0.36);
+      padTouchId = t.identifier;
+      joystick.id = t.identifier;
+      updatePad(t.clientX, t.clientY);
+    }, { passive: false });
+    mMovePad.addEventListener('touchmove', (e) => {
+      if (padTouchId === null) return;
+      e.preventDefault(); e.stopPropagation();
+      for (const t of e.changedTouches) {
+        if (t.identifier === padTouchId) { updatePad(t.clientX, t.clientY); break; }
+      }
+    }, { passive: false });
+    const endPad = (e) => {
+      if (padTouchId === null) return;
+      for (const t of e.changedTouches) {
+        if (t.identifier === padTouchId) { resetPad(); break; }
+      }
+    };
+    mMovePad.addEventListener('touchend', endPad, { passive: false });
+    mMovePad.addEventListener('touchcancel', endPad, { passive: false });
+  }
+
   document.getElementById('btnAutoBasic').addEventListener('click', () => { if (state.started) toggleAutoHunt(undefined, 'BASIC'); });
   document.getElementById('btnAutoSkill').addEventListener('click', () => { if (state.started) toggleAutoHunt(undefined, 'SKILL'); });
   document.getElementById('btnMartial').addEventListener('click', () => { if (state.started) toggleMartialWindow(); });
@@ -2422,6 +2514,7 @@
   document.getElementById('btnReset').addEventListener('click', () => {
     if (state.started && state.running) saveGame(false);
     state.started = false;
+    document.body.classList.remove('in-game');
     sound.stopBgm();
     toggleAutoHunt(false);
     toggleInventory(false);
@@ -4753,6 +4846,21 @@
     if (lockDomainEl) lockDomainEl.style.display = player.realmIdx < 5 ? 'flex' : 'none';
     updateSkillSlot(player.dashCooldown, CONFIG.PLAYER.DASH_COOLDOWN, 'cdDash', 'txtDash');
     _setHeight('cdPotion', Math.max(0, player.potionCooldown / 3.0) * 100);
+
+    // 모바일 듀얼 썸 패드 상태 동기화
+    updateSkillSlot(player.whirlCooldown, CONFIG.PLAYER.SKILLS.WHIRLWIND.COOLDOWN, 'mCdWhirl', 'mTxtWhirl');
+    updateSkillSlot(player.slamCooldown, CONFIG.PLAYER.SKILLS.RIFT_SLAM.COOLDOWN, 'mCdSlam', 'mTxtSlam');
+    updateSkillSlot(player.waveCooldown, CONFIG.PLAYER.SKILLS.SWORD_WAVE.COOLDOWN, 'mCdWave', 'mTxtWave');
+    updateSkillSlot(player.domainCooldown, CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COOLDOWN, 'mCdDomain', 'mTxtDomain');
+    updateSkillSlot(player.dashCooldown, CONFIG.PLAYER.DASH_COOLDOWN, 'mCdDash', 'mTxtDash');
+    _setHeight('mCdPot', Math.max(0, player.potionCooldown / 3.0) * 100);
+    _setText('mPotCnt', String(player.potions));
+    const mLockWaveEl = _getEl('mLockWave');
+    if (mLockWaveEl) mLockWaveEl.style.display = player.realmIdx < 5 ? 'flex' : 'none';
+    const mLockDomainEl = _getEl('mLockDomain');
+    if (mLockDomainEl) mLockDomainEl.style.display = player.realmIdx < 5 ? 'flex' : 'none';
+    const mBtnMedEl = _getEl('mBtnMed');
+    if (mBtnMedEl) mBtnMedEl.classList.toggle('active', !!player.meditating);
 
     // 보스 전용 상단 대형 체력바
     const bossHud = _getEl('bossHud');

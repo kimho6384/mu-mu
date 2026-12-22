@@ -756,3 +756,193 @@
     border-radius: 4px;
     cursor: pointer;
   }
+
+  /* =========================================
+     모바일 듀얼 썸(왼손 조이스틱 · 오른손 방사형 스킬) 컨트롤러
+     ========================================= */
+  #mobileControls {
+    position: fixed;
+    inset: 0;
+    z-index: 22;
+    pointer-events: none;
+    display: none;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: none;
+  }
+  body.in-game #mobileControls { display: none; }
+
+  #mobileMovePad {
+    position: fixed;
+    left: calc(16px + env(safe-area-inset-left));
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    width: 118px;
+    height: 118px;
+    pointer-events: auto;
+    touch-action: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #mobileMoveRing {
+    width: 108px;
+    height: 108px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(25, 22, 17, 0.28) 0%, rgba(15, 13, 10, 0.56) 100%);
+    border: 2px solid rgba(229, 198, 135, 0.45);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(255, 213, 107, 0.12);
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #mobileMoveKnob {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #f5dfa2, #8c6d3f 72%, #3d2e16 100%);
+    border: 2px solid #fff3cf;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.65);
+    transform: translate(0px, 0px);
+    transition: transform 0.04s linear;
+  }
+
+  #mobileActionPad {
+    position: fixed;
+    right: calc(14px + env(safe-area-inset-right));
+    bottom: calc(80px + env(safe-area-inset-bottom));
+    width: 205px;
+    height: 175px;
+    pointer-events: none;
+    touch-action: none;
+  }
+  .m-btn {
+    position: absolute;
+    pointer-events: auto;
+    touch-action: none;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    overflow: hidden;
+    color: #fff8e6;
+    font-family: 'Noto Sans KR', sans-serif;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.62);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .m-btn:active, .m-btn.pressed {
+    transform: scale(0.92);
+    filter: brightness(1.2);
+  }
+  .m-btn img {
+    width: 72%;
+    height: 72%;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .m-btn-atk {
+    right: 6px;
+    bottom: 6px;
+    width: 76px;
+    height: 76px;
+    background: radial-gradient(circle at 32% 30%, #ff922b, #a61e1e 72%, #3d0c0c 100%);
+    border: 2.5px solid #ffd56b;
+  }
+  .m-btn-atk .m-icon { font-size: 24px; line-height: 1; }
+  .m-btn-atk .m-lbl { font-size: 10px; font-weight: 900; margin-top: 2px; text-shadow: 0 1px 2px #000; }
+
+  .m-btn-skill {
+    width: 50px;
+    height: 50px;
+    background: radial-gradient(circle at 35% 30%, #3d3325, #18140f 85%);
+    border: 2px solid #d4a656;
+  }
+  .m-btn-skill .m-key {
+    position: absolute;
+    bottom: 2px;
+    font-size: 9px;
+    font-weight: 900;
+    color: #ffe066;
+    text-shadow: 0 1px 2px #000;
+  }
+  #mBtnWhirl  { right: 94px; bottom: 10px; }
+  #mBtnSlam   { right: 86px; bottom: 68px; }
+  #mBtnWave   { right: 44px; bottom: 104px; }
+  #mBtnDomain { right: 2px;  bottom: 92px; }
+
+  .m-btn-util {
+    width: 44px;
+    height: 44px;
+    background: radial-gradient(circle at 35% 30%, #2b3440, #12161c 85%);
+    border: 1.8px solid #74c0fc;
+  }
+  .m-btn-util .m-icon-sm { font-size: 16px; line-height: 1; }
+  .m-btn-util .m-lbl {
+    font-size: 8.5px;
+    font-weight: 800;
+    color: #e7f5ff;
+    line-height: 1;
+    margin-top: 1px;
+    text-shadow: 0 1px 2px #000;
+  }
+  #mBtnDash { right: 152px; bottom: 10px; border-color: #74c0fc; }
+  #mBtnPot  { right: 144px; bottom: 64px; border-color: #69db7c; }
+  #mBtnMed  { right: 102px; bottom: 124px; border-color: #ffe066; }
+  .m-btn-med.active {
+    background: radial-gradient(circle, #1864ab, #0b2d52);
+    box-shadow: 0 0 14px rgba(116, 192, 252, 0.85);
+  }
+
+  .m-cd {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 0%;
+    background: rgba(0, 0, 0, 0.68);
+    pointer-events: none;
+  }
+  .m-cd-num {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 900;
+    color: #ffe066;
+    text-shadow: 0 1px 3px #000;
+    pointer-events: none;
+  }
+  .m-lock {
+    position: absolute;
+    inset: 0;
+    background: rgba(12, 10, 10, 0.72);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    pointer-events: none;
+  }
+
+  /* 터치 기기 또는 900px 이하 화면에서만 듀얼 썸 패드 활성화 + 하단 퀵슬롯 중복 숨김 */
+  @media (pointer: coarse), (max-width: 900px) {
+    body.in-game #mobileControls { display: block; }
+    body.in-game #bottomHud .center-cluster { display: none; }
+    body.in-game #bottomHud {
+      grid-template-columns: 46px 1fr auto;
+      grid-template-rows: auto;
+      padding: 5px 8px;
+      height: auto;
+    }
+  }
+  @media (max-width: 420px) {
+    #mobileMovePad { width: 102px; height: 102px; left: 10px; bottom: calc(74px + env(safe-area-inset-bottom)); }
+    #mobileMoveRing { width: 94px; height: 94px; }
+    #mobileMoveKnob { width: 40px; height: 40px; }
+    #mobileActionPad { right: 8px; bottom: calc(72px + env(safe-area-inset-bottom)); transform: scale(0.92); transform-origin: bottom right; }
+  }
+

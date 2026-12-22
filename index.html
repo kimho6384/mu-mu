@@ -419,6 +419,62 @@
 
 <div id="joystick-zone"></div>
 
+<div id="mobileControls" aria-hidden="true">
+  <div id="mobileMovePad">
+    <div id="mobileMoveRing">
+      <div id="mobileMoveKnob"></div>
+    </div>
+  </div>
+
+  <div id="mobileActionPad">
+    <button type="button" class="m-btn m-btn-atk" id="mBtnAtk" aria-label="기본 공격">
+      <span class="m-icon">⚔️</span>
+      <span class="m-lbl">공격</span>
+    </button>
+    <button type="button" class="m-btn m-btn-skill" id="mBtnWhirl" aria-label="Q 스킬">
+      <img src="assets/sprites/skill_q.webp" alt="Q">
+      <span class="m-key">Q</span>
+      <div class="m-cd" id="mCdWhirl"></div>
+      <span class="m-cd-num" id="mTxtWhirl"></span>
+    </button>
+    <button type="button" class="m-btn m-btn-skill" id="mBtnSlam" aria-label="E 스킬">
+      <img src="assets/sprites/skill_e.webp" alt="E">
+      <span class="m-key">E</span>
+      <div class="m-cd" id="mCdSlam"></div>
+      <span class="m-cd-num" id="mTxtSlam"></span>
+    </button>
+    <button type="button" class="m-btn m-btn-skill" id="mBtnWave" aria-label="F 스킬">
+      <img src="assets/sprites/skill_f.webp" alt="F">
+      <span class="m-key">F</span>
+      <div class="m-cd" id="mCdWave"></div>
+      <span class="m-cd-num" id="mTxtWave"></span>
+      <div class="m-lock" id="mLockWave">🔒</div>
+    </button>
+    <button type="button" class="m-btn m-btn-skill" id="mBtnDomain" aria-label="V 스킬">
+      <img src="assets/sprites/skill_v.webp" alt="V">
+      <span class="m-key">V</span>
+      <div class="m-cd" id="mCdDomain"></div>
+      <span class="m-cd-num" id="mTxtDomain"></span>
+      <div class="m-lock" id="mLockDomain">🔒</div>
+    </button>
+    <button type="button" class="m-btn m-btn-util" id="mBtnDash" aria-label="경공">
+      <img src="assets/sprites/skill_dash.webp" alt="경공">
+      <span class="m-lbl">경공</span>
+      <div class="m-cd" id="mCdDash"></div>
+      <span class="m-cd-num" id="mTxtDash"></span>
+    </button>
+    <button type="button" class="m-btn m-btn-util" id="mBtnPot" aria-label="단약">
+      <span class="m-icon-sm">🍶</span>
+      <span class="m-lbl" id="mPotCnt">3</span>
+      <div class="m-cd" id="mCdPot"></div>
+    </button>
+    <button type="button" class="m-btn m-btn-util m-btn-med" id="mBtnMed" aria-label="운기조식">
+      <span class="m-icon-sm">🧘</span>
+      <span class="m-lbl">운기</span>
+    </button>
+  </div>
+</div>
+
 <div id="bossHud">
   <div class="boss-hud-head">
     <span id="bossHudName">보스</span>
