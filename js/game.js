@@ -31,6 +31,8 @@
     heroAnchors: {},
     monsters: { RABBIT: [], DEER: [], WOLF: [], CROSSBOWMAN: [], DARK_SHAMAN: [], BLOOD_WARRIOR: [], DEMON_GUARD: [] },
     hero8: { S: [], SE: [], E: [], NE: [], N: [], ATK: [] },
+    hero8_sapa: { S: [], SE: [], E: [], NE: [], N: [], ATK: [] },
+    hero8_cm: { S: [], SE: [], E: [], NE: [], N: [], ATK: [] },
     mobDir: {},
     bossDir: {},
     miniboss: { idle: [], walk: [], slash: [], aura: [], burst: [], dash: [], hit: [], down: [] },
@@ -103,11 +105,12 @@
           }
         }
       }
-      if (manifest.hero8) {
-        for (const [dKey, list] of Object.entries(manifest.hero8)) {
-          spriteAssets.hero8[dKey] = new Array(list.length);
+      for (const h8Cat of ['hero8', 'hero8_sapa', 'hero8_cm']) {
+        if (!manifest[h8Cat]) continue;
+        for (const [dKey, list] of Object.entries(manifest[h8Cat])) {
+          spriteAssets[h8Cat][dKey] = new Array(list.length);
           list.forEach((src, i) => {
-            tasks.push(loadImg(src).then(img => { spriteAssets.hero8[dKey][i] = img; }));
+            tasks.push(loadImg(src).then(img => { spriteAssets[h8Cat][dKey][i] = img; }));
           });
         }
       }
@@ -1247,14 +1250,23 @@
 
   function generateWorldProps() {
     worldProps = [];
-    // 거점 건물·석조 난간·청동 항아리·동산/바위/수목 복합 배치
-    worldProps.push({ kind: 'SANCTUM', x: 0, y: -165, scale: 1.05, colR: 34 });
-    worldProps.push({ kind: 'RAILING', x: -64, y: -118, scale: 1.0, colR: 12 });
-    worldProps.push({ kind: 'RAILING', x:  64, y: -118, scale: 1.0, colR: 12 });
-    worldProps.push({ kind: 'BRAZIER_URN', x: -46, y: -135, scale: 1.0, colR: 12 });
-    worldProps.push({ kind: 'BRAZIER_URN', x:  46, y: -135, scale: 1.0, colR: 12 });
-    worldProps.push({ kind: 'DUMMY', x: -115, y: -75, scale: 1.0, colR: 16 });
-    worldProps.push({ kind: 'DUMMY', x: 115, y: -75, scale: 1.0, colR: 16 });
+    const isArenaZone = !!getCurrentZone().isArena;
+    if (!isArenaZone) {
+      // 거점 건물·석조 난간·청동 항아리·동산/바위/수목 복합 배치
+      worldProps.push({ kind: 'SANCTUM', x: 0, y: -165, scale: 1.05, colR: 34 });
+      worldProps.push({ kind: 'RAILING', x: -64, y: -118, scale: 1.0, colR: 12 });
+      worldProps.push({ kind: 'RAILING', x:  64, y: -118, scale: 1.0, colR: 12 });
+      worldProps.push({ kind: 'BRAZIER_URN', x: -46, y: -135, scale: 1.0, colR: 12 });
+      worldProps.push({ kind: 'BRAZIER_URN', x:  46, y: -135, scale: 1.0, colR: 12 });
+      worldProps.push({ kind: 'DUMMY', x: -115, y: -75, scale: 1.0, colR: 16 });
+      worldProps.push({ kind: 'DUMMY', x: 115, y: -75, scale: 1.0, colR: 16 });
+    } else {
+      // 천하비무대 외곽 청동 화롯대 8기 배치 (중앙 전투 구역 완전 개방)
+      for (let i = 0; i < 8; i++) {
+        const a = (Math.PI * 2 / 8) * i + Math.PI / 8;
+        worldProps.push({ kind: 'BRAZIER_URN', x: Math.cos(a) * 620, y: Math.sin(a) * 620, scale: 1.15, colR: 14 });
+      }
+    }
 
     // 미니보스 고정 출현 구역 주변 랜드마크 (혈투장)
     const mb = CONFIG.MINI_BOSS_SPAWN;
@@ -4642,7 +4654,15 @@
       ctx.globalAlpha = 0.58;
     }
 
-    const useHero8 = spriteAssets.loaded && spriteAssets.hero8 && spriteAssets.hero8.S && spriteAssets.hero8.S.length > 0 && state.weaponKind === '검법' && (state.faction.key === 'JEONGPA' || heroKey === 'hero_low' || heroKey === 'hero_high' || heroKey === 'hero_jeongpa_high');
+    const activeHero8 = (state.faction.key === 'CHEONMA' && spriteAssets.hero8_cm && spriteAssets.hero8_cm.S && spriteAssets.hero8_cm.S.length > 0)
+      ? spriteAssets.hero8_cm
+      : (state.faction.key === 'SAPA' && spriteAssets.hero8_sapa && spriteAssets.hero8_sapa.S && spriteAssets.hero8_sapa.S.length > 0)
+        ? spriteAssets.hero8_sapa
+        : spriteAssets.hero8;
+    const useHero8 = spriteAssets.loaded && activeHero8 && activeHero8.S && activeHero8.S.length > 0 && (
+      (state.faction.key === 'SAPA' && activeHero8 === spriteAssets.hero8_sapa) ||
+      (state.weaponKind === '검법' && (state.faction.key === 'JEONGPA' || state.faction.key === 'CHEONMA' || heroKey === 'hero_low' || heroKey === 'hero_high' || heroKey === 'hero_jeongpa_high'))
+    );
     if (customSheets.hero) {
       const cols = 4, rows = 4;
       const fw = customSheets.hero.width / cols, fh = customSheets.hero.height / rows;
@@ -4658,19 +4678,30 @@
       let img = null;
       let flipX = d5.flip;
       let hop = 0, tilt = 0, sqX = 1, sqY = 1, lungeX = 0;
+      const pickDirFrames = (key, fallbackKey) => {
+        if (activeHero8[key] && activeHero8[key].length > 0) return activeHero8[key];
+        if (key === 'N' && activeHero8.NE && activeHero8.NE.length > 0) return activeHero8.NE;
+        if (activeHero8[fallbackKey] && activeHero8[fallbackKey].length > 0) return activeHero8[fallbackKey];
+        return activeHero8.S;
+      };
 
       if (animKey === 'slash' || animKey === 'slam') {
-        const atkPack = spriteAssets.hero8.ATK || [];
+        const atkPack = (activeHero8.ATK && activeHero8.ATK.length > 0) ? activeHero8.ATK : [];
         const prog = player.whirlTimer > 0
           ? ((state.time * 7) % 1)
           : (animKey === 'slam' ? (1 - Math.max(0, player.slamCastTimer / CONFIG.PLAYER.SKILLS.RIFT_SLAM.CAST_DELAY)) : Math.min(0.999, Math.max(0, 1 - swingRatio)));
-        img = (prog < 0.36 && atkPack[0]) ? atkPack[0] : (atkPack[1] || atkPack[0]);
+        if (atkPack.length > 0) {
+          img = (prog < 0.36 && atkPack[0]) ? atkPack[0] : (atkPack[1] || atkPack[0]);
+        } else {
+          const fallbackAtk = pickDirFrames('E', 'SE');
+          img = fallbackAtk[0];
+        }
         const whirlFlip = player.whirlTimer > 0 && (Math.floor(state.time * 10) % 2 === 1);
         flipX = whirlFlip ? !player.facingLeft : player.facingLeft;
         if (prog < 0.36) { tilt = -0.10; sqX = 0.94; sqY = 1.06; lungeX = -4; }
         else { tilt = 0.18; sqX = 1.09; sqY = 0.93; lungeX = Math.sin(Math.min(1, prog) * Math.PI) * 12; }
       } else if (animKey === 'walk') {
-        const dirFrames = (spriteAssets.hero8[d5.key] && spriteAssets.hero8[d5.key].length > 0) ? spriteAssets.hero8[d5.key] : spriteAssets.hero8.E;
+        const dirFrames = pickDirFrames(d5.key, 'E');
         const stride = player.walkAnimTime * 9.5;
         const fIdx = Math.floor((player.walkAnimTime * 7.2) % dirFrames.length);
         img = dirFrames[fIdx] || dirFrames[0];
@@ -4679,7 +4710,7 @@
         sqX = 1 + Math.cos(stride * 2) * 0.035;
         sqY = 1 - Math.cos(stride * 2) * 0.035;
       } else {
-        const dirFrames = (spriteAssets.hero8[d5.key] && spriteAssets.hero8[d5.key].length > 0) ? spriteAssets.hero8[d5.key] : spriteAssets.hero8.S;
+        const dirFrames = pickDirFrames(d5.key, 'S');
         img = dirFrames[0];
         const breath = Math.sin(state.time * 2.8);
         hop = breath * 1.4;
@@ -5165,9 +5196,9 @@
     if (talkBtn) {
       const showTalk = !!nearPortal || nearNpc || isTutorialReadyToReport();
       talkBtn.style.display = showTalk ? 'block' : 'none';
-      if (nearPortal) talkBtn.textContent = `⛩️ [${nearPortal.label}] 이동 신석 (G키)`;
-      else if (isTutorialReadyToReport()) talkBtn.textContent = `❗ ${gNpc.name}에게 수련 보고 (G키)`;
-      else talkBtn.textContent = `💬 ${gNpc.name}과 대화하기 (G키)`;
+      if (nearPortal) talkBtn.innerHTML = `⛩️ [${nearPortal.label}] 이동 신석 <span class="pc-key-hint">(G키)</span>`;
+      else if (isTutorialReadyToReport()) talkBtn.innerHTML = `❗ ${gNpc.name}에게 수련 보고 <span class="pc-key-hint">(G키)</span>`;
+      else talkBtn.innerHTML = `💬 ${gNpc.name}과 대화하기 <span class="pc-key-hint">(G키)</span>`;
     }
     _setText('uiHpText', `${Math.ceil(player.hp)} / ${player.maxHp}`); _setWidth('uiHpBar', (player.hp / player.maxHp) * 100);
     _setText('uiMpText', player.meditating

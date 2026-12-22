@@ -1260,5 +1260,45 @@
       "N": "assets/sprites/boss_sanctum_n.webp",
       "ATK": "assets/sprites/boss_sanctum_atk.webp"
     }
+  },
+  "hero8_sapa": {
+    "S": [
+      "assets/sprites/hero8_sapa_s.webp"
+    ],
+    "SE": [
+      "assets/sprites/hero8_sapa_se.webp"
+    ],
+    "E": [
+      "assets/sprites/hero8_sapa_e.webp"
+    ],
+    "NE": [
+      "assets/sprites/hero8_sapa_ne.webp"
+    ]
+  },
+  "hero8_cm": {
+    "S": [
+      "assets/sprites/hero8_cm_s_0.webp",
+      "assets/sprites/hero8_cm_s_1.webp"
+    ],
+    "SE": [
+      "assets/sprites/hero8_cm_se_0.webp",
+      "assets/sprites/hero8_cm_se_1.webp"
+    ],
+    "E": [
+      "assets/sprites/hero8_cm_e_0.webp",
+      "assets/sprites/hero8_cm_e_1.webp"
+    ],
+    "NE": [
+      "assets/sprites/hero8_cm_ne_0.webp",
+      "assets/sprites/hero8_cm_ne_1.webp"
+    ],
+    "N": [
+      "assets/sprites/hero8_cm_n_0.webp",
+      "assets/sprites/hero8_cm_n_1.webp"
+    ],
+    "ATK": [
+      "assets/sprites/hero8_cm_atk_windup.webp",
+      "assets/sprites/hero8_cm_atk_slash.webp"
+    ]
   }
 }

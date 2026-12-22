@@ -226,7 +226,8 @@
   @keyframes fadeToast { 0% { opacity: 0; transform: translateX(-10px); } 10% { opacity: 1; transform: translateX(0); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px); } }
 
   #minimapBox { position: fixed; top: 12px; right: 14px; width: 160px; z-index: 15; border-radius: 4px; overflow: hidden; }
-  .minimap-header { background: linear-gradient(90deg, #2d2820, #1c1914); border-bottom: 1px solid #6b593c; padding: 4px 8px; font-size: 11px; font-weight: 800; color: #f2dfa7; display: flex; justify-content: space-between; }
+  .minimap-header { background: linear-gradient(90deg, #2d2820, #1c1914); border-bottom: 1px solid #6b593c; padding: 4px 8px; font-size: 11px; font-weight: 800; color: #f2dfa7; display: flex; justify-content: space-between; align-items: center; gap: 6px; white-space: nowrap; }
+  .minimap-header span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   #minimapCanvas { display: block; width: 156px; height: 116px; background: #171c14; }
   .minimap-coords { background: rgba(14, 13, 10, 0.94); text-align: center; font-size: 11px; font-weight: 700; color: #c5b896; padding: 3px 0; border-top: 1px solid #463b29; }
 
@@ -967,11 +968,11 @@
     .quest-prog { font-size: 12.5px; }
     #btnBreakthrough { padding: 10px 14px; font-size: 14px; }
 
-    #minimapBox { top: 16px; right: 16px; width: 196px; }
-    .minimap-header { font-size: 12px; padding: 5px 10px; }
-    #minimapCanvas { width: 192px; height: 136px; }
+    #minimapBox { top: 16px; right: 16px; width: 224px; }
+    .minimap-header { font-size: 11.5px; padding: 5px 10px; }
+    #minimapCanvas { width: 220px; height: 140px; }
     .minimap-coords { font-size: 12px; padding: 4px 0; }
-    .combo-box { top: 204px; right: 20px; }
+    .combo-box { top: 208px; right: 20px; }
     .combo-num { font-size: 40px; }
     .combo-text { font-size: 12px; }
 
@@ -1046,6 +1047,9 @@
 
   .m-btn.no-qi, .q-slot.no-qi {
     filter: grayscale(0.75) brightness(0.55);
+  }
+  @media (pointer: coarse) {
+    .pc-key-hint { display: none !important; }
   }
 
 
