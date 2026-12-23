@@ -395,10 +395,11 @@
   .pd-stat-row span:first-child { color: #a69574; font-weight: 700; }
   .pd-stat-row span:last-child { color: #f8f1dc; font-weight: 800; }
 
-  .eq-slots-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; width: 100%; }
-  .eq-box { background: #1b1813; border: 1px solid #6b593c; border-radius: 3px; padding: 5px 4px; text-align: center; min-width: 0; overflow: hidden; }
-  .eq-box-lbl { font-size: 9.5px; color: #9e8e70; margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .eq-box-name { font-size: 10px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .eq-slots-row { display: grid; grid-template-columns: 1fr; gap: 5px; width: 100%; flex: 1; align-content: start; }
+  .eq-box { background: #1b1813; border: 1px solid #6b593c; border-radius: 4px; padding: 5px 9px; min-width: 0; display: grid; grid-template-columns: 28px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 8px; row-gap: 1px; align-items: center; text-align: left; }
+  .eq-box > div:nth-child(2) { grid-column: 1; grid-row: 1 / span 2; font-size: 19px !important; text-align: center; margin: 0 !important; }
+  .eq-box-lbl { grid-column: 2; grid-row: 1; font-size: 10px; color: #a69574; margin: 0; line-height: 1.2; }
+  .eq-box-name { grid-column: 2; grid-row: 2; font-size: 11.5px; font-weight: 800; line-height: 1.3; white-space: normal; word-break: keep-all; overflow: visible; text-overflow: clip; }
 
   .bag-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .bag-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
