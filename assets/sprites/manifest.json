@@ -1296,48 +1296,146 @@
       ]
     },
     "CROSSBOWMAN": {
-      "S": "assets/sprites/mob_crossbow_s.webp",
-      "E": "assets/sprites/mob_crossbow_e.webp",
-      "N": "assets/sprites/mob_crossbow_n.webp",
-      "ATK": "assets/sprites/mob_crossbow_atk.webp"
+      "S": [
+        "assets/sprites/mob_crossbow_s.webp",
+        "assets/sprites/mob_crossbow_s_1.webp"
+      ],
+      "SE": [
+        "assets/sprites/mob_crossbow_se.webp"
+      ],
+      "E": [
+        "assets/sprites/mob_crossbow_e.webp",
+        "assets/sprites/mob_crossbow_e_1.webp"
+      ],
+      "N": [
+        "assets/sprites/mob_crossbow_n.webp",
+        "assets/sprites/mob_crossbow_n_1.webp"
+      ],
+      "ATK": [
+        "assets/sprites/mob_crossbow_atk.webp"
+      ]
     },
     "DARK_SHAMAN": {
-      "S": "assets/sprites/mob_shaman_s.webp",
-      "E": "assets/sprites/mob_shaman_e.webp",
-      "N": "assets/sprites/mob_shaman_n.webp",
-      "ATK": "assets/sprites/mob_shaman_atk.webp"
+      "S": [
+        "assets/sprites/mob_shaman_s.webp",
+        "assets/sprites/mob_shaman_s_1.webp"
+      ],
+      "SE": [
+        "assets/sprites/mob_shaman_se.webp"
+      ],
+      "E": [
+        "assets/sprites/mob_shaman_e.webp",
+        "assets/sprites/mob_shaman_e_1.webp"
+      ],
+      "N": [
+        "assets/sprites/mob_shaman_n.webp",
+        "assets/sprites/mob_shaman_n_1.webp"
+      ],
+      "ATK": [
+        "assets/sprites/mob_shaman_atk.webp"
+      ]
     },
     "WOLF": {
-      "S": "assets/sprites/mob_wolf_s.webp",
-      "E": "assets/sprites/mob_wolf_e.webp",
-      "N": "assets/sprites/mob_wolf_n.webp",
-      "ATK": "assets/sprites/mob_wolf_atk.webp"
+      "S": [
+        "assets/sprites/mob_wolf_s.webp",
+        "assets/sprites/mob_wolf_s_1.webp"
+      ],
+      "SE": [
+        "assets/sprites/mob_wolf_se.webp"
+      ],
+      "E": [
+        "assets/sprites/mob_wolf_e.webp",
+        "assets/sprites/mob_wolf_e_1.webp"
+      ],
+      "N": [
+        "assets/sprites/mob_wolf_n.webp",
+        "assets/sprites/mob_wolf_n_1.webp"
+      ],
+      "ATK": [
+        "assets/sprites/mob_wolf_atk.webp"
+      ]
     },
     "DEER": {
-      "S": "assets/sprites/mob_deer_s.webp",
-      "E": "assets/sprites/mob_deer_e.webp",
-      "N": "assets/sprites/mob_deer_n.webp",
-      "ATK": "assets/sprites/mob_deer_atk.webp"
+      "S": [
+        "assets/sprites/mob_deer_s.webp",
+        "assets/sprites/mob_deer_s_1.webp"
+      ],
+      "SE": [
+        "assets/sprites/mob_deer_se.webp"
+      ],
+      "E": [
+        "assets/sprites/mob_deer_e.webp",
+        "assets/sprites/mob_deer_e_1.webp"
+      ],
+      "N": [
+        "assets/sprites/mob_deer_n.webp",
+        "assets/sprites/mob_deer_n_1.webp"
+      ],
+      "ATK": [
+        "assets/sprites/mob_deer_atk.webp"
+      ]
     },
     "RABBIT": {
-      "S": "assets/sprites/mob_rabbit_s.webp",
-      "E": "assets/sprites/mob_rabbit_e.webp",
-      "N": "assets/sprites/mob_rabbit_n.webp",
-      "ATK": "assets/sprites/mob_rabbit_atk.webp"
+      "S": [
+        "assets/sprites/mob_rabbit_s.webp",
+        "assets/sprites/mob_rabbit_s_1.webp"
+      ],
+      "SE": [
+        "assets/sprites/mob_rabbit_se.webp"
+      ],
+      "E": [
+        "assets/sprites/mob_rabbit_e.webp",
+        "assets/sprites/mob_rabbit_e_1.webp"
+      ],
+      "N": [
+        "assets/sprites/mob_rabbit_n.webp",
+        "assets/sprites/mob_rabbit_n_1.webp"
+      ],
+      "ATK": [
+        "assets/sprites/mob_rabbit_atk.webp"
+      ]
     }
   },
   "bossDir": {
     "CANYON_BOSS": {
-      "S": "assets/sprites/boss_canyon_s.webp",
-      "E": "assets/sprites/boss_canyon_e.webp",
-      "N": "assets/sprites/boss_canyon_n.webp",
-      "ATK": "assets/sprites/boss_canyon_atk.webp"
+      "S": [
+        "assets/sprites/boss_canyon_s.webp",
+        "assets/sprites/boss_canyon_s_1.webp"
+      ],
+      "SE": [
+        "assets/sprites/boss_canyon_se.webp"
+      ],
+      "E": [
+        "assets/sprites/boss_canyon_e.webp",
+        "assets/sprites/boss_canyon_e_1.webp"
+      ],
+      "N": [
+        "assets/sprites/boss_canyon_n.webp",
+        "assets/sprites/boss_canyon_n_1.webp"
+      ],
+      "ATK": [
+        "assets/sprites/boss_canyon_atk.webp"
+      ]
     },
     "SANCTUM_BOSS": {
-      "S": "assets/sprites/boss_sanctum_s.webp",
-      "E": "assets/sprites/boss_sanctum_e.webp",
-      "N": "assets/sprites/boss_sanctum_n.webp",
-      "ATK": "assets/sprites/boss_sanctum_atk.webp"
+      "S": [
+        "assets/sprites/boss_sanctum_s.webp",
+        "assets/sprites/boss_sanctum_s_1.webp"
+      ],
+      "SE": [
+        "assets/sprites/boss_sanctum_se.webp"
+      ],
+      "E": [
+        "assets/sprites/boss_sanctum_e.webp",
+        "assets/sprites/boss_sanctum_e_1.webp"
+      ],
+      "N": [
+        "assets/sprites/boss_sanctum_n.webp",
+        "assets/sprites/boss_sanctum_n_1.webp"
+      ],
+      "ATK": [
+        "assets/sprites/boss_sanctum_atk.webp"
+      ]
     }
   },
   "hero8_sapa": {
