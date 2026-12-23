@@ -210,17 +210,17 @@
   };
 
   const WILD_CREATURES = {
-    RABBIT: { name: '회색 들토끼', tier: 1, hp: 38, speed: 95, radius: 11, dmg: 5, exp: 14, aggroRange: 110, leashRange: 320, attackRange: 42, windup: 0.45, recover: 0.85, scale: 0.44 },
-    DEER:   { name: '뿔 산사슴', tier: 2, hp: 74, speed: 125, radius: 17, dmg: 11, exp: 24, aggroRange: 165, leashRange: 380, attackRange: 56, windup: 0.52, recover: 0.78, scale: 0.72 },
-    WOLF:   { name: '회색 산늑대', tier: 3, hp: 125, speed: 152, radius: 18, dmg: 18, exp: 42, aggroRange: 220, leashRange: 430, attackRange: 64, windup: 0.48, recover: 0.68, scale: 0.74 },
-    ALPHA_WOLF: { name: '흉포한 흑늑대왕', tier: 4, hp: 260, speed: 132, radius: 25, dmg: 28, exp: 120, aggroRange: 250, leashRange: 480, attackRange: 84, windup: 0.68, recover: 0.85, scale: 0.96 },
-    MINI_BOSS: { name: '적풍 · 혈검사범 [미니보스]', tier: 5, isBoss: true, hp: 580, speed: 148, radius: 24, dmg: 38, exp: 260, aggroRange: 300, leashRange: 560, attackRange: 96, windup: 0.62, recover: 0.72, scale: 1.0, projColor: '#ff6b6b' },
-    CROSSBOWMAN: { name: '혈풍 암기수', tier: 3, ranged: true, hp: 165, speed: 118, radius: 17, dmg: 22, exp: 65, aggroRange: 310, leashRange: 500, attackRange: 270, windup: 0.65, recover: 1.15, scale: 0.96, projColor: '#ff922b', tint: 'rgba(255, 110, 50, 0.25)' },
-    BLOOD_WARRIOR: { name: '혈도 무사', tier: 4, spriteKey: 'BLOOD_WARRIOR', hp: 340, speed: 155, radius: 22, dmg: 32, exp: 115, aggroRange: 260, leashRange: 500, attackRange: 78, windup: 0.56, recover: 0.74, scale: 0.88, tint: 'rgba(220, 40, 40, 0.28)' },
-    CANYON_BOSS: { name: '혈풍채주 · 독고혈 [보스]', tier: 6, isBoss: true, hp: 1180, speed: 154, radius: 28, dmg: 48, exp: 520, aggroRange: 340, leashRange: 620, attackRange: 108, windup: 0.58, recover: 0.68, scale: 1.12, projColor: '#ff4d4d', tint: 'rgba(255, 140, 0, 0.22)' },
-    DEMON_GUARD: { name: '혈마 수호령', tier: 5, spriteKey: 'DEMON_GUARD', hp: 560, speed: 142, radius: 24, dmg: 42, exp: 190, aggroRange: 290, leashRange: 520, attackRange: 86, windup: 0.58, recover: 0.72, scale: 0.96, tint: 'rgba(160, 50, 220, 0.3)' },
-    DARK_SHAMAN: { name: '흑마 술사', tier: 5, ranged: true, hp: 390, speed: 112, radius: 19, dmg: 40, exp: 175, aggroRange: 340, leashRange: 520, attackRange: 310, windup: 0.62, recover: 1.10, scale: 1.0, projColor: '#c084fc', tint: 'rgba(180, 60, 255, 0.28)' },
-    SANCTUM_BOSS: { name: '만마제존 · 혈천마 [비경 보스]', tier: 7, isBoss: true, hp: 2250, speed: 160, radius: 32, dmg: 64, exp: 1100, aggroRange: 380, leashRange: 680, attackRange: 118, windup: 0.52, recover: 0.62, scale: 1.24, projColor: '#d946ef', tint: 'rgba(190, 20, 220, 0.25)' }
+    RABBIT: { name: '회색 들토끼', tier: 1, hp: 120, speed: 95, radius: 11, dmg: 5, exp: 14, aggroRange: 110, leashRange: 320, attackRange: 42, windup: 0.45, recover: 0.85, scale: 0.44 },
+    DEER:   { name: '뿔 산사슴', tier: 2, hp: 240, speed: 125, radius: 17, dmg: 11, exp: 24, aggroRange: 165, leashRange: 380, attackRange: 56, windup: 0.52, recover: 0.78, scale: 0.72 },
+    WOLF:   { name: '회색 산늑대', tier: 3, hp: 420, speed: 152, radius: 18, dmg: 18, exp: 42, aggroRange: 220, leashRange: 430, attackRange: 64, windup: 0.48, recover: 0.68, scale: 0.74 },
+    ALPHA_WOLF: { name: '흉포한 흑늑대왕', tier: 4, hp: 920, speed: 132, radius: 25, dmg: 28, exp: 120, aggroRange: 250, leashRange: 480, attackRange: 84, windup: 0.68, recover: 0.85, scale: 0.96 },
+    MINI_BOSS: { name: '적풍 · 혈검사범 [미니보스]', tier: 5, isBoss: true, hp: 2200, speed: 148, radius: 24, dmg: 38, exp: 260, aggroRange: 300, leashRange: 560, attackRange: 96, windup: 0.62, recover: 0.72, scale: 1.0, projColor: '#ff6b6b' },
+    CROSSBOWMAN: { name: '혈풍 암기수', tier: 3, ranged: true, hp: 520, speed: 118, radius: 17, dmg: 22, exp: 65, aggroRange: 310, leashRange: 500, attackRange: 270, windup: 0.65, recover: 1.15, scale: 0.96, projColor: '#ff922b', tint: 'rgba(255, 110, 50, 0.25)' },
+    BLOOD_WARRIOR: { name: '혈도 무사', tier: 4, spriteKey: 'BLOOD_WARRIOR', hp: 1150, speed: 155, radius: 22, dmg: 32, exp: 115, aggroRange: 260, leashRange: 500, attackRange: 78, windup: 0.56, recover: 0.74, scale: 0.88, tint: 'rgba(220, 40, 40, 0.28)' },
+    CANYON_BOSS: { name: '혈풍채주 · 독고혈 [보스]', tier: 6, isBoss: true, hp: 4200, speed: 154, radius: 28, dmg: 48, exp: 520, aggroRange: 340, leashRange: 620, attackRange: 108, windup: 0.58, recover: 0.68, scale: 1.12, projColor: '#ff4d4d', tint: 'rgba(255, 140, 0, 0.22)' },
+    DEMON_GUARD: { name: '혈마 수호령', tier: 5, spriteKey: 'DEMON_GUARD', hp: 1850, speed: 142, radius: 24, dmg: 42, exp: 190, aggroRange: 290, leashRange: 520, attackRange: 86, windup: 0.58, recover: 0.72, scale: 0.96, tint: 'rgba(160, 50, 220, 0.3)' },
+    DARK_SHAMAN: { name: '흑마 술사', tier: 5, ranged: true, hp: 1280, speed: 112, radius: 19, dmg: 40, exp: 175, aggroRange: 340, leashRange: 520, attackRange: 310, windup: 0.62, recover: 1.10, scale: 1.0, projColor: '#c084fc', tint: 'rgba(180, 60, 255, 0.28)' },
+    SANCTUM_BOSS: { name: '만마제존 · 혈천마 [비경 보스]', tier: 7, isBoss: true, hp: 8500, speed: 160, radius: 32, dmg: 64, exp: 1100, aggroRange: 380, leashRange: 680, attackRange: 118, windup: 0.52, recover: 0.62, scale: 1.24, projColor: '#d946ef', tint: 'rgba(190, 20, 220, 0.25)' }
   };
 
   const ZONES = {
@@ -323,8 +323,8 @@
     MINI_BOSS_SPAWN: { x: 1120, y: 780 },
     ISO_SCALE_Y: 0.66,
     PLAYER: {
-      SPEED: 192, BASE_MAX_HP: 130, MAX_STAMINA: 100, STAMINA_REGEN: 9,
-      MEDITATE_STAMINA_REGEN: 42, MEDITATE_HP_REGEN_PCT: 0.06,
+      SPEED: 192, BASE_MAX_HP: 130, MAX_STAMINA: 100, STAMINA_REGEN: 3.5,
+      MEDITATE_STAMINA_REGEN: 14, MEDITATE_HP_REGEN_PCT: 0.04,
       DASH_COST: 30, DASH_SPEED: 580, DASH_DURATION: 0.18, DASH_COOLDOWN: 0.75, INVULN_DASH: 0.24,
       COMBO_RESET_TIME: 0.95,
       ATTACKS: [
@@ -333,28 +333,32 @@
         { step: 3, dmg: 58, range: 158, arc: Math.PI * 1.35, cd: 0.42, lunge: 230, shake: 12, hitstop: 0.055, color: '#ff6b6b' }
       ],
       SKILLS: {
-        WHIRLWIND: { COST: 26, COOLDOWN: 6.5, DURATION: 0.28, TICK_INTERVAL: 0.28, RADIUS: 220, PULL_RADIUS: 0, PULL_FORCE: 0, DMG_PER_TICK: 112, MOVE_MULT: 1.0 },
-        RIFT_SLAM: { COST: 32, COOLDOWN: 9.0, CAST_DELAY: 0.20, LEAP_DIST: 52, RADIUS: 115, DMG: 105, STUN_DURATION: 1.1 },
-        SWORD_WAVE: { COST: 28, COOLDOWN: 6.0, SPEED: 620, LIFE: 0.75, RADIUS: 26, DMG: 52 },
-        SWORD_DOMAIN: { COST: 55, COOLDOWN: 18.0, DURATION: 3.0, TICK_INTERVAL: 0.38, RADIUS: 245, DMG_PER_TICK: 32, HEAL_PER_TICK: 8 }
+        WHIRLWIND: { COST: 34, COOLDOWN: 8.5, DURATION: 0.28, TICK_INTERVAL: 0.28, RADIUS: 220, PULL_RADIUS: 0, PULL_FORCE: 0, DMG_PER_TICK: 112, MOVE_MULT: 1.0 },
+        RIFT_SLAM: { COST: 40, COOLDOWN: 12.0, CAST_DELAY: 0.20, LEAP_DIST: 52, RADIUS: 115, DMG: 105, STUN_DURATION: 1.1 },
+        SWORD_WAVE: { COST: 34, COOLDOWN: 8.0, SPEED: 620, LIFE: 0.75, RADIUS: 26, DMG: 52 },
+        SWORD_DOMAIN: { COST: 65, COOLDOWN: 24.0, DURATION: 3.0, TICK_INTERVAL: 0.38, RADIUS: 245, DMG_PER_TICK: 32, HEAL_PER_TICK: 8 }
       }
     },
     // 정사대전 기획안(1-2): 삼류->생사경 구간별 필요 수련도 (인덱스 0=삼류->이류 ... 6=현경->생사경)
     REALM_EXP_TABLE: [22000, 52000, 256000, 437000, 545000, 2183000, 2919000],
-    // 정사대전 2단계 시험판 설정 (문파당 8명, 총 24명)
+    // 정사대전 3단계 정식 규칙 설정 (문파당 24명 = 총 72명, 저사양 16명 = 총 48명)
     JEONGSA: {
       TRIAL_PER_FACTION: 8,
-      ARENA_RADIUS: 680,
+      LOW_SPEC_PER_FACTION: 16,
+      FULL_PER_FACTION: 24,
+      ARENA_RADIUS: 920,
       SHRINK_START_SEC: 240,
-      MIN_ARENA_RADIUS: 220,
+      MIN_ARENA_RADIUS: 240,
       MAX_NORMAL_DMG_PCT: 0.05,
       MAX_SKILL_DMG_PCT: 0.12,
+      MERIT_BREAKTHROUGH: 100,
+      HOLD_PENALTY_SEC: 75,
       MATCH_MAX_SEC: 300,
       FACTION_ORDER: ['JEONGPA', 'SAPA', 'CHEONMA'],
       NAMES: {
-        JEONGPA: ['한서윤', '백서진', '유설하', '현허', '남궁백', '천무휘', '이도현', '청운객', '송무진', '서하연'],
-        SAPA: ['강무결', '마진패', '당소추', '사마린', '염강', '곽천악', '흑랑객', '진무사', '야행랑', '독수인'],
-        CHEONMA: ['적월', '묵야', '적유란', '단리혼', '혁련무', '천위강', '혈영객', '무영마', '파천도', '혈화랑']
+        JEONGPA: ['한서윤', '백서진', '유설하', '현허', '남궁백', '천무휘', '이도현', '청운객', '송무진', '서하연', '윤청풍', '제갈현'],
+        SAPA: ['강무결', '마진패', '당소추', '사마린', '염강', '곽천악', '흑랑객', '진무사', '야행랑', '독수인', '철혈랑', '음영객'],
+        CHEONMA: ['적월', '묵야', '적유란', '단리혼', '혁련무', '천위강', '혈영객', '무영마', '파천도', '혈화랑', '흑천마', '수라객']
       }
     }
   };
