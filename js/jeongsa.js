@@ -27,6 +27,10 @@
     surviveTick: 0,
     winner: null,
     oneHitKills: 0,
+    autoBattle: true,
+    waves: [],
+    effects: [],
+    telegraphs: [],
     keys: {},
     touchActive: false,
     touchId: null,
@@ -95,19 +99,28 @@
         <span id="jsTimer" style="color:#a9e34b;">00:00</span>
         <span id="jsMerit" style="color:#74c0fc;">전공 20</span>
       </div>
-      <div id="jsOrderBar" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 10px;background:rgba(16,13,10,0.92);border:1.5px solid #8c7248;border-radius:8px;z-index:9910;white-space:nowrap;">
+      <div id="jsOrderBar" style="position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:7px 10px;background:rgba(16,13,10,0.92);border:1.5px solid #8c7248;border-radius:8px;z-index:9910;max-width:96vw;">
+        <button id="jsBtnAuto" class="js-ord-btn active">자동ON</button>
         <button data-order="HOLD" class="js-ord-btn">관망</button>
         <button data-order="FOCUS" class="js-ord-btn">합공</button>
         <button data-order="FORMATION" class="js-ord-btn">검진</button>
-        <button id="jsBtnAtk" class="js-ord-btn" style="background:#b03a2e;border-color:#ff8787;">공격(Space)</button>
+        <button id="jsBtnAtk" class="js-ord-btn js-sk-atk">공격<small>(Space)</small></button>
+        <button id="jsBtnQ" class="js-ord-btn js-sk-btn" data-skill="Q">회전참<small>(Q)</small></button>
+        <button id="jsBtnE" class="js-ord-btn js-sk-btn" data-skill="E">강타<small>(E)</small></button>
+        <button id="jsBtnF" class="js-ord-btn js-sk-btn" data-skill="F">검기파<small>(F)</small></button>
+        <button id="jsBtnV" class="js-ord-btn js-sk-btn" data-skill="V">대진<small>(V)</small></button>
         <button id="jsBtnExit" class="js-ord-btn" style="background:#343a40;border-color:#adb5bd;">퇴장</button>
       </div>
       <div id="jsResultBox" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);display:none;min-width:280px;max-width:90vw;padding:20px 24px;background:rgba(18,15,11,0.96);border:2px solid #e5c687;border-radius:10px;color:#f5e6c8;text-align:center;z-index:9920;box-shadow:0 12px 36px rgba(0,0,0,0.75);"></div>
     `;
     const style = document.createElement('style');
     style.textContent = `
-      .js-ord-btn { padding:8px 13px;border:1.5px solid #c9a66b;border-radius:6px;background:linear-gradient(180deg,#2f281f,#1a1610);color:#f3e4bd;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit; }
+      .js-ord-btn { padding:7px 11px;border:1.5px solid #c9a66b;border-radius:6px;background:linear-gradient(180deg,#2f281f,#1a1610);color:#f3e4bd;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap; }
+      .js-ord-btn small { font-size:10px;opacity:0.85;margin-left:2px; }
       .js-ord-btn.active { background:linear-gradient(180deg,#2b5c34,#17361d);border-color:#69db7c;color:#d3f9d8; }
+      .js-sk-atk { background:linear-gradient(180deg,#c9473a,#8a271e);border-color:#ff8787;color:#fff; }
+      .js-sk-btn { background:linear-gradient(180deg,#2c3c52,#192330);border-color:#74c0fc;color:#e7f5ff;min-width:68px; }
+      .js-sk-btn.on-cd { opacity:0.55;filter:grayscale(0.5); }
       .js-entry-btn { margin-top:6px;width:100%;padding:7px 10px;border:1.5px solid #c9a66b;border-radius:5px;background:linear-gradient(180deg,#4a2a24,#2b1512);color:#ffe0b2;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit; }
       .js-entry-btn:hover { border-color:#ffd43b;filter:brightness(1.1); }
     `;
@@ -121,6 +134,11 @@
     hudMeritEl = overlayEl.querySelector('#jsMerit');
     resultEl = overlayEl.querySelector('#jsResultBox');
 
+    overlayEl.querySelector('#jsBtnAuto').addEventListener('click', () => {
+      jsState.autoBattle = !jsState.autoBattle;
+      syncOrderButtons();
+      if (jsState.playerUnit) addFloat(jsState.playerUnit.x, jsState.playerUnit.y - 52, jsState.autoBattle ? '자동전투 ON' : '수동 조작', jsState.autoBattle ? '#69db7c' : '#adb5bd', 14);
+    });
     overlayEl.querySelectorAll('[data-order]').forEach(btn => {
       btn.addEventListener('click', () => {
         jsState.order = btn.dataset.order;
@@ -131,6 +149,9 @@
       });
     });
     overlayEl.querySelector('#jsBtnAtk').addEventListener('click', () => performPlayerAttack());
+    overlayEl.querySelectorAll('[data-skill]').forEach(btn => {
+      btn.addEventListener('click', () => castUnitSkill(jsState.playerUnit, btn.dataset.skill));
+    });
     overlayEl.querySelector('#jsBtnExit').addEventListener('click', stopJeongsaTrial);
 
     canvas.addEventListener('touchstart', e => {
@@ -159,7 +180,12 @@
       if (!jsState.active) return;
       jsState.keys[e.code] = true;
       if (e.code === 'Space') { e.preventDefault(); performPlayerAttack(); }
-      if (e.code === 'Escape') { stopJeongsaTrial(); }
+      else if (e.code === 'KeyQ') castUnitSkill(jsState.playerUnit, 'Q');
+      else if (e.code === 'KeyE') castUnitSkill(jsState.playerUnit, 'E');
+      else if (e.code === 'KeyF') castUnitSkill(jsState.playerUnit, 'F');
+      else if (e.code === 'KeyV') castUnitSkill(jsState.playerUnit, 'V');
+      else if (e.code === 'KeyT') { jsState.autoBattle = !jsState.autoBattle; syncOrderButtons(); }
+      else if (e.code === 'Escape') { stopJeongsaTrial(); }
     });
     window.addEventListener('keyup', e => { jsState.keys[e.code] = false; });
     window.addEventListener('resize', () => { if (jsState.active) resizeCanvas(); });
@@ -173,6 +199,11 @@
   }
 
   function syncOrderButtons() {
+    const ab = overlayEl.querySelector('#jsBtnAuto');
+    if (ab) {
+      ab.classList.toggle('active', jsState.autoBattle);
+      ab.textContent = jsState.autoBattle ? '자동ON' : '자동OFF';
+    }
     overlayEl.querySelectorAll('[data-order]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.order === jsState.order);
     });
@@ -195,6 +226,9 @@
     jsState.units = [];
     jsState.slashes = [];
     jsState.floats = [];
+    jsState.waves = [];
+    jsState.effects = [];
+    jsState.telegraphs = [];
     jsState.focusTarget = null;
     jsState.playerUnit = null;
 
@@ -224,6 +258,10 @@
           maxHp,
           alive: true,
           atkCd: 0.4 + Math.random() * 0.6,
+          cdQ: isPlayer ? 0 : (1.5 + Math.random() * 3.0),
+          cdE: isPlayer ? 0 : (2.5 + Math.random() * 4.0),
+          cdF: isPlayer ? 0 : (2.0 + Math.random() * 3.5),
+          cdV: isPlayer ? 0 : (5.0 + Math.random() * 5.0),
           hitFlash: 0,
           stagger: 0,
           walkPhase: Math.random() * 6,
@@ -283,6 +321,84 @@
     }
   }
 
+  function findNearestEnemyFor(u) {
+    let target = null, bestD = 99999;
+    if (u.faction === jsState.playerFaction && jsState.order === 'FOCUS' && jsState.focusTarget && jsState.focusTarget.alive) {
+      return { target: jsState.focusTarget, dist: Math.hypot(jsState.focusTarget.x - u.x, jsState.focusTarget.y - u.y) };
+    }
+    for (const o of jsState.units) {
+      if (!o.alive || o.faction === u.faction) continue;
+      const d = Math.hypot(o.x - u.x, o.y - u.y);
+      if (d < bestD) { bestD = d; target = o; }
+    }
+    return { target, dist: bestD };
+  }
+
+  function castUnitSkill(u, code, targetOverride) {
+    if (!u || !u.alive) return false;
+    const fm = FACTION_META[u.faction];
+    const near = targetOverride ? { target: targetOverride, dist: Math.hypot(targetOverride.x - u.x, targetOverride.y - u.y) } : findNearestEnemyFor(u);
+    const tgt = near.target;
+    const aimAng = tgt ? Math.atan2(tgt.y - u.y, tgt.x - u.x) : u.angle;
+
+    if (code === 'Q') {
+      if (u.cdQ > 0) return false;
+      u.cdQ = u.isPlayer ? 5.0 : (6.5 + Math.random() * 2.5);
+      jsState.effects.push({ type: 'RING', x: u.x, y: u.y, maxR: 128, color: fm.color, life: 0.32, maxLife: 0.32 });
+      for (const o of jsState.units) {
+        if (!o.alive || o.faction === u.faction) continue;
+        if (Math.hypot(o.x - u.x, o.y - u.y) <= 128) applySafeDamage(u, o, true);
+      }
+      if (u.isPlayer) addFloat(u.x, u.y - 54, '회전참!', '#ffe066', 14);
+      return true;
+    }
+    if (code === 'E') {
+      if (u.cdE > 0) return false;
+      u.cdE = u.isPlayer ? 7.0 : (9.0 + Math.random() * 3.0);
+      const tx = tgt ? u.x + Math.cos(aimAng) * Math.min(125, near.dist) : u.x + Math.cos(u.angle) * 90;
+      const ty = tgt ? u.y + Math.sin(aimAng) * Math.min(125, near.dist) : u.y + Math.sin(u.angle) * 90;
+      u.angle = aimAng;
+      u.x = tx; u.y = ty;
+      jsState.telegraphs.push({ type: 'SLAM', caster: u, faction: u.faction, x: tx, y: ty, radius: 112, timer: 0.42, maxTimer: 0.42, color: fm.color });
+      if (u.isPlayer) addFloat(u.x, u.y - 54, '도약강타!', '#74c0fc', 14);
+      return true;
+    }
+    if (code === 'F') {
+      if (u.cdF > 0) return false;
+      u.cdF = u.isPlayer ? 4.5 : (6.0 + Math.random() * 2.5);
+      u.angle = aimAng;
+      jsState.waves.push({
+        caster: u, faction: u.faction,
+        x: u.x + Math.cos(aimAng) * 20, y: u.y + Math.sin(aimAng) * 20,
+        vx: Math.cos(aimAng) * 460, vy: Math.sin(aimAng) * 460,
+        ang: aimAng, color: fm.color, life: 0.85, hits: new Set()
+      });
+      if (u.isPlayer) addFloat(u.x, u.y - 54, '검기파!', '#a9e34b', 14);
+      return true;
+    }
+    if (code === 'V') {
+      if (u.cdV > 0) return false;
+      u.cdV = u.isPlayer ? 14.0 : (16.0 + Math.random() * 4.0);
+      jsState.telegraphs.push({ type: 'DOMAIN', caster: u, faction: u.faction, x: u.x, y: u.y, radius: 190, timer: 0.55, maxTimer: 0.55, color: fm.color });
+      if (u.isPlayer) addFloat(u.x, u.y - 58, '대광역진!', '#ffd43b', 15);
+      return true;
+    }
+    return false;
+  }
+
+  function syncSkillButtons() {
+    const p = jsState.playerUnit;
+    if (!overlayEl || !p) return;
+    const map = [['Q', '회전참', p.cdQ], ['E', '강타', p.cdE], ['F', '검기파', p.cdF], ['V', '대진', p.cdV]];
+    for (const [k, label, cd] of map) {
+      const btn = overlayEl.querySelector(`[data-skill="${k}"]`);
+      if (!btn) continue;
+      const onCd = cd > 0.05;
+      btn.classList.toggle('on-cd', onCd);
+      btn.innerHTML = onCd ? `${cd.toFixed(1)}s<small>(${k})</small>` : `${label}<small>(${k})</small>`;
+    }
+  }
+
   function showResultOverlay(ended, titleText) {
     const counts = getCounts();
     resultEl.style.display = 'block';
@@ -335,6 +451,10 @@
       const u = units[i];
       if (!u.alive) continue;
       if (u.atkCd > 0) u.atkCd -= dt;
+      if (u.cdQ > 0) u.cdQ -= dt;
+      if (u.cdE > 0) u.cdE -= dt;
+      if (u.cdF > 0) u.cdF -= dt;
+      if (u.cdV > 0) u.cdV -= dt;
       if (u.hitFlash > 0) u.hitFlash -= dt;
       if (u.stagger > 0) u.stagger -= dt;
 
@@ -351,20 +471,29 @@
           u.vx += ((mx / Math.max(1, mag)) * sp - u.vx) * 12 * dt;
           u.vy += ((my / Math.max(1, mag)) * sp * 0.78 - u.vy) * 12 * dt;
           u.angle = Math.atan2(my, mx);
-        }
-      } else if (u.stagger <= 0) {
-        let target = null, bestD = 99999;
-        if (u.faction === jsState.playerFaction && jsState.order === 'FOCUS' && jsState.focusTarget && jsState.focusTarget.alive) {
-          target = jsState.focusTarget;
-          bestD = Math.hypot(target.x - u.x, target.y - u.y);
-        } else {
-          for (let j = 0; j < units.length; j++) {
-            const o = units[j];
-            if (!o.alive || o.faction === u.faction) continue;
-            const d = Math.hypot(o.x - u.x, o.y - u.y);
-            if (d < bestD) { bestD = d; target = o; }
+        } else if (jsState.autoBattle && u.stagger <= 0) {
+          const near = findNearestEnemyFor(u);
+          if (near.target) {
+            const ang = Math.atan2(near.target.y - u.y, near.target.x - u.x);
+            u.angle = ang;
+            const holdWait = jsState.order === 'HOLD' && near.dist > 175;
+            if (!holdWait) {
+              if (near.dist > 68) {
+                u.vx += (Math.cos(ang) * 170 - u.vx) * 7 * dt;
+                u.vy += (Math.sin(ang) * 132 - u.vy) * 7 * dt;
+              }
+              if (near.dist <= 185 && u.cdV <= 0) castUnitSkill(u, 'V', near.target);
+              else if (near.dist <= 165 && u.cdE <= 0) castUnitSkill(u, 'E', near.target);
+              else if (near.dist <= 122 && u.cdQ <= 0) castUnitSkill(u, 'Q', near.target);
+              else if (near.dist <= 270 && u.cdF <= 0) castUnitSkill(u, 'F', near.target);
+              else if (near.dist <= 118 && u.atkCd <= 0) performPlayerAttack();
+            }
           }
         }
+      } else if (u.stagger <= 0) {
+        const near = findNearestEnemyFor(u);
+        const target = near.target;
+        const bestD = near.dist;
         const formationAlly = (u.faction === jsState.playerFaction && jsState.order === 'FORMATION' && jsState.playerUnit && jsState.playerUnit.alive);
         const holdOrder = (u.faction === jsState.playerFaction && jsState.order === 'HOLD' && bestD > 165);
         if (formationAlly && Math.hypot(jsState.playerUnit.x - u.x, jsState.playerUnit.y - u.y) > 95) {
@@ -382,6 +511,10 @@
         } else if (target) {
           const ang = Math.atan2(target.y - u.y, target.x - u.x);
           u.angle = ang;
+          if (u.tier === 2 && bestD <= 185 && u.cdV <= 0) castUnitSkill(u, 'V', target);
+          else if (u.tier === 2 && bestD <= 165 && u.cdE <= 0) castUnitSkill(u, 'E', target);
+          else if (u.tier >= 1 && bestD <= 265 && u.cdF <= 0) castUnitSkill(u, 'F', target);
+          else if (bestD <= 120 && u.cdQ <= 0) castUnitSkill(u, 'Q', target);
           if (bestD > 58) {
             const spd = u.role === 'FLANK' ? 140 : (u.role === 'CHARGE' ? 128 : 112);
             u.vx += (Math.cos(ang) * spd - u.vx) * 6 * dt;
@@ -389,7 +522,7 @@
           } else if (u.atkCd <= 0) {
             u.atkCd = 0.78 + Math.random() * 0.35;
             jsState.slashes.push({ x: u.x, y: u.y - 18, ang, color: FACTION_META[u.faction].color, life: 0.14, maxLife: 0.14 });
-            applySafeDamage(u, target, u.tier === 2 && Math.random() < 0.2);
+            applySafeDamage(u, target, false);
           }
         }
       }
@@ -423,6 +556,46 @@
       }
     }
 
+    // 예고 장판(강타/대광역진) 발동
+    for (let i = jsState.telegraphs.length - 1; i >= 0; i--) {
+      const tg = jsState.telegraphs[i];
+      tg.timer -= dt;
+      if (tg.timer <= 0) {
+        jsState.effects.push({ type: 'RING', x: tg.x, y: tg.y, maxR: tg.radius, color: tg.color, life: 0.36, maxLife: 0.36 });
+        for (const o of units) {
+          if (!o.alive) continue;
+          const d = Math.hypot(o.x - tg.x, o.y - tg.y);
+          if (d > tg.radius) continue;
+          if (o.faction !== tg.faction) {
+            if (tg.caster) applySafeDamage(tg.caster, o, true);
+          } else if (tg.type === 'DOMAIN') {
+            o.hp = Math.min(o.maxHp, o.hp + Math.round(o.maxHp * 0.04));
+          }
+        }
+        jsState.telegraphs.splice(i, 1);
+      }
+    }
+
+    // 비행 검기파 업데이트
+    for (let i = jsState.waves.length - 1; i >= 0; i--) {
+      const w = jsState.waves[i];
+      w.x += w.vx * dt;
+      w.y += w.vy * dt;
+      w.life -= dt;
+      for (const o of units) {
+        if (!o.alive || o.faction === w.faction || w.hits.has(o.id)) continue;
+        if (Math.hypot(o.x - w.x, o.y - w.y) <= 34) {
+          w.hits.add(o.id);
+          if (w.caster) applySafeDamage(w.caster, o, true);
+        }
+      }
+      if (w.life <= 0) jsState.waves.splice(i, 1);
+    }
+
+    for (let i = jsState.effects.length - 1; i >= 0; i--) {
+      jsState.effects[i].life -= dt;
+      if (jsState.effects[i].life <= 0) jsState.effects.splice(i, 1);
+    }
     for (let i = jsState.slashes.length - 1; i >= 0; i--) {
       jsState.slashes[i].life -= dt;
       if (jsState.slashes[i].life <= 0) jsState.slashes.splice(i, 1);
@@ -432,6 +605,7 @@
       jsState.floats[i].life -= dt;
       if (jsState.floats[i].life <= 0) jsState.floats.splice(i, 1);
     }
+    syncSkillButtons();
 
     const counts = getCounts();
     hudCountsEl.innerHTML = `<span style="color:#4dabf7;">정파 ${counts.JEONGPA}</span> · <span style="color:#51cf66;">사파 ${counts.SAPA}</span> · <span style="color:#ff6b6b;">마교 ${counts.CHEONMA}</span>`;
@@ -509,6 +683,26 @@
       }
     }
 
+    // 예고 장판(강타/대광역진) 바닥 표시 — 유닛 아래 렌더링
+    for (const tg of jsState.telegraphs) {
+      const prog = 1 - Math.max(0, tg.timer / tg.maxTimer);
+      ctx.save();
+      ctx.translate(tg.x, tg.y);
+      ctx.scale(1, 0.72);
+      ctx.fillStyle = tg.type === 'DOMAIN' ? 'rgba(255,212,59,0.14)' : 'rgba(255,82,82,0.16)';
+      ctx.beginPath(); ctx.arc(0, 0, tg.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = tg.color;
+      ctx.globalAlpha = 0.22;
+      ctx.beginPath(); ctx.arc(0, 0, tg.radius * prog, 0, Math.PI * 2); ctx.fill();
+      ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = tg.color;
+      ctx.lineWidth = tg.type === 'DOMAIN' ? 4 : 3;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath(); ctx.arc(0, 0, tg.radius, 0, Math.PI * 2); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
     const sorted = [...jsState.units].filter(u => u.alive).sort((a, b) => a.y - b.y);
     for (const u of sorted) {
       const fm = FACTION_META[u.faction];
@@ -564,6 +758,36 @@
         ctx.fillStyle = '#000'; ctx.fillText(u.name, u.x + 1, by - 3);
         ctx.fillStyle = u.isPlayer ? '#ffe066' : '#f1f3f5'; ctx.fillText(u.name, u.x, by - 4);
       }
+    }
+
+    // 회전참/강타/대광역진 충격파 링
+    for (const ef of jsState.effects) {
+      const a = Math.max(0, ef.life / ef.maxLife);
+      const r = ef.maxR * (0.35 + 0.65 * (1 - a));
+      ctx.save();
+      ctx.translate(ef.x, ef.y);
+      ctx.scale(1, 0.72);
+      ctx.globalAlpha = a * 0.9;
+      ctx.strokeStyle = ef.color;
+      ctx.lineWidth = 6 * a + 2;
+      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 비행 검기파 투사체
+    for (const w of jsState.waves) {
+      const a = Math.min(1, w.life / 0.25);
+      ctx.save();
+      ctx.translate(w.x, w.y - 20);
+      ctx.rotate(w.ang);
+      ctx.globalAlpha = a * 0.92;
+      ctx.strokeStyle = w.color;
+      ctx.lineWidth = 6;
+      ctx.beginPath(); ctx.arc(0, 0, 26, -0.95, 0.95); ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(3, 0, 23, -0.8, 0.8); ctx.stroke();
+      ctx.restore();
     }
 
     for (const s of jsState.slashes) {
