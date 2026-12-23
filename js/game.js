@@ -4641,45 +4641,14 @@
     return getIsoDir4((nextSec * 45 * Math.PI) / 180);
   }
 
-  function drawEntityFrameBlended(ent, img, flipX, ax, ay, dw, dh, offY, altImg, altAlpha) {
+  // 한 프레임에 그림 한 장만 불투명하게 그린다.
+  // (보행 프레임 교차 합성 + 그림 전환 페이드를 함께 쓰면 이전 자세가 다시 나타나고 몸이 비쳐 보였음)
+  function drawEntityFrameBlended(ent, img, flipX, ax, ay, dw, dh, offY) {
     if (!img) return;
-    const baseAlpha = ctx.globalAlpha;
-    const now = state.time;
-    const blendDur = 0.11;
-    const prev = ent ? ent._prevFrame : null;
-    if (ent && prev && (prev.img !== img || prev.flipX !== flipX)) {
-      ent._fadeFrom = prev;
-      ent._fadeStart = now;
-    }
-    const fadeFrom = ent ? ent._fadeFrom : null;
-    const fadeAge = fadeFrom ? (now - (ent._fadeStart || 0)) : 99;
-    const showFade = fadeFrom && fadeFrom.img && fadeAge >= 0 && fadeAge < blendDur;
-    const curBlend = showFade ? Math.min(1, fadeAge / blendDur) : 1;
-    if (showFade) {
-      ctx.save();
-      ctx.globalAlpha = baseAlpha * (1 - curBlend * curBlend);
-      if (fadeFrom.flipX) ctx.scale(-1, 1);
-      ctx.drawImage(fadeFrom.img, -fadeFrom.dw * fadeFrom.ax, -fadeFrom.dh * fadeFrom.ay + fadeFrom.offY, fadeFrom.dw, fadeFrom.dh);
-      ctx.restore();
-    }
     ctx.save();
     if (flipX) ctx.scale(-1, 1);
-    const hasAlt = altImg && altImg !== img && altAlpha > 0.02;
-    if (hasAlt) {
-      const a0 = Math.max(0, Math.min(1, 1 - altAlpha));
-      const a1 = Math.max(0, Math.min(1, altAlpha));
-      ctx.globalAlpha = baseAlpha * curBlend * a0;
-      ctx.drawImage(img, -dw * ax, -dh * ay + offY, dw, dh);
-      ctx.globalAlpha = baseAlpha * curBlend * a1;
-      ctx.drawImage(altImg, -dw * ax, -dh * ay + offY, dw, dh);
-    } else {
-      ctx.globalAlpha = baseAlpha * curBlend;
-      ctx.drawImage(img, -dw * ax, -dh * ay + offY, dw, dh);
-    }
+    ctx.drawImage(img, -dw * ax, -dh * ay + offY, dw, dh);
     ctx.restore();
-    if (ent) {
-      ent._prevFrame = { img, flipX, ax, ay, dw, dh, offY };
-    }
   }
 
   function resolveDirPackPose(pack, ent, angle, walkPhase, isMoving, isAtkPose) {
@@ -4701,23 +4670,24 @@
       }
     }
     let frames = asArr(pack[d.key]);
+    if (isMoving && d.key === 'E') {
+      const runE = asArr(pack.RUN_E);
+      if (runE.length >= 4) frames = runE;
+    }
     if (frames.length === 0) {
       if (d.key === 'NE') frames = asArr(pack.N).length > 0 ? asArr(pack.N) : asArr(pack.E);
       else if (d.key === 'SE') frames = asArr(pack.E).length > 0 ? asArr(pack.E) : asArr(pack.S);
       else frames = asArr(pack.E);
     }
     if (frames.length === 0) frames = asArr(pack.S);
+    const isLongRun = frames.length >= 6;
     if (!isMoving || frames.length <= 1) {
-      return { img: frames[0] || null, altImg: null, altAlpha: 0, flipX: d.flip, hasMultiFrame: frames.length > 1, isIdleSprite: false };
+      return { img: frames[0] || null, altImg: null, altAlpha: 0, flipX: d.flip, hasMultiFrame: frames.length > 1, isLongRun, isIdleSprite: false };
     }
-    const p = ((walkPhase % frames.length) + frames.length) % frames.length;
+    const phaseScale = isLongRun ? (frames.length / 2.2) : 1;
+    const p = (((walkPhase * phaseScale) % frames.length) + frames.length) % frames.length;
     const i0 = Math.floor(p);
-    const i1 = (i0 + 1) % frames.length;
-    const frac = p - i0;
-    // Smoothstep crossfade on the transition half of each stride frame
-    const rawT = Math.max(0, Math.min(1, (frac - 0.35) / 0.60));
-    const altAlpha = rawT * rawT * (3 - 2 * rawT);
-    return { img: frames[i0] || frames[0] || null, altImg: frames[i1] || null, altAlpha, flipX: d.flip, hasMultiFrame: true, isIdleSprite: false };
+    return { img: frames[i0] || frames[0] || null, altImg: null, altAlpha: 0, flipX: d.flip, hasMultiFrame: true, isLongRun, isIdleSprite: false };
   }
 
   function resolveDirPackFrame(pack, angle, animPhase, isMoving, isAtkPose) {
@@ -4774,10 +4744,11 @@
     }
     ctx.restore();
 
+    const isDashing = player.dashTimer > 0;
     const stridePhase = isMoving ? player.walkAnimTime * 12 : 0;
     const swingRatio = (player.swingAnim > 0 && player.swingMax > 0) ? Math.max(0, player.swingAnim / player.swingMax) : 0;
     const heroKey = getHeroSkinKey();
-    const animKey = player.slamCastTimer > 0 ? 'slam' : ((player.swingAnim > 0 || player.whirlTimer > 0) ? 'slash' : (isMoving ? 'walk' : 'idle'));
+    const animKey = player.slamCastTimer > 0 ? 'slam' : ((player.swingAnim > 0 || player.whirlTimer > 0) ? 'slash' : ((isMoving || isDashing) ? 'walk' : 'idle'));
     const assetFrames = spriteAssets.loaded && spriteAssets[heroKey] ? spriteAssets[heroKey][animKey] : null;
     const wImg = getActiveWeaponSprite();
 
@@ -4856,13 +4827,13 @@
         : (Math.cos(player.angle) >= 0 ? 2 : 1);
       ctx.drawImage(customSheets.hero, col * fw, row * fh, fw, fh, sp.x - 42, sp.y - player.z - 84, 84, 84);
     } else if (useHero8) {
-      const rAng = typeof player.renderAngle === 'number' ? player.renderAngle : player.angle;
+      const rAng = isDashing ? player.dashAngle : (typeof player.renderAngle === 'number' ? player.renderAngle : player.angle);
       const d5 = getIsoDir5Stable(rAng);
       const cosA = Math.cos(rAng);
       if (Math.abs(cosA) > 0.22) player.facingLeft = cosA < 0;
       const mb = typeof player.moveBlend === 'number' ? player.moveBlend : (isMoving ? 1 : 0);
       const heroMoving = typeof player._isMovingSmooth === 'boolean' ? player._isMovingSmooth : isMoving;
-      let img = null, altImg = null, altAlpha = 0;
+      let img = null;
       let flipX = d5.flip;
       let hop = 0, tilt = 0, sqX = 1, sqY = 1, lungeX = 0;
       const pickDirFrames = (key, fallbackKey) => {
@@ -4879,6 +4850,7 @@
         if (activeHero8.IDLE_S && activeHero8.IDLE_S.length > 0) return activeHero8.IDLE_S[0];
         return null;
       };
+      const runEFrames = (activeHero8.RUN_E && activeHero8.RUN_E.length >= 4) ? activeHero8.RUN_E.filter(Boolean) : null;
 
       const isAtkAnim = animKey === 'slash' || animKey === 'slam';
       if (isAtkAnim) {
@@ -4901,28 +4873,34 @@
         const idleHop = breath * 0.7;
         const idleSqX = 1 - breath * 0.008;
         const idleSqY = 1 + breath * 0.014;
-        const walkFps = 5.0;
-        const stride = player.walkAnimTime * walkFps * Math.PI;
-        const walkHop = Math.sin(stride * 2) * 1.4;
-        const walkTilt = Math.sin(stride) * 0.018;
-        const walkSqX = 1 + Math.cos(stride * 2) * 0.011;
-        const walkSqY = 1 - Math.cos(stride * 2) * 0.011;
+        const useRunE = !!runEFrames && (isDashing || d5.key === 'E');
+        const walkFps = useRunE ? 12.0 : 5.0;
+        const stride = player.walkAnimTime * (useRunE ? 5.0 : walkFps) * Math.PI;
+        const walkHop = useRunE ? Math.sin(stride * 2) * 0.6 : Math.sin(stride * 2) * 1.4;
+        const walkTilt = useRunE ? 0.025 * Math.abs(cosA) : Math.sin(stride) * 0.018;
+        const walkSqX = useRunE ? 1 : (1 + Math.cos(stride * 2) * 0.011);
+        const walkSqY = useRunE ? 1 : (1 - Math.cos(stride * 2) * 0.011);
         hop = idleHop * (1 - mb) + walkHop * mb;
         tilt = walkTilt * mb;
         sqX = idleSqX * (1 - mb) + walkSqX * mb;
         sqY = idleSqY * (1 - mb) + walkSqY * mb;
 
-        if (heroMoving) {
-          const dirFrames = pickDirFrames(d5.key, 'E');
+        if (isDashing) {
+          // 경공: RUN_E 8프레임이 있으면 고속 달리기, 없으면 기존 진행 방향 달리기 자세
+          if (runEFrames) {
+            const fIdx = Math.floor((state.time * 16) % runEFrames.length);
+            img = runEFrames[fIdx] || runEFrames[0];
+          } else {
+            img = pickDirFrames(d5.key, 'E')[0];
+          }
+          hop = -3;
+          tilt = 0.2 * Math.abs(cosA);
+          sqX = 1.07; sqY = 0.95;
+        } else if (heroMoving) {
+          const dirFrames = (useRunE && runEFrames) ? runEFrames : pickDirFrames(d5.key, 'E');
           if (dirFrames.length > 1) {
             const p = ((player.walkAnimTime * walkFps) % dirFrames.length + dirFrames.length) % dirFrames.length;
-            const i0 = Math.floor(p);
-            const i1 = (i0 + 1) % dirFrames.length;
-            const frac = p - i0;
-            const rawT = Math.max(0, Math.min(1, (frac - 0.35) / 0.60));
-            img = dirFrames[i0] || dirFrames[0];
-            altImg = dirFrames[i1] || null;
-            altAlpha = rawT * rawT * (3 - 2 * rawT);
+            img = dirFrames[Math.floor(p)] || dirFrames[0];
           } else {
             img = dirFrames[0];
           }
@@ -4939,7 +4917,7 @@
         ctx.translate(sp.x + cosA * lungeX, sp.y - totalZ + hop);
         ctx.rotate(flipX ? -tilt : tilt);
         ctx.scale(sqX, sqY);
-        drawEntityFrameBlended(player, img, flipX, ax, ay, dw, dh, 8, altImg, altAlpha);
+        drawEntityFrameBlended(player, img, flipX, ax, ay, dw, dh, 8);
       }
     } else if (assetFrames && assetFrames.length > 0) {
       let frameIdx = 0;
