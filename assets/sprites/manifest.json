@@ -1377,5 +1377,151 @@
       "assets/sprites/hero8_cm_atk_windup.webp",
       "assets/sprites/hero8_cm_atk_slash.webp"
     ]
+  },
+  "hero8Anchors": {
+    "assets/sprites/hero8_s_0.webp": [
+      0.3747,
+      1.0
+    ],
+    "assets/sprites/hero8_s_1.webp": [
+      0.6248,
+      1.0
+    ],
+    "assets/sprites/hero8_se_0.webp": [
+      0.4975,
+      1.0
+    ],
+    "assets/sprites/hero8_se_1.webp": [
+      0.5032,
+      1.0
+    ],
+    "assets/sprites/hero8_e_0.webp": [
+      0.5266,
+      1.0
+    ],
+    "assets/sprites/hero8_e_1.webp": [
+      0.513,
+      1.0
+    ],
+    "assets/sprites/hero8_ne_0.webp": [
+      0.4278,
+      1.0
+    ],
+    "assets/sprites/hero8_ne_1.webp": [
+      0.4355,
+      1.0
+    ],
+    "assets/sprites/hero8_n_0.webp": [
+      0.3943,
+      1.0
+    ],
+    "assets/sprites/hero8_n_1.webp": [
+      0.3872,
+      1.0
+    ],
+    "assets/sprites/hero8_atk_windup.webp": [
+      0.4649,
+      1.0
+    ],
+    "assets/sprites/hero8_atk_slash.webp": [
+      0.3947,
+      1.0
+    ],
+    "assets/sprites/hero8_sapa_s.webp": [
+      0.6389,
+      1.0
+    ],
+    "assets/sprites/hero8_sapa_s_1.webp": [
+      0.5586,
+      0.9949
+    ],
+    "assets/sprites/hero8_sapa_se.webp": [
+      0.5018,
+      0.9949
+    ],
+    "assets/sprites/hero8_sapa_se_1.webp": [
+      0.5108,
+      0.9949
+    ],
+    "assets/sprites/hero8_sapa_e.webp": [
+      0.5045,
+      0.9949
+    ],
+    "assets/sprites/hero8_sapa_e_1.webp": [
+      0.5308,
+      0.9949
+    ],
+    "assets/sprites/hero8_sapa_ne.webp": [
+      0.4453,
+      0.9949
+    ],
+    "assets/sprites/hero8_sapa_ne_1.webp": [
+      0.43,
+      0.9949
+    ],
+    "assets/sprites/hero8_sapa_n_0.webp": [
+      0.3696,
+      0.9949
+    ],
+    "assets/sprites/hero8_sapa_n_1.webp": [
+      0.3706,
+      0.9949
+    ],
+    "assets/sprites/hero8_sapa_atk_windup.webp": [
+      0.5354,
+      0.9949
+    ],
+    "assets/sprites/hero8_sapa_atk_slash.webp": [
+      0.4421,
+      0.9949
+    ],
+    "assets/sprites/hero8_cm_s_0.webp": [
+      0.5974,
+      0.9949
+    ],
+    "assets/sprites/hero8_cm_s_1.webp": [
+      0.6503,
+      0.9949
+    ],
+    "assets/sprites/hero8_cm_se_0.webp": [
+      0.4891,
+      0.9949
+    ],
+    "assets/sprites/hero8_cm_se_1.webp": [
+      0.5066,
+      0.9949
+    ],
+    "assets/sprites/hero8_cm_e_0.webp": [
+      0.4802,
+      0.9949
+    ],
+    "assets/sprites/hero8_cm_e_1.webp": [
+      0.4692,
+      0.9949
+    ],
+    "assets/sprites/hero8_cm_ne_0.webp": [
+      0.3922,
+      0.9949
+    ],
+    "assets/sprites/hero8_cm_ne_1.webp": [
+      0.3742,
+      0.9949
+    ],
+    "assets/sprites/hero8_cm_n_0.webp": [
+      0.3661,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_n_1.webp": [
+      0.3574,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_atk_windup.webp": [
+      0.5012,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_atk_slash.webp": [
+      0.4697,
+      0.9949
+    ]
   }
 }

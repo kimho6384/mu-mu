@@ -105,12 +105,19 @@
           }
         }
       }
+      const h8Anchors = manifest.hero8Anchors || {};
       for (const h8Cat of ['hero8', 'hero8_sapa', 'hero8_cm']) {
         if (!manifest[h8Cat]) continue;
         for (const [dKey, list] of Object.entries(manifest[h8Cat])) {
           spriteAssets[h8Cat][dKey] = new Array(list.length);
           list.forEach((src, i) => {
-            tasks.push(loadImg(src).then(img => { spriteAssets[h8Cat][dKey][i] = img; }));
+            tasks.push(loadImg(src).then(img => {
+              if (img && h8Anchors[src]) {
+                img._ax = h8Anchors[src][0];
+                img._ay = h8Anchors[src][1];
+              }
+              spriteAssets[h8Cat][dKey][i] = img;
+            }));
           });
         }
       }
@@ -4530,6 +4537,22 @@
     return { key: 'NE', flip: false };
   }
 
+  function getIsoDir5Stable(angle) {
+    const deg = (((angle * 180) / Math.PI) % 360 + 360) % 360;
+    const prevSec = typeof player._isoSec === 'number' ? player._isoSec : null;
+    if (prevSec !== null) {
+      const center = prevSec * 45;
+      let diff = ((deg - center + 540) % 360) - 180;
+      // 22.5° half-sector + 7° hysteresis deadband prevents boundary flicker
+      if (Math.abs(diff) <= 29.5) {
+        return getIsoDir5((prevSec * 45 * Math.PI) / 180);
+      }
+    }
+    const nextSec = Math.round(deg / 45) % 8;
+    player._isoSec = nextSec;
+    return getIsoDir5((nextSec * 45 * Math.PI) / 180);
+  }
+
   function getIsoDir4(angle) {
     const deg = (((angle * 180) / Math.PI) % 360 + 360) % 360;
     const sec = Math.round(deg / 45) % 8;
@@ -4690,9 +4713,9 @@
         : (Math.cos(player.angle) >= 0 ? 2 : 1);
       ctx.drawImage(customSheets.hero, col * fw, row * fh, fw, fh, sp.x - 42, sp.y - player.z - 84, 84, 84);
     } else if (useHero8) {
-      const d5 = getIsoDir5(player.angle);
+      const d5 = getIsoDir5Stable(player.angle);
       const cosA = Math.cos(player.angle);
-      if (Math.abs(cosA) > 0.14) player.facingLeft = cosA < 0;
+      if (Math.abs(cosA) > 0.22) player.facingLeft = cosA < 0;
       let img = null;
       let flipX = d5.flip;
       let hop = 0, tilt = 0, sqX = 1, sqY = 1, lungeX = 0;
@@ -4740,11 +4763,13 @@
         const baseScale = 0.48;
         const dw = img.width * baseScale;
         const dh = img.height * baseScale;
+        const ax = typeof img._ax === 'number' ? img._ax : 0.5;
+        const ay = typeof img._ay === 'number' ? img._ay : 1.0;
         ctx.translate(sp.x + cosA * lungeX, sp.y - totalZ + hop);
         if (flipX) ctx.scale(-1, 1);
         ctx.rotate(tilt);
         ctx.scale(sqX, sqY);
-        ctx.drawImage(img, -dw / 2, -dh + 8, dw, dh);
+        ctx.drawImage(img, -dw * ax, -dh * ay + 8, dw, dh);
       }
     } else if (assetFrames && assetFrames.length > 0) {
       let frameIdx = 0;
