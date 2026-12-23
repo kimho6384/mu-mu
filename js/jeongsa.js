@@ -28,6 +28,10 @@
     playerUnit: null,
     merit: 20,
     mode: 'FREE',
+    warGrade: null,
+    preferredSlot: 'WEAPON',
+    initialOrder: 'FREE',
+    defeatedNames: {},
     masterKills: 0,
     bossKills: 0,
     expEarned: 0,
@@ -250,24 +254,34 @@
 
     FACTION_ORDER.forEach(fk => {
       const names = (cfg.NAMES && cfg.NAMES[fk]) || ['무사'];
+      const masterList = (cfg.MASTERS && cfg.MASTERS[fk]) || [];
       const ang = baseAng[fk];
       const cx = Math.cos(ang) * 560;
       const cy = Math.sin(ang) * 380;
       for (let i = 0; i < perFac; i++) {
         const isPlayer = (fk === playerFaction && i === 0);
+        const mIdx = (fk === playerFaction) ? (i - 1) : i;
+        const mInfo = (!isPlayer && mIdx >= 0 && mIdx < masterList.length) ? masterList[mIdx] : null;
         const ringIdx = Math.floor(i / 8);
         const slotInRing = i % 8;
         const spreadA = (slotInRing / 8) * Math.PI * 2 + ringIdx * 0.4;
         const sr = isPlayer ? 0 : (54 + ringIdx * 42);
-        const tier = i === perFac - 1 ? 2 : (i >= perFac - 5 ? 1 : 0);
+        const tier = mInfo ? mInfo.tier : (i === perFac - 1 ? 2 : (i >= perFac - 5 ? 1 : 0));
         const maxHp = tier === 2 ? 1500 : (tier === 1 ? 980 : 680);
+        const displayName = isPlayer ? '나(주인공)' : (mInfo ? mInfo.name : (names[i % names.length] + (i >= names.length ? `${i - names.length + 1}` : '')));
         const u = {
           id: `${fk}_${i}`,
           faction: fk,
-          name: isPlayer ? '나(주인공)' : (names[i % names.length] + (i >= names.length ? `${i - names.length + 1}` : '')),
+          name: displayName,
+          title: mInfo ? mInfo.title : '',
+          skillName: mInfo ? mInfo.skill : '',
+          realmLabel: mInfo ? mInfo.realm : '',
+          style: mInfo ? mInfo.style : '',
+          aura: mInfo ? (mInfo.aura || 0) : 0,
+          isNamedMaster: !!mInfo,
           tier,
           isPlayer,
-          role: i % 3 === 0 ? 'CHARGE' : (i % 3 === 1 ? 'GUARD' : 'FLANK'),
+          role: mInfo && mInfo.style.includes('기습') ? 'FLANK' : (i % 3 === 0 ? 'CHARGE' : (i % 3 === 1 ? 'GUARD' : 'FLANK')),
           x: cx + Math.cos(spreadA) * sr,
           y: cy + Math.sin(spreadA) * sr * 0.72,
           vx: 0, vy: 0,
@@ -287,6 +301,9 @@
         };
         jsState.units.push(u);
         if (isPlayer) jsState.playerUnit = u;
+        if (mInfo && fk !== playerFaction && jsState.defeatedNames[mInfo.name]) {
+          addFloat(u.x, u.y - 68, `${mInfo.name}: "다시 만났구나!"`, FACTION_META[fk].color, 12);
+        }
       }
     });
   }
@@ -330,7 +347,11 @@
           jsState.expEarned += 220;
         }
       }
-      addFloat(target.x, target.y - 54, `${target.name} 탈락`, FACTION_META[target.faction].color, 13);
+      if (target.isNamedMaster && target.attackedByPlayer) {
+        jsState.defeatedNames[target.name] = true;
+      }
+      const dLabel = target.isNamedMaster && target.title ? `[${target.title}] ${target.name} 격파!` : `${target.name} 탈락`;
+      addFloat(target.x, target.y - 54, dLabel, target.isNamedMaster ? '#ffd43b' : FACTION_META[target.faction].color, target.isNamedMaster ? 15 : 13);
       if (target.isPlayer) {
         showResultOverlay(false, '탈락 — 전투 관전 중');
       }
@@ -411,6 +432,7 @@
       u.cdV = u.isPlayer ? 24.0 : (24.0 + Math.random() * 6.0);
       jsState.telegraphs.push({ type: 'DOMAIN', caster: u, faction: u.faction, x: u.x, y: u.y, radius: 190, timer: 0.60, maxTimer: 0.60, color: fm.color });
       if (u.isPlayer) addFloat(u.x, u.y - 58, '대광역진!', '#ffd43b', 15);
+      else if (u.isNamedMaster && u.skillName) addFloat(u.x, u.y - 68, `${u.name} · ${u.skillName}!`, '#ffd43b', 14);
       return true;
     }
     return false;
@@ -431,12 +453,16 @@
 
   function computeRewardSummary() {
     const won = jsState.winner === jsState.playerFaction;
-    const expGain = jsState.expEarned + 600 + (won ? 900 : 0);
-    const silverGain = 80 + jsState.merit * 3;
+    const wg = jsState.mode === 'WAR' && jsState.warGrade ? jsState.warGrade : null;
+    const warPassed = !!(wg && jsState.merit >= 100);
+    const expGain = jsState.expEarned + 600 + (won ? 900 : 0) + (warPassed ? (wg.bonusExp || 0) : 0);
+    const silverGain = 80 + jsState.merit * 3 + (warPassed ? 180 : 0);
     const stoneGain = Math.min(8, jsState.masterKills + (won ? 2 : 0));
     const lootCount = Math.min(3, (jsState.bossKills > 0 ? 1 : 0) + (jsState.masterKills >= 2 ? 1 : 0) + (jsState.merit >= 100 ? 1 : 0));
     const lootMinRar = jsState.bossKills > 0 ? 3 : 2;
-    return { mode: jsState.mode, merit: jsState.merit, expGain, silverGain, stoneGain, lootCount, lootMinRar };
+    const warRewardMinRar = warPassed ? (wg.rewardMinRar || 2) : 0;
+    const preferredSlot = (warPassed && won) ? (jsState.preferredSlot || 'WEAPON') : null;
+    return { mode: jsState.mode, merit: jsState.merit, expGain, silverGain, stoneGain, lootCount, lootMinRar, warRewardMinRar, preferredSlot };
   }
 
   function claimRewards() {
@@ -452,27 +478,45 @@
   function showResultOverlay(ended, titleText) {
     const counts = getCounts();
     const rw = computeRewardSummary();
+    const won = jsState.winner === jsState.playerFaction;
     const btLine = jsState.mode === 'BREAKTHROUGH'
       ? (jsState.merit >= 100 ? '<br><b style="color:#ffd43b;">⚡ 전공 100 달성 — 경지 돌파 성공!</b>' : `<br><span style="color:#ffa94d;">전공 부족 — 절반(${Math.floor(jsState.merit / 2)}점) 이월 후 재도전</span>`)
       : '';
+    const warPickHtml = (rw.warRewardMinRar > 0 && won)
+      ? `<div style="margin:8px 0 6px;padding:8px;border:1px solid #c9a66b;border-radius:6px;background:rgba(40,30,16,0.75);">
+          <div style="font-size:12px;color:#ffd43b;margin-bottom:5px;">🎁 ${jsState.warGrade.name} 승리 확정 보상 종류 선택 (${jsState.warGrade.rewardLabel})</div>
+          <div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;">
+            ${[['WEAPON','무기'],['ARMOR','갑옷'],['RELIC','비급'],['RING','반지'],['BOOTS','신발']].map(([sk,sl]) =>
+              `<button class="js-ord-btn js-slot-pick${jsState.preferredSlot === sk ? ' active' : ''}" data-slot="${sk}" style="padding:4px 9px;font-size:11px;">${sl}</button>`
+            ).join('')}
+          </div>
+        </div>`
+      : (rw.warRewardMinRar > 0 ? `<br><b style="color:#74c0fc;">🎁 ${jsState.warGrade.name} 확정 보상: ${jsState.warGrade.rewardLabel} (무작위)</b>` : '');
     resultEl.style.display = 'block';
     resultEl.innerHTML = `
       <div style="font-size:18px;font-weight:800;color:#ffd43b;margin-bottom:8px;">${titleText}</div>
-      <div style="font-size:13px;line-height:1.7;margin-bottom:12px;">
+      <div style="font-size:13px;line-height:1.7;margin-bottom:10px;">
         생존: <span style="color:#4dabf7;">정파 ${counts.JEONGPA}</span> · <span style="color:#51cf66;">사파 ${counts.SAPA}</span> · <span style="color:#ff6b6b;">마교 ${counts.CHEONMA}</span><br>
         획득 전공: <b style="color:#74c0fc;">${jsState.merit}/100점</b> · 고수 격파 ${jsState.masterKills}명 · 경과 ${formatTime(jsState.elapsed)}<br>
         전리품: 수련도 <b>+${rw.expGain.toLocaleString()}</b> · 은화 <b>+${rw.silverGain}</b> · 강화석 <b>+${rw.stoneGain}</b>${rw.lootCount > 0 ? ` · 장비 <b>${rw.lootCount}개</b>` : ''}${btLine}<br>
         한 방 탈락 횟수: <b style="color:${jsState.oneHitKills === 0 ? '#69db7c' : '#ff6b6b'};">${jsState.oneHitKills}회</b>
       </div>
+      ${warPickHtml}
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
         ${ended ? '' : '<button id="jsBtnSpectate" class="js-ord-btn">계속 관전</button>'}
-        <button id="jsBtnRestart" class="js-ord-btn">다시 참전</button>
+        <button id="jsBtnRestart" class="js-ord-btn">게시판 열기</button>
         <button id="jsBtnCloseRes" class="js-ord-btn" style="background:#2b5c34;border-color:#69db7c;color:#d3f9d8;">보상 정산 & 퇴장</button>
       </div>
     `;
+    resultEl.querySelectorAll('.js-slot-pick').forEach(btn => {
+      btn.onclick = () => {
+        jsState.preferredSlot = btn.dataset.slot;
+        resultEl.querySelectorAll('.js-slot-pick').forEach(b => b.classList.toggle('active', b === btn));
+      };
+    });
     const sp = resultEl.querySelector('#jsBtnSpectate');
     if (sp) sp.onclick = () => { resultEl.style.display = 'none'; };
-    resultEl.querySelector('#jsBtnRestart').onclick = () => { claimRewards(); startJeongsaTrial(jsState.playerFaction); };
+    resultEl.querySelector('#jsBtnRestart').onclick = () => { claimRewards(); stopJeongsaTrial(); openWarBoard(); };
     resultEl.querySelector('#jsBtnCloseRes').onclick = () => { claimRewards(); stopJeongsaTrial(); };
   }
 
@@ -777,15 +821,28 @@
     for (const u of sorted) {
       const fm = FACTION_META[u.faction];
       const sc = u.tier === 2 ? 0.44 : (u.tier === 1 ? 0.40 : 0.36);
-      // 그림자 + 문파 링
+      // 그림자 + 문파 링 (+ 명인 검기·강기 오라)
       ctx.save();
       ctx.translate(u.x, u.y);
       ctx.scale(1, 0.5);
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
       ctx.beginPath(); ctx.arc(0, 0, u.isPlayer ? 24 : 20, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = u.isPlayer ? '#ffe066' : fm.ring;
-      ctx.lineWidth = u.isPlayer ? 4 : 2.5;
-      ctx.beginPath(); ctx.arc(0, 0, u.isPlayer ? 26 : 21, 0, Math.PI * 2); ctx.stroke();
+      if (u.aura >= 2) {
+        ctx.strokeStyle = fm.color;
+        ctx.globalAlpha = 0.42 + 0.18 * Math.sin(jsState.elapsed * 5 + u.walkPhase);
+        ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+      } else if (u.aura === 1) {
+        ctx.strokeStyle = '#ffffff';
+        ctx.globalAlpha = 0.35;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 29, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      ctx.strokeStyle = u.isPlayer ? '#ffe066' : (u.isNamedMaster ? '#ffd43b' : fm.ring);
+      ctx.lineWidth = u.isPlayer ? 4 : (u.isNamedMaster ? 3 : 2.5);
+      ctx.beginPath(); ctx.arc(0, 0, u.isPlayer ? 26 : (u.isNamedMaster ? 23 : 21), 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
 
       const pack = jsState.sprites[u.faction];
@@ -816,17 +873,18 @@
       ctx.restore();
 
       // HP 바 & 이름
-      const bw = u.isPlayer ? 44 : 34;
+      const bw = u.isPlayer ? 44 : (u.isNamedMaster ? 42 : 34);
       const by = u.y - (u.tier === 2 ? 90 : 78);
       ctx.fillStyle = 'rgba(0,0,0,0.68)';
       ctx.fillRect(u.x - bw / 2, by, bw, 5);
       ctx.fillStyle = u.isPlayer ? '#ffe066' : fm.color;
       ctx.fillRect(u.x - bw / 2, by, bw * (u.hp / u.maxHp), 5);
-      if (u.isPlayer || u.tier >= 1) {
-        ctx.font = '700 10.5px "Noto Serif KR", sans-serif';
+      if (u.isPlayer || u.tier >= 1 || u.isNamedMaster) {
+        const label = u.isNamedMaster && u.title ? `[${u.title}] ${u.name}` : u.name;
+        ctx.font = u.isNamedMaster ? '800 10.5px "Noto Serif KR", sans-serif' : '700 10.5px "Noto Serif KR", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#000'; ctx.fillText(u.name, u.x + 1, by - 3);
-        ctx.fillStyle = u.isPlayer ? '#ffe066' : '#f1f3f5'; ctx.fillText(u.name, u.x, by - 4);
+        ctx.fillStyle = '#000'; ctx.fillText(label, u.x + 1, by - 3);
+        ctx.fillStyle = u.isPlayer ? '#ffe066' : (u.isNamedMaster ? fm.color : '#f1f3f5'); ctx.fillText(label, u.x, by - 4);
       }
     }
 
@@ -902,17 +960,23 @@
     return 'JEONGPA';
   }
 
-  function startJeongsaTrial(forceFaction) {
+  function startJeongsaTrial(forceFaction, opts) {
     buildUI();
     loadAssets();
+    closeWarBoard();
     const ps = (window.__mumuBridge && typeof window.__mumuBridge.getPlayerState === 'function')
       ? window.__mumuBridge.getPlayerState() : null;
     jsState.playerFaction = forceFaction || (ps && ps.factionKey) || detectCurrentFaction();
-    jsState.mode = (ps && ps.canBreakthrough && ps.realmIdx < 7) ? 'BREAKTHROUGH' : 'FREE';
+    const wg = (opts && opts.warGrade) ? opts.warGrade : null;
+    jsState.warGrade = wg;
+    jsState.preferredSlot = 'WEAPON';
+    if (wg) jsState.mode = 'WAR';
+    else if (opts && opts.mode) jsState.mode = opts.mode;
+    else jsState.mode = (ps && ps.canBreakthrough && ps.realmIdx < 7) ? 'BREAKTHROUGH' : 'FREE';
     jsState.active = true;
     jsState.elapsed = 0;
     jsState.arenaRadius = 920;
-    jsState.order = 'FREE';
+    jsState.order = (opts && opts.order) ? opts.order : (jsState.initialOrder || 'FREE');
     jsState.merit = (jsState.mode === 'BREAKTHROUGH' && ps && ps.carryMerit > 0) ? Math.max(20, ps.carryMerit) : 20;
     jsState.masterKills = 0;
     jsState.bossKills = 0;
@@ -926,7 +990,11 @@
     jsState.lastTs = 0;
     const total = (jsState.perFaction || 24) * 3;
     const tl = overlayEl.querySelector('#jsTitleLbl');
-    if (tl) tl.textContent = jsState.mode === 'BREAKTHROUGH' ? `⚡ 돌파전 (${total}인)` : `⚔ 정사대전 (${total}인)`;
+    if (tl) {
+      if (jsState.mode === 'WAR' && wg) tl.textContent = `🏴 ${wg.name} (${total}인)`;
+      else if (jsState.mode === 'BREAKTHROUGH') tl.textContent = `⚡ 돌파전 (${total}인)`;
+      else tl.textContent = `⚔ 정사대전 (${total}인)`;
+    }
     const sb = overlayEl.querySelector('#jsBtnScale');
     if (sb) sb.textContent = jsState.perFaction === 24 ? '48인 전환' : '72인 전환';
     resultEl.style.display = 'none';
@@ -944,6 +1012,123 @@
     if (overlayEl) overlayEl.style.display = 'none';
   }
 
+  let boardEl = null;
+  function closeWarBoard() {
+    if (boardEl) boardEl.style.display = 'none';
+  }
+
+  function openWarBoard() {
+    if (!document.getElementById('jsBoardBtnStyle')) {
+      const st = document.createElement('style');
+      st.id = 'jsBoardBtnStyle';
+      st.textContent = `
+        .js-ord-btn { padding:7px 11px;border:1.5px solid #c9a66b;border-radius:6px;background:linear-gradient(180deg,#2f281f,#1a1610);color:#f3e4bd;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap; }
+        .js-ord-btn small { font-size:10px;opacity:0.85;margin-left:2px; }
+        .js-ord-btn.active { background:linear-gradient(180deg,#2b5c34,#17361d);border-color:#69db7c;color:#d3f9d8; }
+        .js-ord-btn:disabled { cursor:not-allowed;color:#adb5bd;border-color:#6c6355;background:linear-gradient(180deg,#25221e,#181512); }
+      `;
+      document.head.appendChild(st);
+    }
+    if (!boardEl) {
+      boardEl = document.createElement('div');
+      boardEl.id = 'jsBoardModal';
+      boardEl.style.cssText = 'position:fixed;inset:0;z-index:9950;display:none;background:rgba(0,0,0,0.72);align-items:center;justify-content:center;padding:12px;font-family:"Noto Serif KR",system-ui,sans-serif;';
+      document.body.appendChild(boardEl);
+    }
+    const cfg = (typeof CONFIG !== 'undefined' && CONFIG.JEONGSA) || {};
+    const grades = cfg.WAR_GRADES || {};
+    const masters = cfg.MASTERS || {};
+    const ps = (window.__mumuBridge && typeof window.__mumuBridge.getPlayerState === 'function')
+      ? window.__mumuBridge.getPlayerState()
+      : { factionKey: detectCurrentFaction(), realmIdx: 0, realmName: '삼류', canBreakthrough: false, stones: 0, warMats: { scrolls: 0, seals: 0, bloodJade: 0 }, jeongsaCooldownUntil: 0 };
+    const wm = ps.warMats || { scrolls: 0, seals: 0, bloodJade: 0 };
+    const enemyFactions = FACTION_ORDER.filter(fk => fk !== ps.factionKey);
+    const cdRem = Math.max(0, Math.ceil(((ps.jeongsaCooldownUntil || 0) - Date.now()) / 1000));
+    const cdTxt = cdRem > 0 ? `<span style="color:#ff8787;">재선포 대기 ${Math.floor(cdRem / 60)}:${String(cdRem % 60).padStart(2, '0')}</span>` : '<span style="color:#69db7c;">선포 가능</span>';
+
+    const gradeCards = ['MINOR', 'MAJOR', 'GRAND'].map(gk => {
+      const g = grades[gk];
+      if (!g) return '';
+      const c = g.cost || {};
+      const needRealm = (ps.realmIdx || 0) < g.minRealm;
+      const lack = (wm.scrolls < (c.scrolls || 0)) || (wm.seals < (c.seals || 0)) || ((ps.stones || 0) < (c.stones || 0)) || (wm.bloodJade < (c.bloodJade || 0));
+      const blocked = needRealm || lack || cdRem > 0;
+      const costParts = [];
+      if (c.scrolls) costParts.push(`전서 조각 ${wm.scrolls}/${c.scrolls}`);
+      if (c.seals) costParts.push(`문파 인장 ${wm.seals}/${c.seals}`);
+      if (c.stones) costParts.push(`강화석 ${ps.stones || 0}/${c.stones}`);
+      if (c.bloodJade) costParts.push(`혈옥 ${wm.bloodJade}/${c.bloodJade}`);
+      const btnLabel = needRealm ? `${g.minRealmLabel} 이상` : (cdRem > 0 ? '대기중' : (lack ? '재료 부족' : '선포 & 출진'));
+      return `
+        <div style="flex:1;min-width:170px;background:rgba(28,22,16,0.94);border:1.5px solid ${g.color};border-radius:8px;padding:10px;text-align:left;">
+          <div style="font-size:15px;font-weight:800;color:${g.color};">${g.name} <span style="font-size:11px;color:#adb5bd;">(${g.minRealmLabel}+)</span></div>
+          <div style="font-size:11.5px;color:#f3e4bd;margin:4px 0;">보상: <b>${g.rewardLabel}</b> · 수련도 +${(g.bonusExp || 0).toLocaleString()}</div>
+          <div style="font-size:11px;color:#ced4da;line-height:1.45;margin-bottom:8px;">${costParts.join('<br>')}</div>
+          <button class="js-ord-btn js-declare-btn" data-grade="${gk}" style="width:100%;${blocked ? 'opacity:0.5;' : ''}" ${blocked ? 'disabled' : ''}>${btnLabel}</button>
+        </div>
+      `;
+    }).join('');
+
+    const enemyHtml = enemyFactions.map(fk => {
+      const fm = FACTION_META[fk];
+      const list = (masters[fk] || []).slice(0, 6).map(m => `<span style="font-size:11px;color:#e9ecef;">[${m.title}] ${m.name}(${m.realm})</span>`).join(' · ');
+      return `<div style="margin-top:4px;font-size:11.5px;"><b style="color:${fm.color};">${fm.short} 고수:</b> ${list}</div>`;
+    }).join('');
+
+    boardEl.innerHTML = `
+      <div style="width:100%;max-width:640px;max-height:92vh;overflow-y:auto;background:rgba(16,13,10,0.97);border:2px solid #e5c687;border-radius:10px;padding:16px 18px;color:#f5e6c8;box-shadow:0 16px 48px rgba(0,0,0,0.8);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <div style="font-size:18px;font-weight:800;color:#ffd43b;">🏴 정사대전 전쟁 선포 게시판</div>
+          <button id="jsBoardClose" class="js-ord-btn" style="padding:4px 10px;">닫기</button>
+        </div>
+        <div style="font-size:12px;background:rgba(36,29,20,0.9);border:1px solid #8c7248;border-radius:6px;padding:8px 10px;margin-bottom:10px;display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;">
+          <span>현재 경지: <b style="color:#ffd43b;">${ps.realmName}</b></span>
+          <span>✉️ 전서 <b>${wm.scrolls}</b> · 📜 인장 <b>${wm.seals}</b> · 🩸 혈옥 <b>${wm.bloodJade}</b> · 💎 강화석 <b>${ps.stones || 0}</b></span>
+          <span>${cdTxt}</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">${gradeCards}</div>
+        <div style="margin-bottom:10px;padding:8px 10px;background:rgba(28,22,16,0.75);border:1px solid #6e5a3b;border-radius:6px;">
+          <div style="font-size:12px;color:#ffe066;margin-bottom:5px;font-weight:700;">출진 첫 작전 선택</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${[['FREE','자유교전'],['HOLD','관망'],['FOCUS','합공'],['FORMATION','검진']].map(([ok,ol]) =>
+              `<button class="js-ord-btn js-init-ord${jsState.initialOrder === ok ? ' active' : ''}" data-init-order="${ok}" style="padding:5px 10px;font-size:11.5px;">${ol}</button>`
+            ).join('')}
+          </div>
+          <div style="margin-top:8px;">${enemyHtml}</div>
+        </div>
+        <div id="jsBoardMsg" style="font-size:12px;color:#ff8787;min-height:16px;margin-bottom:6px;text-align:center;"></div>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          <button id="jsBoardFreeStart" class="js-ord-btn" style="background:linear-gradient(180deg,#2b5c34,#17361d);border-color:#69db7c;color:#d3f9d8;">
+            ${ps.canBreakthrough ? '⚡ 경지 돌파전 입장 (무료)' : '⚔ 정사대전 모의전 입장 (무료)'}
+          </button>
+        </div>
+      </div>
+    `;
+    boardEl.style.display = 'flex';
+    boardEl.querySelector('#jsBoardClose').onclick = closeWarBoard;
+    boardEl.querySelectorAll('.js-init-ord').forEach(btn => {
+      btn.onclick = () => {
+        jsState.initialOrder = btn.dataset.initOrder;
+        boardEl.querySelectorAll('.js-init-ord').forEach(b => b.classList.toggle('active', b === btn));
+      };
+    });
+    boardEl.querySelectorAll('.js-declare-btn').forEach(btn => {
+      btn.onclick = () => {
+        const gk = btn.dataset.grade;
+        if (!window.__mumuBridge || typeof window.__mumuBridge.consumeJeongsaMaterials !== 'function') return;
+        const res = window.__mumuBridge.consumeJeongsaMaterials(gk);
+        if (!res.ok) {
+          boardEl.querySelector('#jsBoardMsg').textContent = res.reason || '선포 불가';
+          return;
+        }
+        startJeongsaTrial(ps.factionKey, { warGrade: res.grade, order: jsState.initialOrder });
+      };
+    });
+    boardEl.querySelector('#jsBoardFreeStart').onclick = () => {
+      startJeongsaTrial(ps.factionKey, { order: jsState.initialOrder });
+    };
+  }
+
   function injectEntryButton() {
     const panel = document.getElementById('topLeftPanel');
     if (!panel || document.getElementById('btnJeongsaTrial')) return;
@@ -957,13 +1142,14 @@
     const btn = document.createElement('button');
     btn.id = 'btnJeongsaTrial';
     btn.className = 'js-entry-btn';
-    btn.textContent = '⚔ 정사대전 (72인)';
-    btn.addEventListener('click', () => startJeongsaTrial());
+    btn.textContent = '⚔ 정사대전 게시판';
+    btn.addEventListener('click', () => openWarBoard());
     box.appendChild(btn);
   }
 
   window.startJeongsaTrial = startJeongsaTrial;
   window.stopJeongsaTrial = stopJeongsaTrial;
+  window.openJeongsaBoard = openWarBoard;
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', injectEntryButton);
   } else {

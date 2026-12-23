@@ -355,6 +355,43 @@
       HOLD_PENALTY_SEC: 75,
       MATCH_MAX_SEC: 300,
       FACTION_ORDER: ['JEONGPA', 'SAPA', 'CHEONMA'],
+      COOLDOWN_SEC: 600,
+      MATERIAL_DROPS: {
+        SCROLL_MIN_TIER: 3, SCROLL_CHANCE: 0.02,
+        SEAL_BOSS_CHANCE: 1.0,
+        BLOOD_JADE_SANCTUM_CHANCE: 0.20
+      },
+      WAR_GRADES: {
+        MINOR: { key: 'MINOR', name: '소전', minRealm: 1, minRealmLabel: '이류', cost: { scrolls: 10, seals: 1, stones: 0, bloodJade: 0 }, rewardLabel: '중급 이상 1개', rewardMinRar: 2, bonusExp: 1200, color: '#74c0fc' },
+        MAJOR: { key: 'MAJOR', name: '대전', minRealm: 3, minRealmLabel: '절정', cost: { scrolls: 20, seals: 3, stones: 10, bloodJade: 0 }, rewardLabel: '상급 이상 1개', rewardMinRar: 3, bonusExp: 3200, color: '#ffa94d' },
+        GRAND: { key: 'GRAND', name: '천하대전', minRealm: 5, minRealmLabel: '화경', cost: { scrolls: 40, seals: 6, stones: 0, bloodJade: 1 }, rewardLabel: '절세 1개', rewardMinRar: 4, bonusExp: 7200, color: '#ffd43b' }
+      },
+      MASTERS: {
+        JEONGPA: [
+          { name: '한서윤', title: '맞수',     skill: '육합검법',       realm: '성장형', style: '협공',     tier: 0, aura: 0 },
+          { name: '백서진', title: '청운검',   skill: '이십사수매화검', realm: '절정',   style: '연속공격', tier: 1, aura: 1 },
+          { name: '유설하', title: '빙심선자', skill: '태극혜검',       realm: '초절정', style: '보호반격', tier: 1, aura: 1 },
+          { name: '현허',   title: '태청도인', skill: '금강항마도',     realm: '화경',   style: '선두유지', tier: 1, aura: 2 },
+          { name: '남궁백', title: '창천검성', skill: '만검귀종',       realm: '현경',   style: '합공지휘', tier: 2, aura: 2 },
+          { name: '천무휘', title: '무림맹주', skill: '개천벽지도',     realm: '생사경', style: '아군구원', tier: 2, aura: 2 }
+        ],
+        SAPA: [
+          { name: '강무결', title: '맞수',     skill: '흑사검법',       realm: '성장형', style: '후방기습', tier: 0, aura: 0 },
+          { name: '마진패', title: '혈랑',     skill: '혈풍아비도',     realm: '절정',   style: '부상추격', tier: 1, aura: 1 },
+          { name: '당소추', title: '독수랑',   skill: '구음백골검',     realm: '초절정', style: '내공고갈', tier: 1, aura: 1 },
+          { name: '사마린', title: '흑야객',   skill: '멸혼무영검',     realm: '화경',   style: '암습이탈', tier: 1, aura: 2 },
+          { name: '염강',   title: '패왕',     skill: '패왕멸세도',     realm: '현경',   style: '광폭역전', tier: 2, aura: 2 },
+          { name: '곽천악', title: '사흑련주', skill: '수라역혈도',     realm: '생사경', style: '이간질',   tier: 2, aura: 2 }
+        ],
+        CHEONMA: [
+          { name: '적월',   title: '맞수',     skill: '혈마검법',       realm: '성장형', style: '주인공집중', tier: 0, aura: 0 },
+          { name: '묵야',   title: '귀영',     skill: '혈해무변도',     realm: '절정',   style: '중앙돌파',   tier: 1, aura: 1 },
+          { name: '적유란', title: '혈화',     skill: '만마흡성검',     realm: '초절정', style: '내공흡수',   tier: 1, aura: 1 },
+          { name: '단리혼', title: '마검',     skill: '뇌전파왕도',     realm: '화경',   style: '방어파괴',   tier: 1, aura: 2 },
+          { name: '혁련무', title: '부교주',   skill: '천마강림검',     realm: '현경',   style: '속박제압',   tier: 2, aura: 2 },
+          { name: '천위강', title: '교주',     skill: '천마멸세검',     realm: '생사경', style: '결투신청',   tier: 2, aura: 2 }
+        ]
+      },
       NAMES: {
         JEONGPA: ['한서윤', '백서진', '유설하', '현허', '남궁백', '천무휘', '이도현', '청운객', '송무진', '서하연', '윤청풍', '제갈현'],
         SAPA: ['강무결', '마진패', '당소추', '사마린', '염강', '곽천악', '흑랑객', '진무사', '야행랑', '독수인', '철혈랑', '음영객'],

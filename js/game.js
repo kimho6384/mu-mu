@@ -571,6 +571,9 @@
     zoneId: 'FIELD', bossKills: 0, trialIdx: 0,
     arenaWave: 1, bestArenaWave: 0, arenaNextTimer: 0,
     silver: 0, stones: 0,
+    warMats: { scrolls: 0, seals: 0, bloodJade: 0 },
+    jeongsaCarryMerit: 0,
+    jeongsaCooldownUntil: 0,
     slotEnh: { WEAPON: 0, ARMOR: 0, RELIC: 0, HEADBAND: 0, BRACELET: 0, RING: 0, BOOTS: 0 },
     unlockedAch: [],
     claimedEvents: [],
@@ -1098,6 +1101,9 @@
         bestArenaWave: player.bestArenaWave || 0,
         silver: player.silver || 0,
         stones: player.stones || 0,
+        warMats: { scrolls: 0, seals: 0, bloodJade: 0, ...(player.warMats || {}) },
+        jeongsaCarryMerit: player.jeongsaCarryMerit || 0,
+        jeongsaCooldownUntil: player.jeongsaCooldownUntil || 0,
         slotEnh: { ...(player.slotEnh || {}) },
         unlockedAch: Array.isArray(player.unlockedAch) ? [...player.unlockedAch] : [],
         claimedEvents: Array.isArray(player.claimedEvents) ? [...player.claimedEvents] : [],
@@ -1187,6 +1193,9 @@
     player.bestArenaWave = p.bestArenaWave || 0;
     player.silver = p.silver || 0;
     player.stones = p.stones || 0;
+    player.warMats = { scrolls: 0, seals: 0, bloodJade: 0, ...(p.warMats || {}) };
+    player.jeongsaCarryMerit = p.jeongsaCarryMerit || 0;
+    player.jeongsaCooldownUntil = p.jeongsaCooldownUntil || 0;
     player.slotEnh = { WEAPON: 0, ARMOR: 0, RELIC: 0, HEADBAND: 0, BRACELET: 0, RING: 0, BOOTS: 0, ...(p.slotEnh || {}) };
     player.unlockedAch = Array.isArray(p.unlockedAch) ? [...p.unlockedAch] : [];
     player.claimedEvents = Array.isArray(p.claimedEvents) ? [...p.claimedEvents] : [];
@@ -2042,7 +2051,7 @@
     return full.split('(')[0].split('·')[0].trim();
   }
 
-  function generateLootItem(creatureTier, isBoss = false) {
+  function generateLootItem(creatureTier, isBoss = false, opts = null) {
     const r = Math.random();
     let rarity = RARITIES.COMMON;
     if (isBoss) {
@@ -2059,9 +2068,15 @@
       // 정예(Tier 4+): 노멀 위주 유지, 상급·절세 희귀화
       rarity = r < 0.58 ? RARITIES.COMMON : (r < 0.88 ? RARITIES.RARE : (r < 0.98 ? RARITIES.EPIC : RARITIES.LEGEND));
     }
+    if (opts && opts.minRar) {
+      const rarList = [RARITIES.COMMON, RARITIES.RARE, RARITIES.EPIC, RARITIES.LEGEND];
+      const curIdx = rarList.indexOf(rarity);
+      const minIdx = Math.max(0, Math.min(3, opts.minRar - 1));
+      if (curIdx < minIdx) rarity = rarList[minIdx];
+    }
     const reqRealm = rarity.key === 'LEGEND' ? 5 : (rarity.key === 'EPIC' ? 3 : (rarity.key === 'RARE' ? 1 : 0));
     const types = ['WEAPON', 'ARMOR', 'RELIC', 'HEADBAND', 'BRACELET', 'RING', 'BOOTS'];
-    const type = types[Math.floor(Math.random() * types.length)];
+    const type = (opts && opts.slot && types.includes(opts.slot)) ? opts.slot : types[Math.floor(Math.random() * types.length)];
     const powerScale = rarity.mult * (1 + player.realmIdx * 0.24);
     const id = 'item_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
     const fKey = state.faction.key;
@@ -3236,6 +3251,19 @@
       player.silver = (player.silver || 0) + Math.round((8 + e.tier * 9) * (zone.silverMult || zone.expMult));
       if (isBoss) player.stones = (player.stones || 0) + 3;
       else if (e.tier >= 4 || Math.random() < 0.22) player.stones = (player.stones || 0) + 1;
+      if (!player.warMats) player.warMats = { scrolls: 0, seals: 0, bloodJade: 0 };
+      const md = (CONFIG.JEONGSA && CONFIG.JEONGSA.MATERIAL_DROPS) || { SCROLL_MIN_TIER: 3, SCROLL_CHANCE: 0.02, SEAL_BOSS_CHANCE: 1.0, BLOOD_JADE_SANCTUM_CHANCE: 0.20 };
+      if (isBoss && Math.random() < md.SEAL_BOSS_CHANCE) {
+        player.warMats.seals = (player.warMats.seals || 0) + 1;
+        spawnFloatingText(e.x, e.y - 68, '📜 문파 인장 +1', '#ffd43b', 16);
+      }
+      if (e.type === 'SANCTUM_BOSS' && Math.random() < md.BLOOD_JADE_SANCTUM_CHANCE) {
+        player.warMats.bloodJade = (player.warMats.bloodJade || 0) + 1;
+        spawnFloatingText(e.x, e.y - 88, '🩸 혈옥 +1', '#ff6b6b', 17);
+      } else if (e.tier >= md.SCROLL_MIN_TIER && Math.random() < md.SCROLL_CHANCE) {
+        player.warMats.scrolls = (player.warMats.scrolls || 0) + 1;
+        spawnFloatingText(e.x, e.y - 54, '✉️ 전서 조각 +1', '#74c0fc', 15);
+      }
       checkAchievements();
       advanceTutorial('KILL');
       gainMartialExp(e.tier * 12);
@@ -5975,9 +6003,10 @@
     }
     requestAnimationFrame(loop);
   }
-  // 정사대전 4단계 연동 브리지 (돌파전·전리품·전공 이월)
+  // 정사대전 4·5단계 연동 브리지 (돌파전·전리품·전공 이월·전쟁 선포 재료)
   window.__mumuBridge = {
     getPlayerState() {
+      if (!player.warMats) player.warMats = { scrolls: 0, seals: 0, bloodJade: 0 };
       return {
         started: !!state.started,
         factionKey: (state.faction && state.faction.key) || 'JEONGPA',
@@ -5986,8 +6015,36 @@
         exp: player.exp || 0,
         nextExp: player.nextExp || getNextRealmExp(player.realmIdx || 0),
         canBreakthrough: !!player.canBreakthrough,
-        carryMerit: player.jeongsaCarryMerit || 0
+        carryMerit: player.jeongsaCarryMerit || 0,
+        stones: player.stones || 0,
+        warMats: { scrolls: player.warMats.scrolls || 0, seals: player.warMats.seals || 0, bloodJade: player.warMats.bloodJade || 0 },
+        jeongsaCooldownUntil: player.jeongsaCooldownUntil || 0
       };
+    },
+    consumeJeongsaMaterials(gradeKey) {
+      const grades = (CONFIG.JEONGSA && CONFIG.JEONGSA.WAR_GRADES) || {};
+      const g = grades[gradeKey];
+      if (!g) return { ok: false, reason: '알 수 없는 등급' };
+      if ((player.realmIdx || 0) < g.minRealm) return { ok: false, reason: `${g.minRealmLabel} 경지 이상 필요` };
+      const now = Date.now();
+      if ((player.jeongsaCooldownUntil || 0) > now) {
+        const rem = Math.ceil((player.jeongsaCooldownUntil - now) / 1000);
+        return { ok: false, reason: `재선포 대기 ${Math.floor(rem / 60)}분 ${rem % 60}초` };
+      }
+      if (!player.warMats) player.warMats = { scrolls: 0, seals: 0, bloodJade: 0 };
+      const c = g.cost || {};
+      if ((player.warMats.scrolls || 0) < (c.scrolls || 0)) return { ok: false, reason: '전서 조각 부족' };
+      if ((player.warMats.seals || 0) < (c.seals || 0)) return { ok: false, reason: '문파 인장 부족' };
+      if ((player.stones || 0) < (c.stones || 0)) return { ok: false, reason: '강화석 부족' };
+      if ((player.warMats.bloodJade || 0) < (c.bloodJade || 0)) return { ok: false, reason: '혈옥 부족' };
+      player.warMats.scrolls -= (c.scrolls || 0);
+      player.warMats.seals -= (c.seals || 0);
+      player.stones = Math.max(0, (player.stones || 0) - (c.stones || 0));
+      player.warMats.bloodJade -= (c.bloodJade || 0);
+      const cdSec = (CONFIG.JEONGSA && CONFIG.JEONGSA.COOLDOWN_SEC) || 600;
+      player.jeongsaCooldownUntil = now + cdSec * 1000;
+      if (typeof saveGame === 'function') saveGame(false);
+      return { ok: true, grade: g };
     },
     applyJeongsaReward(res) {
       if (!res) return { ok: false };
@@ -6003,11 +6060,19 @@
 
       player.silver = (player.silver || 0) + silverGain;
       player.stones = (player.stones || 0) + stoneGain;
-      if (lootCount > 0 && typeof generateLootItem === 'function' && Array.isArray(player.bag)) {
+      if (!Array.isArray(player.inventory)) player.inventory = [];
+      if (typeof generateLootItem === 'function') {
+        if (res.warRewardMinRar && player.inventory.length < 24) {
+          const wItem = generateLootItem(Math.min(5, Math.max(res.warRewardMinRar, player.realmIdx + 1)), true, {
+            minRar: res.warRewardMinRar,
+            slot: res.preferredSlot || null
+          });
+          if (wItem) { player.inventory.push(wItem); itemsAdded.push(wItem.name || '선포 보상 장비'); }
+        }
         for (let i = 0; i < lootCount; i++) {
-          const item = generateLootItem(Math.min(5, Math.max(lootMinRar, player.realmIdx + 1)));
-          if (item && player.bag.length < 48) {
-            player.bag.push(item);
+          const item = generateLootItem(Math.min(5, Math.max(lootMinRar, player.realmIdx + 1)), lootMinRar >= 3, { minRar: lootMinRar });
+          if (item && player.inventory.length < 24) {
+            player.inventory.push(item);
             itemsAdded.push(item.name || '장비');
           }
         }
