@@ -290,6 +290,9 @@
         };
         jsState.units.push(u);
         if (isPlayer) jsState.playerUnit = u;
+        if (mInfo && window.MuContent && typeof window.MuContent.onMasterSeen === 'function') {
+          window.MuContent.onMasterSeen(mInfo.name);
+        }
         if (mInfo && fk !== playerFaction && jsState.defeatedNames[mInfo.name]) {
           addFloat(u.x, u.y - 68, `${mInfo.name}: "다시 만났구나!"`, FACTION_META[fk].color, 12);
         }
@@ -338,6 +341,9 @@
       }
       if (target.isNamedMaster && target.attackedByPlayer) {
         jsState.defeatedNames[target.name] = true;
+        if (window.MuContent && typeof window.MuContent.onMasterKilled === 'function') {
+          window.MuContent.onMasterKilled(target.name);
+        }
       }
       const dLabel = target.isNamedMaster && target.title ? `[${target.title}] ${target.name} 격파!` : `${target.name} 탈락`;
       addFloat(target.x, target.y - 54, dLabel, target.isNamedMaster ? '#ffd43b' : FACTION_META[target.faction].color, target.isNamedMaster ? 15 : 13);
@@ -1009,6 +1015,7 @@
     overlayEl.style.display = 'block';
     document.body.classList.add('jeongsa-active');
     window.__jeongsaActive = true;
+    if (window.MuContent && typeof window.MuContent.onEvent === 'function') window.MuContent.onEvent('JEONGSA');
     resizeCanvas();
     spawnUnits(jsState.playerFaction);
     syncOrderButtons();

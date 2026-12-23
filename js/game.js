@@ -905,6 +905,7 @@
     recalcPlayerMaxHp();
     sound.playEquip();
     checkAchievements();
+    if (window.MuContent && typeof window.MuContent.onEvent === 'function') window.MuContent.onEvent('ENHANCE');
     const lbl = MuEcon.SLOT_LABELS[slot] || slot;
     spawnFloatingText(player.x, player.y - 34, `⚒️ ${lbl} +${cost.lv + 1} 강화 성공!`, '#fcc419', 18);
     renderInventoryUI();
@@ -979,6 +980,7 @@
     recalcPlayerMaxHp();
     sound.playEquip();
     checkAchievements();
+    if (window.MuContent && typeof window.MuContent.onEvent === 'function') window.MuContent.onEvent('ENHANCE');
     spawnParticles(player.x, player.y, '#fcc419', 16, 150);
     spawnFloatingText(player.x, player.y - 44, `재련 성공: ${rolled.affixText}`, '#fcc419', 16);
     renderEconUI();
@@ -1970,8 +1972,9 @@
     const enhW = enh.WEAPON || 0, enhA = enh.ARMOR || 0, enhR = enh.RELIC || 0;
     const enhHB = enh.HEADBAND || 0, enhBR = enh.BRACELET || 0, enhRG = enh.RING || 0, enhBT = enh.BOOTS || 0;
     const ach = getAchievementBonuses();
+    const codexB = (window.MuContent && typeof window.MuContent.getBonusStats === 'function') ? window.MuContent.getBonusStats() : { atk: 0, hp: 0, crit: 0 };
     const afSum = MuEcon.calcAffixBonusSum([w, a, r, hb, br, rg, bt]);
-    const baseAtk = (w ? w.atk : 0) + (r ? (r.atk || 0) : 0) + (br ? (br.atk || 0) : 0) + afSum.atk + player.realmIdx * 9 + mStar * 3 + enhW * 8 + enhR * 4 + enhBR * 3 + ach.atk;
+    const baseAtk = (w ? w.atk : 0) + (r ? (r.atk || 0) : 0) + (br ? (br.atk || 0) : 0) + afSum.atk + player.realmIdx * 9 + mStar * 3 + enhW * 8 + enhR * 4 + enhBR * 3 + ach.atk + (codexB.atk || 0);
     const factionAtkMult = f.key === 'CHEONMA' ? 1.10 : 1.0;
     const factionDefBonus = f.key === 'JEONGPA' ? (4 + player.realmIdx) : 0;
     const factionCritBonus = f.key === 'SAPA' ? 0.06 : 0;
@@ -1980,10 +1983,10 @@
     const staminaRegenMult = f.key === 'JEONGPA' ? 1.20 : 1.0;
     return {
       bonusAtk: Math.round(baseAtk * m.atkMult * synMult * awkMult * factionAtkMult),
-      bonusHp: (a ? a.hp : 0) + (hb ? (hb.hp || 0) : 0) + afSum.hp + player.realmIdx * 36 + (player.awakened ? 180 : 0) + enhA * 28 + enhHB * 18 + ach.hp,
+      bonusHp: (a ? a.hp : 0) + (hb ? (hb.hp || 0) : 0) + afSum.hp + player.realmIdx * 36 + (player.awakened ? 180 : 0) + enhA * 28 + enhHB * 18 + ach.hp + (codexB.hp || 0),
       bonusMp: (hb ? (hb.mp || 0) : 0) + afSum.mp + player.realmIdx * 8 + enhHB * 6 + (isSimbeopMatched() ? 20 : 0),
       defense: (a ? a.def : 0) + (br ? (br.def || 0) : 0) + (bt ? (bt.def || 0) : 0) + afSum.def + player.realmIdx * 3 + factionDefBonus + enhA * 3 + enhBR * 2 + enhBT * 2 + ach.def,
-      critChance: 0.22 + factionCritBonus + weaponCritBonus + (r ? r.crit : 0) + (hb ? (hb.crit || 0) : 0) + (rg ? (rg.crit || 0) : 0) + afSum.crit + player.realmIdx * 0.025 + (player.awakened ? 0.10 : 0) + enhR * 0.008 + enhRG * 0.007 + ach.crit,
+      critChance: 0.22 + factionCritBonus + weaponCritBonus + (r ? r.crit : 0) + (hb ? (hb.crit || 0) : 0) + (rg ? (rg.crit || 0) : 0) + afSum.crit + player.realmIdx * 0.025 + (player.awakened ? 0.10 : 0) + enhR * 0.008 + enhRG * 0.007 + ach.crit + (codexB.crit || 0),
       leechHp: 4 + (r ? r.leech : 0) + (rg ? (rg.leech || 0) : 0) + Math.round(afSum.leech * 100) + Math.floor(enhRG * 0.5) + (f.key === 'SAPA' && m.kind === '도법' ? 3 : 0) + ach.leech,
       cdMult,
       staminaRegenMult,
@@ -3287,6 +3290,7 @@
       }
       checkAchievements();
       advanceTutorial('KILL');
+      if (window.MuContent && typeof window.MuContent.onEvent === 'function') window.MuContent.onEvent('KILL');
       gainMartialExp(e.tier * 12);
       if (player.realmIdx >= 8 && !player.awakened && e.tier >= 3 && player.enlightenmentKills < 3) {
         player.enlightenmentKills += 1;
@@ -6130,6 +6134,29 @@
       if (state.invOpen && typeof renderInventoryUI === 'function') renderInventoryUI();
       if (typeof saveGame === 'function') saveGame(false);
       return { ok: true, breakthroughDone, retryMeritSaved, itemsAdded };
+    },
+    getContentData() {
+      return { codex: player.codex || null, bounty: player.bounty || null, daily: player.daily || null };
+    },
+    syncContentData(data) {
+      if (!data) return;
+      if (data.codex) player.codex = data.codex;
+      if (data.bounty) player.bounty = data.bounty;
+      if (data.daily) player.daily = data.daily;
+    },
+    grantContentReward(rw) {
+      if (!rw) return;
+      if (!player.warMats) player.warMats = { scrolls: 0, seals: 0, bloodJade: 0 };
+      if (rw.silver) player.silver = (player.silver || 0) + rw.silver;
+      if (rw.stones) player.stones = (player.stones || 0) + rw.stones;
+      if (rw.potions) player.potions = Math.min(9, (player.potions || 0) + rw.potions);
+      if (rw.scrolls) player.warMats.scrolls = (player.warMats.scrolls || 0) + rw.scrolls;
+      if (rw.seals) player.warMats.seals = (player.warMats.seals || 0) + rw.seals;
+      if (rw.bloodJade) player.warMats.bloodJade = (player.warMats.bloodJade || 0) + rw.bloodJade;
+      if (typeof recalcPlayerMaxHp === 'function') recalcPlayerMaxHp();
+      if (typeof updateHUD === 'function') updateHUD(true);
+      if (typeof saveGame === 'function') saveGame(false);
+      if (state.started) spawnFloatingText(player.x, player.y - 44, '🎁 보상 수령 완료!', '#ffd43b', 16);
     }
   };
 
