@@ -1,0 +1,614 @@
+/* 정사대전 2단계 전투 시험판 (문파당 8명 · 총 24명 · 독립 캔버스 오버레이) */
+(() => {
+  'use strict';
+
+  const FACTION_META = {
+    JEONGPA: { key: 'JEONGPA', name: '정파·무림맹', short: '정파', color: '#4dabf7', ring: 'rgba(77,171,247,0.72)', spriteKey: 'hero8' },
+    SAPA:    { key: 'SAPA',    name: '사파·흑호채', short: '사파', color: '#51cf66', ring: 'rgba(81,207,102,0.72)', spriteKey: 'hero8_sapa' },
+    CHEONMA: { key: 'CHEONMA', name: '천마신교',   short: '마교', color: '#ff6b6b', ring: 'rgba(255,107,107,0.75)', spriteKey: 'hero8_cm' }
+  };
+  const FACTION_ORDER = ['JEONGPA', 'SAPA', 'CHEONMA'];
+
+  const jsState = {
+    active: false,
+    rafId: 0,
+    lastTs: 0,
+    elapsed: 0,
+    playerFaction: 'JEONGPA',
+    order: 'FREE', // FREE | HOLD | FOCUS | FORMATION
+    arenaRadius: 680,
+    minRadius: 220,
+    units: [],
+    slashes: [],
+    floats: [],
+    focusTarget: null,
+    playerUnit: null,
+    merit: 20,
+    surviveTick: 0,
+    winner: null,
+    oneHitKills: 0,
+    keys: {},
+    touchActive: false,
+    touchId: null,
+    touchStartX: 0,
+    touchStartY: 0,
+    touchDx: 0,
+    touchDy: 0,
+    sprites: {},
+    floorImg: null,
+    spritesLoaded: false
+  };
+
+  let overlayEl, canvas, ctx, hudCountsEl, hudTimerEl, hudMeritEl, resultEl;
+
+  function loadAssets() {
+    if (jsState.spritesLoaded) return;
+    jsState.spritesLoaded = true;
+    fetch('assets/sprites/manifest.json').then(r => r.json()).then(m => {
+      const anchors = m.hero8Anchors || {};
+      const floorSrc = m.sanctum && m.sanctum.ARENA_FLOOR ? m.sanctum.ARENA_FLOOR : null;
+      if (floorSrc) {
+        const fi = new Image();
+        fi.src = floorSrc;
+        fi.onload = () => { jsState.floorImg = fi; };
+      }
+      for (const fk of FACTION_ORDER) {
+        const sk = FACTION_META[fk].spriteKey;
+        const pack = m[sk];
+        if (!pack) continue;
+        jsState.sprites[fk] = {};
+        for (const [k, list] of Object.entries(pack)) {
+          const arr = Array.isArray(list) ? list : [list];
+          jsState.sprites[fk][k] = arr.map(src => {
+            const img = new Image();
+            img.src = src;
+            if (anchors[src]) { img._ax = anchors[src][0]; img._ay = anchors[src][1]; }
+            return img;
+          });
+        }
+      }
+    }).catch(() => {});
+  }
+
+  function buildUI() {
+    if (overlayEl) return;
+    overlayEl = document.createElement('div');
+    overlayEl.id = 'jeongsaOverlay';
+    overlayEl.style.cssText = 'position:fixed;inset:0;z-index:9900;display:none;background:#14120f;touch-action:none;user-select:none;font-family:"Noto Serif KR",system-ui,sans-serif;';
+    overlayEl.innerHTML = `
+      <canvas id="jeongsaCanvas" style="display:block;width:100%;height:100%;"></canvas>
+      <div id="jsTopBar" style="position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:7px 14px;background:rgba(16,13,10,0.9);border:1.5px solid #c9a66b;border-radius:8px;color:#f5e6c8;font-size:13px;font-weight:700;z-index:9910;white-space:nowrap;flex-wrap:wrap;justify-content:center;max-width:96vw;">
+        <span style="color:#ffd43b;">⚔ 정사대전 시험판 (24인)</span>
+        <span id="jsCounts">정파 8 · 사파 8 · 마교 8</span>
+        <span id="jsTimer" style="color:#a9e34b;">00:00</span>
+        <span id="jsMerit" style="color:#74c0fc;">전공 20</span>
+      </div>
+      <div id="jsOrderBar" style="position:fixed;bottom:14px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:7px 10px;background:rgba(16,13,10,0.92);border:1.5px solid #8c7248;border-radius:8px;z-index:9910;white-space:nowrap;">
+        <button data-order="HOLD" class="js-ord-btn">관망</button>
+        <button data-order="FOCUS" class="js-ord-btn">합공</button>
+        <button data-order="FORMATION" class="js-ord-btn">검진</button>
+        <button id="jsBtnAtk" class="js-ord-btn" style="background:#b03a2e;border-color:#ff8787;">공격(Space)</button>
+        <button id="jsBtnExit" class="js-ord-btn" style="background:#343a40;border-color:#adb5bd;">퇴장</button>
+      </div>
+      <div id="jsResultBox" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);display:none;min-width:280px;max-width:90vw;padding:20px 24px;background:rgba(18,15,11,0.96);border:2px solid #e5c687;border-radius:10px;color:#f5e6c8;text-align:center;z-index:9920;box-shadow:0 12px 36px rgba(0,0,0,0.75);"></div>
+    `;
+    const style = document.createElement('style');
+    style.textContent = `
+      .js-ord-btn { padding:8px 13px;border:1.5px solid #c9a66b;border-radius:6px;background:linear-gradient(180deg,#2f281f,#1a1610);color:#f3e4bd;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit; }
+      .js-ord-btn.active { background:linear-gradient(180deg,#2b5c34,#17361d);border-color:#69db7c;color:#d3f9d8; }
+      .js-entry-btn { margin-top:6px;width:100%;padding:7px 10px;border:1.5px solid #c9a66b;border-radius:5px;background:linear-gradient(180deg,#4a2a24,#2b1512);color:#ffe0b2;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit; }
+      .js-entry-btn:hover { border-color:#ffd43b;filter:brightness(1.1); }
+    `;
+    document.head.appendChild(style);
+    document.body.appendChild(overlayEl);
+
+    canvas = overlayEl.querySelector('#jeongsaCanvas');
+    ctx = canvas.getContext('2d');
+    hudCountsEl = overlayEl.querySelector('#jsCounts');
+    hudTimerEl = overlayEl.querySelector('#jsTimer');
+    hudMeritEl = overlayEl.querySelector('#jsMerit');
+    resultEl = overlayEl.querySelector('#jsResultBox');
+
+    overlayEl.querySelectorAll('[data-order]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        jsState.order = btn.dataset.order;
+        if (jsState.order === 'FOCUS') pickFocusTarget();
+        syncOrderButtons();
+        const label = jsState.order === 'HOLD' ? '🛡 관망 지시!' : (jsState.order === 'FOCUS' ? '🎯 합공 지정!' : '☯ 검진 집결!');
+        if (jsState.playerUnit) addFloat(jsState.playerUnit.x, jsState.playerUnit.y - 52, label, '#ffe066', 15);
+      });
+    });
+    overlayEl.querySelector('#jsBtnAtk').addEventListener('click', () => performPlayerAttack());
+    overlayEl.querySelector('#jsBtnExit').addEventListener('click', stopJeongsaTrial);
+
+    canvas.addEventListener('touchstart', e => {
+      if (e.touches.length === 0) return;
+      const t = e.touches[0];
+      jsState.touchActive = true;
+      jsState.touchId = t.identifier;
+      jsState.touchStartX = t.clientX;
+      jsState.touchStartY = t.clientY;
+      jsState.touchDx = 0; jsState.touchDy = 0;
+    }, { passive: true });
+    canvas.addEventListener('touchmove', e => {
+      if (!jsState.touchActive) return;
+      for (const t of e.touches) {
+        if (t.identifier === jsState.touchId) {
+          const dx = t.clientX - jsState.touchStartX;
+          const dy = t.clientY - jsState.touchStartY;
+          const d = Math.hypot(dx, dy);
+          if (d > 6) { jsState.touchDx = dx / Math.max(40, d); jsState.touchDy = dy / Math.max(40, d); }
+        }
+      }
+    }, { passive: true });
+    canvas.addEventListener('touchend', () => { jsState.touchActive = false; jsState.touchDx = 0; jsState.touchDy = 0; }, { passive: true });
+
+    window.addEventListener('keydown', e => {
+      if (!jsState.active) return;
+      jsState.keys[e.code] = true;
+      if (e.code === 'Space') { e.preventDefault(); performPlayerAttack(); }
+      if (e.code === 'Escape') { stopJeongsaTrial(); }
+    });
+    window.addEventListener('keyup', e => { jsState.keys[e.code] = false; });
+    window.addEventListener('resize', () => { if (jsState.active) resizeCanvas(); });
+  }
+
+  function resizeCanvas() {
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function syncOrderButtons() {
+    overlayEl.querySelectorAll('[data-order]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.order === jsState.order);
+    });
+  }
+
+  function addFloat(x, y, text, color, size = 13) {
+    jsState.floats.push({ x, y, text, color, size, life: 0.75, maxLife: 0.75 });
+  }
+
+  function pickFocusTarget() {
+    const candidates = jsState.units.filter(u => u.alive && u.faction !== jsState.playerFaction);
+    candidates.sort((a, b) => b.tier - a.tier);
+    jsState.focusTarget = candidates[0] || null;
+  }
+
+  function spawnUnits(playerFaction) {
+    const cfg = (typeof CONFIG !== 'undefined' && CONFIG.JEONGSA) || { TRIAL_PER_FACTION: 8, ARENA_RADIUS: 680, NAMES: {} };
+    const perFac = cfg.TRIAL_PER_FACTION || 8;
+    const baseAng = { JEONGPA: -Math.PI / 2, SAPA: Math.PI / 6, CHEONMA: Math.PI * 5 / 6 };
+    jsState.units = [];
+    jsState.slashes = [];
+    jsState.floats = [];
+    jsState.focusTarget = null;
+    jsState.playerUnit = null;
+
+    FACTION_ORDER.forEach(fk => {
+      const names = (cfg.NAMES && cfg.NAMES[fk]) || ['무사'];
+      const ang = baseAng[fk];
+      const cx = Math.cos(ang) * 430;
+      const cy = Math.sin(ang) * 290;
+      for (let i = 0; i < perFac; i++) {
+        const isPlayer = (fk === playerFaction && i === 0);
+        const spreadA = (i / perFac) * Math.PI * 2;
+        const sr = isPlayer ? 0 : 62 + (i % 2) * 34;
+        const tier = i === perFac - 1 ? 2 : (i >= perFac - 3 ? 1 : 0);
+        const maxHp = tier === 2 ? 1200 : (tier === 1 ? 850 : 620);
+        const u = {
+          id: `${fk}_${i}`,
+          faction: fk,
+          name: isPlayer ? '나(주인공)' : (names[i % names.length] + (i >= names.length ? `${i}` : '')),
+          tier,
+          isPlayer,
+          role: i % 3 === 0 ? 'CHARGE' : (i % 3 === 1 ? 'GUARD' : 'FLANK'),
+          x: cx + Math.cos(spreadA) * sr,
+          y: cy + Math.sin(spreadA) * sr * 0.7,
+          vx: 0, vy: 0,
+          angle: Math.atan2(-cy, -cx),
+          hp: maxHp,
+          maxHp,
+          alive: true,
+          atkCd: 0.4 + Math.random() * 0.6,
+          hitFlash: 0,
+          stagger: 0,
+          walkPhase: Math.random() * 6,
+          attackedByPlayer: false
+        };
+        jsState.units.push(u);
+        if (isPlayer) jsState.playerUnit = u;
+      }
+    });
+  }
+
+  function applySafeDamage(attacker, target, isSkill) {
+    if (!target.alive) return;
+    const cfg = (typeof CONFIG !== 'undefined' && CONFIG.JEONGSA) || {};
+    const maxNormal = cfg.MAX_NORMAL_DMG_PCT || 0.05;
+    const maxSkill = cfg.MAX_SKILL_DMG_PCT || 0.12;
+    const capPct = isSkill ? maxSkill : maxNormal;
+    // 경지 차이에 따른 기본 피해 비율 (1~3% 일반, 최대 상한 엄격 준수)
+    const diff = (attacker.tier || 0) - (target.tier || 0);
+    const rawPct = isSkill ? Math.min(maxSkill, 0.065 + Math.max(0, diff) * 0.025) : Math.min(maxNormal, 0.014 + Math.max(0, diff) * 0.009 + (attacker.isPlayer ? 0.012 : 0));
+    const dmg = Math.max(1, Math.min(Math.floor(target.maxHp * capPct), Math.round(target.maxHp * rawPct)));
+    const wasFull = target.hp >= target.maxHp;
+    target.hp = Math.max(0, target.hp - dmg);
+    target.hitFlash = 0.12;
+    target.stagger = isSkill ? 0.16 : 0.07;
+    if (attacker.isPlayer) target.attackedByPlayer = true;
+    const ang = Math.atan2(target.y - attacker.y, target.x - attacker.x);
+    target.vx += Math.cos(ang) * (isSkill ? 140 : 65);
+    target.vy += Math.sin(ang) * (isSkill ? 140 : 65);
+    if (attacker.isPlayer || target.isPlayer) {
+      addFloat(target.x, target.y - 42, `-${dmg}`, target.isPlayer ? '#ff8787' : '#ffe066', isSkill ? 15 : 12);
+    }
+    if (target.hp <= 0) {
+      target.alive = false;
+      if (wasFull) jsState.oneHitKills += 1;
+      if (target.attackedByPlayer) {
+        jsState.merit += (target.tier > (jsState.playerUnit ? jsState.playerUnit.tier : 0)) ? 25 : 10;
+      }
+      addFloat(target.x, target.y - 54, `${target.name} 탈락`, FACTION_META[target.faction].color, 13);
+      if (target.isPlayer) {
+        showResultOverlay(false, '탈락 — 전투 관전 중');
+      }
+    }
+  }
+
+  function performPlayerAttack() {
+    const p = jsState.playerUnit;
+    if (!p || !p.alive || p.atkCd > 0) return;
+    p.atkCd = 0.34;
+    jsState.slashes.push({ x: p.x, y: p.y - 20, ang: p.angle, color: FACTION_META[p.faction].color, life: 0.18, maxLife: 0.18 });
+    for (const u of jsState.units) {
+      if (!u.alive || u.faction === p.faction) continue;
+      const d = Math.hypot(u.x - p.x, u.y - p.y);
+      if (d <= 118) {
+        applySafeDamage(p, u, false);
+      }
+    }
+  }
+
+  function showResultOverlay(ended, titleText) {
+    const counts = getCounts();
+    resultEl.style.display = 'block';
+    resultEl.innerHTML = `
+      <div style="font-size:18px;font-weight:800;color:#ffd43b;margin-bottom:8px;">${titleText}</div>
+      <div style="font-size:13px;line-height:1.7;margin-bottom:12px;">
+        생존: <span style="color:#4dabf7;">정파 ${counts.JEONGPA}</span> · <span style="color:#51cf66;">사파 ${counts.SAPA}</span> · <span style="color:#ff6b6b;">마교 ${counts.CHEONMA}</span><br>
+        획득 전공: <b style="color:#74c0fc;">${jsState.merit}점</b> · 경과 ${formatTime(jsState.elapsed)}<br>
+        한 방 탈락 횟수: <b style="color:${jsState.oneHitKills === 0 ? '#69db7c' : '#ff6b6b'};">${jsState.oneHitKills}회</b>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;">
+        ${ended ? '' : '<button id="jsBtnSpectate" class="js-ord-btn">계속 관전</button>'}
+        <button id="jsBtnRestart" class="js-ord-btn">다시 시험</button>
+        <button id="jsBtnCloseRes" class="js-ord-btn" style="background:#343a40;border-color:#adb5bd;">퇴장</button>
+      </div>
+    `;
+    const sp = resultEl.querySelector('#jsBtnSpectate');
+    if (sp) sp.onclick = () => { resultEl.style.display = 'none'; };
+    resultEl.querySelector('#jsBtnRestart').onclick = () => startJeongsaTrial(jsState.playerFaction);
+    resultEl.querySelector('#jsBtnCloseRes').onclick = stopJeongsaTrial;
+  }
+
+  function getCounts() {
+    const c = { JEONGPA: 0, SAPA: 0, CHEONMA: 0 };
+    for (const u of jsState.units) if (u.alive) c[u.faction]++;
+    return c;
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  function update(dt) {
+    if (!jsState.winner) {
+      jsState.elapsed += dt;
+      if (jsState.elapsed >= 240) {
+        const shrinkT = Math.min(1, (jsState.elapsed - 240) / 60);
+        jsState.arenaRadius = 680 - (680 - jsState.minRadius) * shrinkT;
+      }
+      if (jsState.playerUnit && jsState.playerUnit.alive) {
+        jsState.surviveTick += dt;
+        if (jsState.surviveTick >= 30) { jsState.surviveTick -= 30; jsState.merit += 5; }
+      }
+    }
+
+    const units = jsState.units;
+    for (let i = 0; i < units.length; i++) {
+      const u = units[i];
+      if (!u.alive) continue;
+      if (u.atkCd > 0) u.atkCd -= dt;
+      if (u.hitFlash > 0) u.hitFlash -= dt;
+      if (u.stagger > 0) u.stagger -= dt;
+
+      if (u.isPlayer) {
+        let mx = 0, my = 0;
+        if (jsState.keys.KeyW || jsState.keys.ArrowUp) my -= 1;
+        if (jsState.keys.KeyS || jsState.keys.ArrowDown) my += 1;
+        if (jsState.keys.KeyA || jsState.keys.ArrowLeft) mx -= 1;
+        if (jsState.keys.KeyD || jsState.keys.ArrowRight) mx += 1;
+        if (jsState.touchActive) { mx = jsState.touchDx; my = jsState.touchDy; }
+        const mag = Math.hypot(mx, my);
+        if (mag > 0.05) {
+          const sp = 215;
+          u.vx += ((mx / Math.max(1, mag)) * sp - u.vx) * 12 * dt;
+          u.vy += ((my / Math.max(1, mag)) * sp * 0.78 - u.vy) * 12 * dt;
+          u.angle = Math.atan2(my, mx);
+        }
+      } else if (u.stagger <= 0) {
+        let target = null, bestD = 99999;
+        if (u.faction === jsState.playerFaction && jsState.order === 'FOCUS' && jsState.focusTarget && jsState.focusTarget.alive) {
+          target = jsState.focusTarget;
+          bestD = Math.hypot(target.x - u.x, target.y - u.y);
+        } else {
+          for (let j = 0; j < units.length; j++) {
+            const o = units[j];
+            if (!o.alive || o.faction === u.faction) continue;
+            const d = Math.hypot(o.x - u.x, o.y - u.y);
+            if (d < bestD) { bestD = d; target = o; }
+          }
+        }
+        const formationAlly = (u.faction === jsState.playerFaction && jsState.order === 'FORMATION' && jsState.playerUnit && jsState.playerUnit.alive);
+        const holdOrder = (u.faction === jsState.playerFaction && jsState.order === 'HOLD' && bestD > 165);
+        if (formationAlly && Math.hypot(jsState.playerUnit.x - u.x, jsState.playerUnit.y - u.y) > 95) {
+          const ang = Math.atan2(jsState.playerUnit.y - u.y, jsState.playerUnit.x - u.x);
+          u.vx += (Math.cos(ang) * 145 - u.vx) * 6 * dt;
+          u.vy += (Math.sin(ang) * 110 - u.vy) * 6 * dt;
+          u.angle = ang;
+        } else if (holdOrder) {
+          const ang = Math.atan2(-u.y, -u.x);
+          const distC = Math.hypot(u.x, u.y);
+          if (distC > jsState.arenaRadius * 0.7) {
+            u.vx += (Math.cos(ang) * 80 - u.vx) * 5 * dt;
+            u.vy += (Math.sin(ang) * 60 - u.vy) * 5 * dt;
+          }
+        } else if (target) {
+          const ang = Math.atan2(target.y - u.y, target.x - u.x);
+          u.angle = ang;
+          if (bestD > 58) {
+            const spd = u.role === 'FLANK' ? 140 : (u.role === 'CHARGE' ? 128 : 112);
+            u.vx += (Math.cos(ang) * spd - u.vx) * 6 * dt;
+            u.vy += (Math.sin(ang) * spd * 0.78 - u.vy) * 6 * dt;
+          } else if (u.atkCd <= 0) {
+            u.atkCd = 0.78 + Math.random() * 0.35;
+            jsState.slashes.push({ x: u.x, y: u.y - 18, ang, color: FACTION_META[u.faction].color, life: 0.14, maxLife: 0.14 });
+            applySafeDamage(u, target, u.tier === 2 && Math.random() < 0.2);
+          }
+        }
+      }
+
+      // 경량 분리 연산
+      for (let j = i + 1; j < units.length; j++) {
+        const o = units[j];
+        if (!o.alive) continue;
+        const dx = u.x - o.x, dy = u.y - o.y;
+        const d = Math.hypot(dx, dy);
+        if (d > 0 && d < 36) {
+          const push = (36 - d) * 3.5 * dt * 10;
+          const nx = dx / d, ny = dy / d;
+          u.vx += nx * push; u.vy += ny * push;
+          o.vx -= nx * push; o.vy -= ny * push;
+        }
+      }
+
+      u.x += u.vx * dt;
+      u.y += u.vy * dt;
+      const damp = Math.pow(0.84, dt * 60);
+      u.vx *= damp; u.vy *= damp;
+      const spd = Math.hypot(u.vx, u.vy);
+      if (spd > 18) u.walkPhase += (spd * dt) / 30;
+
+      // 전장 경계 클램핑
+      const dC = Math.hypot(u.x, u.y / 0.72);
+      if (dC > jsState.arenaRadius) {
+        const s = jsState.arenaRadius / dC;
+        u.x *= s; u.y *= s;
+      }
+    }
+
+    for (let i = jsState.slashes.length - 1; i >= 0; i--) {
+      jsState.slashes[i].life -= dt;
+      if (jsState.slashes[i].life <= 0) jsState.slashes.splice(i, 1);
+    }
+    for (let i = jsState.floats.length - 1; i >= 0; i--) {
+      jsState.floats[i].y -= 26 * dt;
+      jsState.floats[i].life -= dt;
+      if (jsState.floats[i].life <= 0) jsState.floats.splice(i, 1);
+    }
+
+    const counts = getCounts();
+    hudCountsEl.innerHTML = `<span style="color:#4dabf7;">정파 ${counts.JEONGPA}</span> · <span style="color:#51cf66;">사파 ${counts.SAPA}</span> · <span style="color:#ff6b6b;">마교 ${counts.CHEONMA}</span>`;
+    hudTimerEl.textContent = formatTime(jsState.elapsed);
+    hudMeritEl.textContent = `전공 ${jsState.merit}`;
+
+    if (!jsState.winner) {
+      const aliveFactions = FACTION_ORDER.filter(fk => counts[fk] > 0);
+      if (aliveFactions.length <= 1 || jsState.elapsed >= 300) {
+        jsState.winner = aliveFactions[0] || jsState.playerFaction;
+        if (jsState.winner === jsState.playerFaction) jsState.merit += 30;
+        const wName = FACTION_META[jsState.winner].name;
+        showResultOverlay(true, `🏆 ${wName} 승리!`);
+      }
+    }
+  }
+
+  function render() {
+    const W = window.innerWidth, H = window.innerHeight;
+    ctx.fillStyle = '#171310';
+    ctx.fillRect(0, 0, W, H);
+    const cam = (jsState.playerUnit && jsState.playerUnit.alive) ? jsState.playerUnit : (jsState.units.find(u => u.alive) || { x: 0, y: 0 });
+    const ox = W / 2 - cam.x * 0.55;
+    const oy = H / 2 - cam.y * 0.55;
+
+    ctx.save();
+    ctx.translate(ox, oy);
+
+    // 전장 바닥 및 축소 경계 원
+    ctx.save();
+    ctx.scale(1, 0.72);
+    ctx.fillStyle = '#26211b';
+    ctx.beginPath(); ctx.arc(0, 0, jsState.arenaRadius, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(229,198,135,0.65)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, 0, jsState.arenaRadius, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, 0, jsState.arenaRadius * 0.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+
+    const sorted = [...jsState.units].filter(u => u.alive).sort((a, b) => a.y - b.y);
+    for (const u of sorted) {
+      const fm = FACTION_META[u.faction];
+      const sc = u.tier === 2 ? 0.44 : (u.tier === 1 ? 0.40 : 0.36);
+      // 그림자 + 문파 링
+      ctx.save();
+      ctx.translate(u.x, u.y);
+      ctx.scale(1, 0.5);
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath(); ctx.arc(0, 0, u.isPlayer ? 24 : 20, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = u.isPlayer ? '#ffe066' : fm.ring;
+      ctx.lineWidth = u.isPlayer ? 4 : 2.5;
+      ctx.beginPath(); ctx.arc(0, 0, u.isPlayer ? 26 : 21, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      const pack = jsState.sprites[u.faction];
+      const spd = Math.hypot(u.vx, u.vy);
+      let img = null, flipX = Math.cos(u.angle) < 0;
+      if (pack) {
+        const list = spd > 22
+          ? (pack.RUN_E && pack.RUN_E.length >= 4 ? pack.RUN_E : (pack.E || pack.S))
+          : (pack.IDLE_S || pack.S);
+        if (list && list.length > 0) {
+          img = list[spd > 22 ? (Math.floor(u.walkPhase * 1.4) % list.length) : 0];
+        }
+      }
+      ctx.save();
+      ctx.translate(u.x, u.y);
+      if (u.hitFlash > 0) ctx.globalAlpha = 0.62;
+      if (img && img.complete && img.naturalWidth > 0) {
+        const dw = img.naturalWidth * sc;
+        const dh = img.naturalHeight * sc;
+        const ax = typeof img._ax === 'number' ? img._ax : 0.5;
+        const ay = typeof img._ay === 'number' ? img._ay : 1.0;
+        if (flipX) ctx.scale(-1, 1);
+        ctx.drawImage(img, -dw * ax, -dh * ay + 4, dw, dh);
+      } else {
+        ctx.fillStyle = fm.color;
+        ctx.beginPath(); ctx.arc(0, -24, 14, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+
+      // HP 바 & 이름
+      const bw = u.isPlayer ? 44 : 34;
+      const by = u.y - (u.tier === 2 ? 90 : 78);
+      ctx.fillStyle = 'rgba(0,0,0,0.68)';
+      ctx.fillRect(u.x - bw / 2, by, bw, 5);
+      ctx.fillStyle = u.isPlayer ? '#ffe066' : fm.color;
+      ctx.fillRect(u.x - bw / 2, by, bw * (u.hp / u.maxHp), 5);
+      if (u.isPlayer || u.tier >= 1) {
+        ctx.font = '700 10.5px "Noto Serif KR", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000'; ctx.fillText(u.name, u.x + 1, by - 3);
+        ctx.fillStyle = u.isPlayer ? '#ffe066' : '#f1f3f5'; ctx.fillText(u.name, u.x, by - 4);
+      }
+    }
+
+    for (const s of jsState.slashes) {
+      const a = Math.max(0, s.life / s.maxLife);
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.ang);
+      ctx.globalAlpha = a * 0.85;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, 0, 44, -0.7, 0.7); ctx.stroke();
+      ctx.restore();
+    }
+
+    for (const f of jsState.floats) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, f.life / f.maxLife);
+      ctx.font = `800 ${f.size}px "Noto Serif KR", sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#000'; ctx.fillText(f.text, f.x + 1, f.y + 1);
+      ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function loop(ts) {
+    if (!jsState.active) return;
+    const dt = Math.min(0.05, Math.max(0.001, (ts - (jsState.lastTs || ts)) / 1000));
+    jsState.lastTs = ts;
+    update(dt);
+    render();
+    jsState.rafId = requestAnimationFrame(loop);
+  }
+
+  function detectCurrentFaction() {
+    const tag = document.getElementById('uiFactionTag');
+    const txt = tag ? tag.textContent : '';
+    if (txt.includes('사파')) return 'SAPA';
+    if (txt.includes('천마') || txt.includes('마교')) return 'CHEONMA';
+    return 'JEONGPA';
+  }
+
+  function startJeongsaTrial(forceFaction) {
+    buildUI();
+    loadAssets();
+    jsState.playerFaction = forceFaction || detectCurrentFaction();
+    jsState.active = true;
+    jsState.elapsed = 0;
+    jsState.arenaRadius = 680;
+    jsState.order = 'FREE';
+    jsState.merit = 20;
+    jsState.surviveTick = 0;
+    jsState.winner = null;
+    jsState.oneHitKills = 0;
+    jsState.lastTs = 0;
+    resultEl.style.display = 'none';
+    overlayEl.style.display = 'block';
+    resizeCanvas();
+    spawnUnits(jsState.playerFaction);
+    syncOrderButtons();
+    cancelAnimationFrame(jsState.rafId);
+    jsState.rafId = requestAnimationFrame(loop);
+  }
+
+  function stopJeongsaTrial() {
+    jsState.active = false;
+    cancelAnimationFrame(jsState.rafId);
+    if (overlayEl) overlayEl.style.display = 'none';
+  }
+
+  function injectEntryButton() {
+    const panel = document.getElementById('topLeftPanel');
+    if (!panel || document.getElementById('btnJeongsaTrial')) return;
+    if (!document.getElementById('jsEntryBtnStyle')) {
+      const st = document.createElement('style');
+      st.id = 'jsEntryBtnStyle';
+      st.textContent = '.js-entry-btn { margin-top:6px;width:100%;padding:7px 10px;border:1.5px solid #c9a66b;border-radius:5px;background:linear-gradient(180deg,#4a2a24,#2b1512);color:#ffe0b2;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit; } .js-entry-btn:hover { border-color:#ffd43b;filter:brightness(1.1); }';
+      document.head.appendChild(st);
+    }
+    const box = panel.querySelector('.quest-box') || panel;
+    const btn = document.createElement('button');
+    btn.id = 'btnJeongsaTrial';
+    btn.className = 'js-entry-btn';
+    btn.textContent = '⚔ 정사대전 시험판 (24인)';
+    btn.addEventListener('click', () => startJeongsaTrial());
+    box.appendChild(btn);
+  }
+
+  window.startJeongsaTrial = startJeongsaTrial;
+  window.stopJeongsaTrial = stopJeongsaTrial;
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectEntryButton);
+  } else {
+    injectEntryButton();
+  }
+})();

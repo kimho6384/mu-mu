@@ -556,10 +556,18 @@
     camera: { x: 0, y: 0 }
   };
 
+  function getNextRealmExp(realmIdx) {
+    const tbl = CONFIG.REALM_EXP_TABLE;
+    if (Array.isArray(tbl) && tbl.length > 0) {
+      return tbl[Math.min(tbl.length - 1, Math.max(0, realmIdx || 0))];
+    }
+    return 220;
+  }
+
   const player = {
     x: 0, y: 0, z: 0, vx: 0, vy: 0, angle: 0.6, radius: 20,
     hp: CONFIG.PLAYER.BASE_MAX_HP, maxHp: CONFIG.PLAYER.BASE_MAX_HP, stamina: CONFIG.PLAYER.MAX_STAMINA, maxStamina: CONFIG.PLAYER.MAX_STAMINA,
-    realmIdx: 0, questIdx: 0, exp: 0, nextExp: 220, canBreakthrough: false, potions: 3, potionCooldown: 0, meditating: false,
+    realmIdx: 0, questIdx: 0, exp: 0, nextExp: getNextRealmExp(0), canBreakthrough: false, potions: 3, potionCooldown: 0, meditating: false,
     zoneId: 'FIELD', bossKills: 0, trialIdx: 0,
     arenaWave: 1, bestArenaWave: 0, arenaNextTimer: 0,
     silver: 0, stones: 0,
@@ -1182,9 +1190,10 @@
     player.slotEnh = { WEAPON: 0, ARMOR: 0, RELIC: 0, HEADBAND: 0, BRACELET: 0, RING: 0, BOOTS: 0, ...(p.slotEnh || {}) };
     player.unlockedAch = Array.isArray(p.unlockedAch) ? [...p.unlockedAch] : [];
     player.claimedEvents = Array.isArray(p.claimedEvents) ? [...p.claimedEvents] : [];
-    player.exp = p.exp || 0;
-    player.nextExp = p.nextExp || 220;
-    player.canBreakthrough = !!p.canBreakthrough;
+    const targetNextExp = getNextRealmExp(player.realmIdx);
+    player.nextExp = targetNextExp;
+    player.exp = Math.max(0, Math.min(targetNextExp, p.exp || 0));
+    player.canBreakthrough = !!p.canBreakthrough || (player.realmIdx < 7 && player.exp >= player.nextExp);
     player.potions = typeof p.potions === 'number' ? p.potions : 3;
     player.tutorialStep = p.tutorialStep || 0;
     player.tutorialDone = !!p.tutorialDone;
@@ -1855,7 +1864,7 @@
     player.canBreakthrough = false;
     player.realmIdx = 3;
     player.exp = 0;
-    player.nextExp = Math.round(player.nextExp * 1.75 + 95);
+    player.nextExp = getNextRealmExp(player.realmIdx);
     player.chosenHighMartialId = chosenArtId;
     player.martialId = chosenArtId;
     const list = MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA;
@@ -1900,7 +1909,7 @@
     }
 
     player.canBreakthrough = false; player.realmIdx += 1; player.exp = 0;
-    player.nextExp = Math.round(player.nextExp * 1.75 + 95);
+    player.nextExp = getNextRealmExp(player.realmIdx);
 
     const list = MARTIAL_ARTS[state.faction.key] || MARTIAL_ARTS.JEONGPA;
     const curKind = getCurrentMartial().kind;
@@ -3567,10 +3576,28 @@
       }
       const dx = tx - player.x, dy = ty - player.y, dist = Math.hypot(dx, dy);
       if (dist > stopDist) {
-        const ang = Math.atan2(dy, dx);
+        let ang = Math.atan2(dy, dx);
+        player._ahUnstuckTimer = Math.max(0, (player._ahUnstuckTimer || 0) - dt);
+        player._ahCheckTimer = (player._ahCheckTimer || 0) + dt;
+        if (player._ahCheckTimer >= 0.45) {
+          const moved = Math.hypot(player.x - (player._ahLastX ?? player.x), player.y - (player._ahLastY ?? player.y));
+          if (moved < 18 && player.attackCooldown <= 0 && !isSkillBusy()) {
+            player._ahUnstuckDir = (player._ahUnstuckDir || 1) * -1;
+            player._ahUnstuckTimer = 0.75;
+          }
+          player._ahLastX = player.x;
+          player._ahLastY = player.y;
+          player._ahCheckTimer = 0;
+        }
+        if (player._ahUnstuckTimer > 0) {
+          ang += (player._ahUnstuckDir || 1) * 1.48; // ~85도 우회
+        }
         player.vx += (Math.cos(ang) * moveSpeed - player.vx) * 10 * dt;
         player.vy += (Math.sin(ang) * moveSpeed - player.vy) * 10 * dt;
         if (player.whirlTimer <= 0) player.angle = ang;
+      } else {
+        player._ahCheckTimer = 0;
+        player._ahUnstuckTimer = 0;
       }
     }
 
@@ -5555,7 +5582,7 @@
     toggleAutoHunt(false);
     state.hitstop = 0; state.shakeTime = 0; state.shakeIntensity = 0;
     Object.keys(keys).forEach(k => { keys[k] = false; });
-    player.x = 0; player.y = 0; player.z = 0; player.vx = 0; player.vy = 0; player.realmIdx = 0; player.questIdx = 0; player.exp = 0; player.nextExp = 220; player.canBreakthrough = false;
+    player.x = 0; player.y = 0; player.z = 0; player.vx = 0; player.vy = 0; player.realmIdx = 0; player.questIdx = 0; player.exp = 0; player.nextExp = getNextRealmExp(0); player.canBreakthrough = false;
     player.meditating = false;
     player.zoneId = 'FIELD'; player.bossKills = 0; player.trialIdx = 0;
     player.arenaWave = 1; player.bestArenaWave = 0; player.arenaNextTimer = 0;

@@ -338,5 +338,23 @@
         SWORD_WAVE: { COST: 28, COOLDOWN: 6.0, SPEED: 620, LIFE: 0.75, RADIUS: 26, DMG: 52 },
         SWORD_DOMAIN: { COST: 55, COOLDOWN: 18.0, DURATION: 3.0, TICK_INTERVAL: 0.38, RADIUS: 245, DMG_PER_TICK: 32, HEAL_PER_TICK: 8 }
       }
+    },
+    // 정사대전 기획안(1-2): 삼류->생사경 구간별 필요 수련도 (인덱스 0=삼류->이류 ... 6=현경->생사경)
+    REALM_EXP_TABLE: [22000, 52000, 256000, 437000, 545000, 2183000, 2919000],
+    // 정사대전 2단계 시험판 설정 (문파당 8명, 총 24명)
+    JEONGSA: {
+      TRIAL_PER_FACTION: 8,
+      ARENA_RADIUS: 680,
+      SHRINK_START_SEC: 240,
+      MIN_ARENA_RADIUS: 220,
+      MAX_NORMAL_DMG_PCT: 0.05,
+      MAX_SKILL_DMG_PCT: 0.12,
+      MATCH_MAX_SEC: 300,
+      FACTION_ORDER: ['JEONGPA', 'SAPA', 'CHEONMA'],
+      NAMES: {
+        JEONGPA: ['한서윤', '백서진', '유설하', '현허', '남궁백', '천무휘', '이도현', '청운객', '송무진', '서하연'],
+        SAPA: ['강무결', '마진패', '당소추', '사마린', '염강', '곽천악', '흑랑객', '진무사', '야행랑', '독수인'],
+        CHEONMA: ['적월', '묵야', '적유란', '단리혼', '혁련무', '천위강', '혈영객', '무영마', '파천도', '혈화랑']
+      }
     }
   };
