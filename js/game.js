@@ -3269,7 +3269,8 @@
       sx = Math.cos(angle) * dist;
       sy = Math.sin(angle) * dist;
     }
-    enemies.push({ type: typeKey, name: spec.name, tier: spec.tier, x: sx, y: sy, homeX: sx, homeY: sy, vx: 0, vy: 0, angle: Math.random() * Math.PI * 2, radius: spec.radius, hp: spec.hp, maxHp: spec.hp, speed: spec.speed, dmg: spec.dmg, expReward: spec.exp, aggroRange: spec.aggroRange, leashRange: spec.leashRange, attackRange: spec.attackRange, aiState: 'IDLE', aiTimer: 1 + Math.random() * 2, attackAngle: 0, hitFlash: 0, stunTimer: 0, animPhase: Math.random() * 6, bossPattern: 0, enraged: false, attackAnimTimer: 0 });
+    const initAng = Math.random() * Math.PI * 2;
+    enemies.push({ type: typeKey, name: spec.name, tier: spec.tier, x: sx, y: sy, homeX: sx, homeY: sy, vx: 0, vy: 0, angle: initAng, renderAngle: initAng, radius: spec.radius, hp: spec.hp, maxHp: spec.hp, speed: spec.speed, dmg: spec.dmg, expReward: spec.exp, aggroRange: spec.aggroRange, leashRange: spec.leashRange, attackRange: spec.attackRange, aiState: 'IDLE', aiTimer: 1 + Math.random() * 2, attackAngle: 0, hitFlash: 0, stunTimer: 0, animPhase: Math.random() * 6, walkPhase: Math.random() * 4, moveBlend: 0, bossPattern: 0, enraged: false, attackAnimTimer: 0 });
   }
 
   function updateLootDrops(dt) {
@@ -3447,6 +3448,18 @@
       const damp = Math.pow(0.88, dt * 60);
       e.vx *= damp; e.vy *= damp;
       resolvePropAndArenaCollision(e);
+      const animSpd = Math.hypot(e.vx, e.vy);
+      if (typeof e.renderAngle !== 'number') e.renderAngle = e.angle;
+      e.renderAngle = lerpAngle(e.renderAngle, e.angle, Math.min(1, dt * 10));
+      const wasMoving = !!e._isMovingSmooth;
+      const nowMoving = wasMoving ? animSpd > 8 : animSpd > 16;
+      e._isMovingSmooth = nowMoving;
+      const mbTarget = nowMoving ? 1 : 0;
+      e.moveBlend = (typeof e.moveBlend === 'number' ? e.moveBlend : 0) + (mbTarget - (typeof e.moveBlend === 'number' ? e.moveBlend : 0)) * Math.min(1, dt * 9);
+      if (nowMoving) {
+        const strideDiv = e.type === 'RABBIT' ? 28 : (spec.isBoss ? 44 : 38);
+        e.walkPhase = (e.walkPhase || 0) + (animSpd * dt) / strideDiv;
+      }
     }
 
     // 원거리 몬스터 & 보스 탄막 투사체 업데이트
@@ -3664,7 +3677,15 @@
     }
 
     const curMoveSpd = Math.hypot(player.vx, player.vy);
-    if (curMoveSpd > 24 && player.slamCastTimer <= 0 && player.dashTimer <= 0) {
+    const pWasMoving = !!player._isMovingSmooth;
+    const pNowMoving = player.dashTimer <= 0 && player.slamCastTimer <= 0 && (pWasMoving ? curMoveSpd > 20 : curMoveSpd > 38);
+    player._isMovingSmooth = pNowMoving;
+    const pMbTarget = pNowMoving ? 1 : 0;
+    const pMbPrev = typeof player.moveBlend === 'number' ? player.moveBlend : 0;
+    player.moveBlend = pMbPrev + (pMbTarget - pMbPrev) * Math.min(1, dt * 10);
+    if (typeof player.renderAngle !== 'number') player.renderAngle = player.angle;
+    player.renderAngle = lerpAngle(player.renderAngle, player.angle, Math.min(1, dt * 12));
+    if (curMoveSpd > 14 && player.slamCastTimer <= 0 && player.dashTimer <= 0) {
       player.walkAnimTime += dt * (curMoveSpd / 192);
       if (!player.tutorialDone && player.tutorialStep === 0 && player.tutProgress.movedDist < 1) {
         advanceTutorial('MOVE');
@@ -4571,9 +4592,14 @@
     return { key: 'NE', flip: false };
   }
 
-  function getIsoDir5Stable(angle) {
+  function lerpAngle(cur, target, t) {
+    let diff = ((target - cur + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    return cur + diff * Math.max(0, Math.min(1, t));
+  }
+
+  function getIsoDir5StableFor(ent, angle) {
     const deg = (((angle * 180) / Math.PI) % 360 + 360) % 360;
-    const prevSec = typeof player._isoSec === 'number' ? player._isoSec : null;
+    const prevSec = ent && typeof ent._isoSec === 'number' ? ent._isoSec : null;
     if (prevSec !== null) {
       const center = prevSec * 45;
       let diff = ((deg - center + 540) % 360) - 180;
@@ -4583,8 +4609,12 @@
       }
     }
     const nextSec = Math.round(deg / 45) % 8;
-    player._isoSec = nextSec;
+    if (ent) ent._isoSec = nextSec;
     return getIsoDir5((nextSec * 45 * Math.PI) / 180);
+  }
+
+  function getIsoDir5Stable(angle) {
+    return getIsoDir5StableFor(player, angle);
   }
 
   function getIsoDir4(angle) {
@@ -4596,14 +4626,80 @@
     return { key: 'E', flip: false };
   }
 
-  function resolveDirPackFrame(pack, angle, animPhase, isMoving, isAtkPose) {
+  function getIsoDir4StableFor(ent, angle) {
+    const deg = (((angle * 180) / Math.PI) % 360 + 360) % 360;
+    const prevSec = ent && typeof ent._isoSec4 === 'number' ? ent._isoSec4 : null;
+    if (prevSec !== null) {
+      const center = prevSec * 45;
+      let diff = ((deg - center + 540) % 360) - 180;
+      if (Math.abs(diff) <= 29.5) {
+        return getIsoDir4((prevSec * 45 * Math.PI) / 180);
+      }
+    }
+    const nextSec = Math.round(deg / 45) % 8;
+    if (ent) ent._isoSec4 = nextSec;
+    return getIsoDir4((nextSec * 45 * Math.PI) / 180);
+  }
+
+  function drawEntityFrameBlended(ent, img, flipX, ax, ay, dw, dh, offY, altImg, altAlpha) {
+    if (!img) return;
+    const baseAlpha = ctx.globalAlpha;
+    const now = state.time;
+    const blendDur = 0.11;
+    const prev = ent ? ent._prevFrame : null;
+    if (ent && prev && (prev.img !== img || prev.flipX !== flipX)) {
+      ent._fadeFrom = prev;
+      ent._fadeStart = now;
+    }
+    const fadeFrom = ent ? ent._fadeFrom : null;
+    const fadeAge = fadeFrom ? (now - (ent._fadeStart || 0)) : 99;
+    const showFade = fadeFrom && fadeFrom.img && fadeAge >= 0 && fadeAge < blendDur;
+    const curBlend = showFade ? Math.min(1, fadeAge / blendDur) : 1;
+    if (showFade) {
+      ctx.save();
+      ctx.globalAlpha = baseAlpha * (1 - curBlend * curBlend);
+      if (fadeFrom.flipX) ctx.scale(-1, 1);
+      ctx.drawImage(fadeFrom.img, -fadeFrom.dw * fadeFrom.ax, -fadeFrom.dh * fadeFrom.ay + fadeFrom.offY, fadeFrom.dw, fadeFrom.dh);
+      ctx.restore();
+    }
+    ctx.save();
+    if (flipX) ctx.scale(-1, 1);
+    const hasAlt = altImg && altImg !== img && altAlpha > 0.02;
+    if (hasAlt) {
+      const a0 = Math.max(0, Math.min(1, 1 - altAlpha));
+      const a1 = Math.max(0, Math.min(1, altAlpha));
+      ctx.globalAlpha = baseAlpha * curBlend * a0;
+      ctx.drawImage(img, -dw * ax, -dh * ay + offY, dw, dh);
+      ctx.globalAlpha = baseAlpha * curBlend * a1;
+      ctx.drawImage(altImg, -dw * ax, -dh * ay + offY, dw, dh);
+    } else {
+      ctx.globalAlpha = baseAlpha * curBlend;
+      ctx.drawImage(img, -dw * ax, -dh * ay + offY, dw, dh);
+    }
+    ctx.restore();
+    if (ent) {
+      ent._prevFrame = { img, flipX, ax, ay, dw, dh, offY };
+    }
+  }
+
+  function resolveDirPackPose(pack, ent, angle, walkPhase, isMoving, isAtkPose) {
     const asArr = (v) => (Array.isArray(v) ? v.filter(Boolean) : (v ? [v] : []));
     const atkArr = asArr(pack.ATK);
     if (isAtkPose && atkArr.length > 0) {
-      return { img: atkArr[0], flipX: Math.cos(angle) < 0, hasMultiFrame: atkArr.length > 1 };
+      return { img: atkArr[0], altImg: null, altAlpha: 0, flipX: Math.cos(angle) < 0, hasMultiFrame: atkArr.length > 1, isIdleSprite: false };
     }
-    const hasDiag = asArr(pack.SE).length > 0 || asArr(pack.NE).length > 0;
-    const d = hasDiag ? getIsoDir5(angle) : getIsoDir4(angle);
+    const hasDiag = asArr(pack.SE).length > 0 || asArr(pack.NE).length > 0 || asArr(pack.IDLE_SE).length > 0 || asArr(pack.IDLE_NE).length > 0;
+    const d = hasDiag ? getIsoDir5StableFor(ent, angle) : getIsoDir4StableFor(ent, angle);
+    if (!isMoving) {
+      let idleArr = asArr(pack['IDLE_' + d.key]);
+      if (idleArr.length === 0) {
+        if (d.key === 'NE') idleArr = asArr(pack.IDLE_N).length > 0 ? asArr(pack.IDLE_N) : asArr(pack.IDLE_E);
+        else if (d.key === 'SE') idleArr = asArr(pack.IDLE_E).length > 0 ? asArr(pack.IDLE_E) : asArr(pack.IDLE_S);
+      }
+      if (idleArr.length > 0) {
+        return { img: idleArr[0], altImg: null, altAlpha: 0, flipX: d.flip, hasMultiFrame: false, isIdleSprite: true };
+      }
+    }
     let frames = asArr(pack[d.key]);
     if (frames.length === 0) {
       if (d.key === 'NE') frames = asArr(pack.N).length > 0 ? asArr(pack.N) : asArr(pack.E);
@@ -4611,8 +4707,21 @@
       else frames = asArr(pack.E);
     }
     if (frames.length === 0) frames = asArr(pack.S);
-    const fIdx = (isMoving && frames.length > 1) ? (Math.floor((animPhase * 0.72) % frames.length)) : 0;
-    return { img: frames[fIdx] || frames[0] || null, flipX: d.flip, hasMultiFrame: frames.length > 1 };
+    if (!isMoving || frames.length <= 1) {
+      return { img: frames[0] || null, altImg: null, altAlpha: 0, flipX: d.flip, hasMultiFrame: frames.length > 1, isIdleSprite: false };
+    }
+    const p = ((walkPhase % frames.length) + frames.length) % frames.length;
+    const i0 = Math.floor(p);
+    const i1 = (i0 + 1) % frames.length;
+    const frac = p - i0;
+    // Smoothstep crossfade on the transition half of each stride frame
+    const rawT = Math.max(0, Math.min(1, (frac - 0.35) / 0.60));
+    const altAlpha = rawT * rawT * (3 - 2 * rawT);
+    return { img: frames[i0] || frames[0] || null, altImg: frames[i1] || null, altAlpha, flipX: d.flip, hasMultiFrame: true, isIdleSprite: false };
+  }
+
+  function resolveDirPackFrame(pack, angle, animPhase, isMoving, isAtkPose) {
+    return resolveDirPackPose(pack, null, angle, animPhase * 0.72, isMoving, isAtkPose);
   }
 
   function drawPlayerEntity() {
@@ -4747,10 +4856,13 @@
         : (Math.cos(player.angle) >= 0 ? 2 : 1);
       ctx.drawImage(customSheets.hero, col * fw, row * fh, fw, fh, sp.x - 42, sp.y - player.z - 84, 84, 84);
     } else if (useHero8) {
-      const d5 = getIsoDir5Stable(player.angle);
-      const cosA = Math.cos(player.angle);
+      const rAng = typeof player.renderAngle === 'number' ? player.renderAngle : player.angle;
+      const d5 = getIsoDir5Stable(rAng);
+      const cosA = Math.cos(rAng);
       if (Math.abs(cosA) > 0.22) player.facingLeft = cosA < 0;
-      let img = null;
+      const mb = typeof player.moveBlend === 'number' ? player.moveBlend : (isMoving ? 1 : 0);
+      const heroMoving = typeof player._isMovingSmooth === 'boolean' ? player._isMovingSmooth : isMoving;
+      let img = null, altImg = null, altAlpha = 0;
       let flipX = d5.flip;
       let hop = 0, tilt = 0, sqX = 1, sqY = 1, lungeX = 0;
       const pickDirFrames = (key, fallbackKey) => {
@@ -4759,8 +4871,17 @@
         if (activeHero8[fallbackKey] && activeHero8[fallbackKey].length > 0) return activeHero8[fallbackKey];
         return activeHero8.S;
       };
+      const pickIdleFrame = (key) => {
+        const ik = 'IDLE_' + key;
+        if (activeHero8[ik] && activeHero8[ik].length > 0) return activeHero8[ik][0];
+        if (key === 'NE' && activeHero8.IDLE_N && activeHero8.IDLE_N.length > 0) return activeHero8.IDLE_N[0];
+        if (key === 'SE' && activeHero8.IDLE_E && activeHero8.IDLE_E.length > 0) return activeHero8.IDLE_E[0];
+        if (activeHero8.IDLE_S && activeHero8.IDLE_S.length > 0) return activeHero8.IDLE_S[0];
+        return null;
+      };
 
-      if (animKey === 'slash' || animKey === 'slam') {
+      const isAtkAnim = animKey === 'slash' || animKey === 'slam';
+      if (isAtkAnim) {
         const atkPack = (activeHero8.ATK && activeHero8.ATK.length > 0) ? activeHero8.ATK : [];
         const prog = player.whirlTimer > 0
           ? ((state.time * 7) % 1)
@@ -4775,23 +4896,39 @@
         flipX = whirlFlip ? !player.facingLeft : player.facingLeft;
         if (prog < 0.36) { tilt = -0.10; sqX = 0.94; sqY = 1.06; lungeX = -4; }
         else { tilt = 0.18; sqX = 1.09; sqY = 0.93; lungeX = Math.sin(Math.min(1, prog) * Math.PI) * 12; }
-      } else if (animKey === 'walk') {
-        const dirFrames = pickDirFrames(d5.key, 'E');
-        const walkFps = 5.4;
-        const stride = player.walkAnimTime * walkFps * Math.PI;
-        const fIdx = Math.floor((player.walkAnimTime * walkFps) % dirFrames.length);
-        img = dirFrames[fIdx] || dirFrames[0];
-        hop = Math.sin(stride * 2) * 1.6;
-        tilt = Math.sin(stride) * 0.020;
-        sqX = 1 + Math.cos(stride * 2) * 0.012;
-        sqY = 1 - Math.cos(stride * 2) * 0.012;
       } else {
-        const dirFrames = pickDirFrames(d5.key, 'S');
-        img = dirFrames[0];
-        const breath = Math.sin(state.time * 2.8);
-        hop = breath * 1.4;
-        sqX = 1 - breath * 0.014;
-        sqY = 1 + breath * 0.022;
+        const breath = Math.sin(state.time * 2.4);
+        const idleHop = breath * 0.7;
+        const idleSqX = 1 - breath * 0.008;
+        const idleSqY = 1 + breath * 0.014;
+        const walkFps = 5.0;
+        const stride = player.walkAnimTime * walkFps * Math.PI;
+        const walkHop = Math.sin(stride * 2) * 1.4;
+        const walkTilt = Math.sin(stride) * 0.018;
+        const walkSqX = 1 + Math.cos(stride * 2) * 0.011;
+        const walkSqY = 1 - Math.cos(stride * 2) * 0.011;
+        hop = idleHop * (1 - mb) + walkHop * mb;
+        tilt = walkTilt * mb;
+        sqX = idleSqX * (1 - mb) + walkSqX * mb;
+        sqY = idleSqY * (1 - mb) + walkSqY * mb;
+
+        if (heroMoving) {
+          const dirFrames = pickDirFrames(d5.key, 'E');
+          if (dirFrames.length > 1) {
+            const p = ((player.walkAnimTime * walkFps) % dirFrames.length + dirFrames.length) % dirFrames.length;
+            const i0 = Math.floor(p);
+            const i1 = (i0 + 1) % dirFrames.length;
+            const frac = p - i0;
+            const rawT = Math.max(0, Math.min(1, (frac - 0.35) / 0.60));
+            img = dirFrames[i0] || dirFrames[0];
+            altImg = dirFrames[i1] || null;
+            altAlpha = rawT * rawT * (3 - 2 * rawT);
+          } else {
+            img = dirFrames[0];
+          }
+        } else {
+          img = pickIdleFrame(d5.key) || pickDirFrames(d5.key, 'S')[0];
+        }
       }
       if (img) {
         const baseScale = 0.48;
@@ -4800,10 +4937,9 @@
         const ax = typeof img._ax === 'number' ? img._ax : 0.5;
         const ay = typeof img._ay === 'number' ? img._ay : 1.0;
         ctx.translate(sp.x + cosA * lungeX, sp.y - totalZ + hop);
-        if (flipX) ctx.scale(-1, 1);
-        ctx.rotate(tilt);
+        ctx.rotate(flipX ? -tilt : tilt);
         ctx.scale(sqX, sqY);
-        ctx.drawImage(img, -dw * ax, -dh * ay + 8, dw, dh);
+        drawEntityFrameBlended(player, img, flipX, ax, ay, dw, dh, 8, altImg, altAlpha);
       }
     } else if (assetFrames && assetFrames.length > 0) {
       let frameIdx = 0;
@@ -4945,27 +5081,33 @@
     const isSingleMob = !isBoss && (dirMobPack || (mobFrames && mobFrames.length === 1));
     if (dirBossPack && dirBossPack.E) {
       const isAtkPose = e.attackAnimTimer > 0 || e.aiState === 'WINDUP';
-      const { img, flipX, hasMultiFrame } = resolveDirPackFrame(dirBossPack, e.angle, e.animPhase, isMoving, isAtkPose);
+      const rAng = typeof e.renderAngle === 'number' ? e.renderAngle : e.angle;
+      const eMoving = typeof e._isMovingSmooth === 'boolean' ? e._isMovingSmooth : isMoving;
+      const mb = typeof e.moveBlend === 'number' ? e.moveBlend : (eMoving ? 1 : 0);
+      const wPhase = typeof e.walkPhase === 'number' ? e.walkPhase : e.animPhase * 0.72;
+      const { img, altImg, altAlpha, flipX, hasMultiFrame } = resolveDirPackPose(dirBossPack, e, rAng, wPhase, eMoving, isAtkPose);
       if (img) {
-        const stride = e.animPhase * 0.85;
-        const hopAmp = hasMultiFrame ? 1.5 : 2.0;
-        const hop = isMoving ? Math.sin(stride * 2) * hopAmp : Math.sin(e.animPhase * 0.5) * 1.2;
-        let tilt = isMoving ? Math.sin(stride) * (hasMultiFrame ? 0.022 : 0.03) : 0;
-        let sqX = isMoving ? 1 + Math.cos(stride * 2) * (hasMultiFrame ? 0.012 : 0.018) : 1 - Math.sin(e.animPhase * 0.5) * 0.01;
-        let sqY = isMoving ? 1 - Math.cos(stride * 2) * (hasMultiFrame ? 0.012 : 0.018) : 1 + Math.sin(e.animPhase * 0.5) * 0.014;
+        const stride = wPhase * Math.PI;
+        const hopAmp = hasMultiFrame ? 1.3 : 1.8;
+        const breath = Math.sin(e.animPhase * 0.42);
+        const idleHop = breath * 0.65;
+        const walkHop = Math.sin(stride * 2) * hopAmp;
+        let hop = idleHop * (1 - mb) + walkHop * mb;
+        let tilt = (Math.sin(stride) * (hasMultiFrame ? 0.018 : 0.024)) * mb;
+        let sqX = (1 - breath * 0.008) * (1 - mb) + (1 + Math.cos(stride * 2) * (hasMultiFrame ? 0.010 : 0.015)) * mb;
+        let sqY = (1 + breath * 0.012) * (1 - mb) + (1 - Math.cos(stride * 2) * (hasMultiFrame ? 0.010 : 0.015)) * mb;
         let lungeX = 0;
         if (e.attackAnimTimer > 0) { tilt = 0.16; sqX = 1.09; sqY = 0.94; lungeX = 12; }
         else if (e.aiState === 'WINDUP') { tilt = -0.10; sqX = 0.95; sqY = 1.05; lungeX = -4; }
         else if (e.hitFlash > 0) { tilt = -0.12; }
         const bScale = 0.50;
         const dw = img.width * bScale, dh = img.height * bScale;
-        if (flipX) ctx.scale(-1, 1);
-        ctx.translate(lungeX, hop);
-        ctx.rotate(tilt);
+        ctx.translate(flipX ? -lungeX : lungeX, hop);
+        ctx.rotate(flipX ? -tilt : tilt);
         ctx.scale(sqX, sqY);
         if (e.enraged) ctx.filter = 'drop-shadow(0 0 12px rgba(255, 50, 50, 0.9))';
         else if (e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 10px ${spec.projColor || '#ff6b6b'})`;
-        ctx.drawImage(img, -dw / 2, -dh + 10, dw, dh);
+        drawEntityFrameBlended(e, img, flipX, 0.5, 1.0, dw, dh, 10, altImg, altAlpha);
         ctx.filter = 'none';
       }
     } else if (customBossImg && customBossImg.width > 0) {
@@ -5005,28 +5147,32 @@
       }
     } else if (dirMobPack && dirMobPack.E) {
       const isAtkPose = e.attackAnimTimer > 0 || e.aiState === 'WINDUP';
-      const { img, flipX, hasMultiFrame } = resolveDirPackFrame(dirMobPack, e.angle, e.animPhase, isMoving, isAtkPose);
+      const rAng = typeof e.renderAngle === 'number' ? e.renderAngle : e.angle;
+      const eMoving = typeof e._isMovingSmooth === 'boolean' ? e._isMovingSmooth : isMoving;
+      const mb = typeof e.moveBlend === 'number' ? e.moveBlend : (eMoving ? 1 : 0);
+      const wPhase = typeof e.walkPhase === 'number' ? e.walkPhase : e.animPhase * 0.72;
+      const { img, altImg, altAlpha, flipX, hasMultiFrame } = resolveDirPackPose(dirMobPack, e, rAng, wPhase, eMoving, isAtkPose);
       if (img) {
         const mScale = 0.46;
         const dw = img.width * mScale, dh = img.height * mScale;
-        const stride = e.animPhase * 0.85;
+        const stride = wPhase * Math.PI;
         const isRabbit = mKey === 'RABBIT';
-        const hop = isMoving
-          ? (isRabbit ? -Math.abs(Math.sin(stride * 1.3)) * 4.0 : Math.sin(stride * 2) * (hasMultiFrame ? 1.4 : 1.8))
-          : Math.sin(e.animPhase * 0.55) * 1.0;
-        let tilt = isMoving ? Math.sin(stride) * (hasMultiFrame ? 0.022 : 0.032) : 0;
-        let sqX = isMoving ? 1 + Math.cos(stride * 2) * (hasMultiFrame ? 0.01 : 0.018) : 1 - Math.sin(e.animPhase * 0.55) * 0.01;
-        let sqY = isMoving ? 1 - Math.cos(stride * 2) * (hasMultiFrame ? 0.01 : 0.018) : 1 + Math.sin(e.animPhase * 0.55) * 0.014;
+        const breath = Math.sin(e.animPhase * 0.44);
+        const idleHop = breath * 0.6;
+        const walkHop = isRabbit ? -Math.abs(Math.sin(stride)) * 3.8 : Math.sin(stride * 2) * (hasMultiFrame ? 1.2 : 1.6);
+        let hop = idleHop * (1 - mb) + walkHop * mb;
+        let tilt = (Math.sin(stride) * (hasMultiFrame ? 0.018 : 0.026)) * mb;
+        let sqX = (1 - breath * 0.008) * (1 - mb) + (1 + Math.cos(stride * 2) * (hasMultiFrame ? 0.009 : 0.015)) * mb;
+        let sqY = (1 + breath * 0.012) * (1 - mb) + (1 - Math.cos(stride * 2) * (hasMultiFrame ? 0.009 : 0.015)) * mb;
         let lungeX = 0;
         if (e.attackAnimTimer > 0) { tilt = 0.16; sqX = 1.09; sqY = 0.94; lungeX = 10; }
         else if (e.aiState === 'WINDUP') { tilt = -0.11; sqX = 0.95; sqY = 1.05; lungeX = -4; }
         else if (e.hitFlash > 0) { tilt = -0.12; }
-        if (flipX) ctx.scale(-1, 1);
-        ctx.translate(lungeX, hop);
-        ctx.rotate(tilt);
+        ctx.translate(flipX ? -lungeX : lungeX, hop);
+        ctx.rotate(flipX ? -tilt : tilt);
         ctx.scale(sqX, sqY);
         if (e.aiState === 'WINDUP') ctx.filter = `drop-shadow(0 0 8px ${spec.projColor || '#ff922b'})`;
-        ctx.drawImage(img, -dw / 2, -dh + 8, dw, dh);
+        drawEntityFrameBlended(e, img, flipX, 0.5, 1.0, dw, dh, 8, altImg, altAlpha);
         ctx.filter = 'none';
       }
     } else if (customSheets.monster) {

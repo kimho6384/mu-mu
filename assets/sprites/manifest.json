@@ -1252,6 +1252,21 @@
     "ATK": [
       "assets/sprites/hero8_atk_windup.webp",
       "assets/sprites/hero8_atk_slash.webp"
+    ],
+    "IDLE_S": [
+      "assets/sprites/hero8_idle_s.webp"
+    ],
+    "IDLE_SE": [
+      "assets/sprites/hero8_idle_se.webp"
+    ],
+    "IDLE_E": [
+      "assets/sprites/hero8_idle_e.webp"
+    ],
+    "IDLE_N": [
+      "assets/sprites/hero8_idle_n.webp"
+    ],
+    "IDLE_NE": [
+      "assets/sprites/hero8_idle_ne.webp"
     ]
   },
   "mobDir": {
@@ -1273,6 +1288,18 @@
       ],
       "ATK": [
         "assets/sprites/mob_blood_warrior_atk.webp"
+      ],
+      "IDLE_S": [
+        "assets/sprites/mob_blood_warrior_idle_s.webp"
+      ],
+      "IDLE_SE": [
+        "assets/sprites/mob_blood_warrior_idle_se.webp"
+      ],
+      "IDLE_E": [
+        "assets/sprites/mob_blood_warrior_idle_e.webp"
+      ],
+      "IDLE_N": [
+        "assets/sprites/mob_blood_warrior_idle_n.webp"
       ]
     },
     "DEMON_GUARD": {
@@ -1293,6 +1320,18 @@
       ],
       "ATK": [
         "assets/sprites/mob_demon_guard_atk.webp"
+      ],
+      "IDLE_S": [
+        "assets/sprites/mob_demon_guard_idle_s.webp"
+      ],
+      "IDLE_SE": [
+        "assets/sprites/mob_demon_guard_idle_se.webp"
+      ],
+      "IDLE_E": [
+        "assets/sprites/mob_demon_guard_idle_e.webp"
+      ],
+      "IDLE_N": [
+        "assets/sprites/mob_demon_guard_idle_n.webp"
       ]
     },
     "CROSSBOWMAN": {
@@ -1462,6 +1501,21 @@
     "ATK": [
       "assets/sprites/hero8_sapa_atk_windup.webp",
       "assets/sprites/hero8_sapa_atk_slash.webp"
+    ],
+    "IDLE_S": [
+      "assets/sprites/hero8_sapa_idle_s.webp"
+    ],
+    "IDLE_SE": [
+      "assets/sprites/hero8_sapa_idle_se.webp"
+    ],
+    "IDLE_E": [
+      "assets/sprites/hero8_sapa_idle_e.webp"
+    ],
+    "IDLE_N": [
+      "assets/sprites/hero8_sapa_idle_n.webp"
+    ],
+    "IDLE_NE": [
+      "assets/sprites/hero8_sapa_idle_ne.webp"
     ]
   },
   "hero8_cm": {
@@ -1488,6 +1542,21 @@
     "ATK": [
       "assets/sprites/hero8_cm_atk_windup.webp",
       "assets/sprites/hero8_cm_atk_slash.webp"
+    ],
+    "IDLE_S": [
+      "assets/sprites/hero8_cm_idle_s.webp"
+    ],
+    "IDLE_SE": [
+      "assets/sprites/hero8_cm_idle_se.webp"
+    ],
+    "IDLE_E": [
+      "assets/sprites/hero8_cm_idle_e.webp"
+    ],
+    "IDLE_N": [
+      "assets/sprites/hero8_cm_idle_n.webp"
+    ],
+    "IDLE_NE": [
+      "assets/sprites/hero8_cm_idle_ne.webp"
     ]
   },
   "hero8Anchors": {
@@ -1634,6 +1703,66 @@
     "assets/sprites/hero8_cm_atk_slash.webp": [
       0.4697,
       0.9949
+    ],
+    "assets/sprites/hero8_idle_s.webp": [
+      0.6653,
+      1.0
+    ],
+    "assets/sprites/hero8_idle_se.webp": [
+      0.4647,
+      1.0
+    ],
+    "assets/sprites/hero8_idle_e.webp": [
+      0.3269,
+      1.0
+    ],
+    "assets/sprites/hero8_idle_n.webp": [
+      0.3288,
+      1.0
+    ],
+    "assets/sprites/hero8_sapa_idle_s.webp": [
+      0.6512,
+      1.0
+    ],
+    "assets/sprites/hero8_sapa_idle_se.webp": [
+      0.5329,
+      1.0
+    ],
+    "assets/sprites/hero8_sapa_idle_e.webp": [
+      0.3249,
+      1.0
+    ],
+    "assets/sprites/hero8_sapa_idle_n.webp": [
+      0.3939,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_idle_s.webp": [
+      0.6584,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_idle_se.webp": [
+      0.5276,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_idle_e.webp": [
+      0.3839,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_idle_n.webp": [
+      0.3897,
+      1.0
+    ],
+    "assets/sprites/hero8_idle_ne.webp": [
+      0.3365,
+      1.0
+    ],
+    "assets/sprites/hero8_sapa_idle_ne.webp": [
+      0.3551,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_idle_ne.webp": [
+      0.3679,
+      1.0
     ]
   }
 }
