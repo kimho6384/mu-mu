@@ -6043,6 +6043,7 @@
         nextExp: player.nextExp || getNextRealmExp(player.realmIdx || 0),
         canBreakthrough: !!player.canBreakthrough,
         carryMerit: player.jeongsaCarryMerit || 0,
+        silver: player.silver || 0,
         stones: player.stones || 0,
         warMats: { scrolls: player.warMats.scrolls || 0, seals: player.warMats.seals || 0, bloodJade: player.warMats.bloodJade || 0 },
         jeongsaCooldownUntil: player.jeongsaCooldownUntil || 0

@@ -251,9 +251,24 @@
     state.sectRep = Math.max(0, (state.sectRep || 0) + amount);
   }
 
+  let killsSinceFate = 0;
+  let lastFateAt = 0;
+
   function onEvent(type) {
     ensureDailyFresh();
-    if (type === 'KILL') { state.daily.kills = (state.daily.kills || 0) + 1; addRep(2); }
+    if (type === 'KILL') {
+      state.daily.kills = (state.daily.kills || 0) + 1;
+      addRep(2);
+      if (!window.__jeongsaActive && !fateOpen) {
+        killsSinceFate++;
+        const now = Date.now();
+        if (now - lastFateAt >= 20000 && (killsSinceFate >= 25 || (killsSinceFate >= 12 && Math.random() < 0.18))) {
+          killsSinceFate = 0;
+          lastFateAt = now;
+          triggerFateEvent();
+        }
+      }
+    }
     else if (type === 'ENHANCE') { state.daily.enhances = (state.daily.enhances || 0) + 1; addRep(15); }
     else if (type === 'JEONGSA') { state.daily.jeongsa = (state.daily.jeongsa || 0) + 1; addRep(60); }
     persist();
@@ -580,12 +595,120 @@
     updateEntryBadge();
   }
 
+  const FATE_EVENTS = [
+    {
+      title: '산중 은거 고수',
+      tag: '기인 조우',
+      desc: '안개 너머로 백발 노인이 낡은 목검을 짚고 서 있다. 그의 눈빛에서 깊은 내공이 느껴진다.',
+      choices: [
+        { label: '예를 갖추고 가르침을 청한다', rewardText: '공헌도 +45 · 강화석 +2 · 은화 +120', apply() { addRep(45); grantReward({ stones: 2, silver: 120 }); return '노인이 옅게 미소 지으며 초식 한 수를 일러주었습니다.'; } },
+        { label: '비급과 보급품 거래를 청한다', rewardText: '전서 조각 +4 · 단약 +1', apply() { grantReward({ scrolls: 4, potions: 1 }); return '오래된 전서 조각과 영단을 얻었습니다.'; } }
+      ]
+    },
+    {
+      title: '행상인의 비밀 보따리',
+      tag: '상인 기연',
+      desc: '수상한 보부상이 주위를 두리번거리며 붉은 비단 주머니를 내민다. "귀한 기물이 들어 있소."',
+      choices: [
+        { label: '은화 120냥을 주고 개봉한다', rewardText: '전서/인장/강화석 대박 (희귀 혈옥 8%)', apply() {
+          const curSilver = (window.__mumuBridge && typeof window.__mumuBridge.getPlayerState === 'function')
+            ? (window.__mumuBridge.getPlayerState().silver || 0) : 0;
+          if (curSilver < 120) {
+            return '은화가 부족합니다. (필요: 120냥 · 보유: ' + curSilver + '냥)';
+          }
+          const r = Math.random();
+          if (r < 0.08) { grantReward({ silver: -120, bloodJade: 1 }); return '놀랍게도 붉은 비단 속에서 [혈옥 +1]이 나왔습니다!'; }
+          if (r < 0.40) { grantReward({ silver: -120, seals: 2 }); return '주머니 안에서 [문파 인장 +2]를 발견했습니다!'; }
+          if (r < 0.72) { grantReward({ silver: -120, scrolls: 6 }); return '묵은 서찰 사이에서 [전서 조각 +6]을 건졌습니다!'; }
+          grantReward({ silver: -120, stones: 4 });
+          return '정제된 [강화석 +4]가 들어 있었습니다!';
+        } },
+        { label: '정중히 거절하고 지나간다', rewardText: '단약 +1 · 은화 +40', apply() { grantReward({ potions: 1, silver: 40 }); return '행상인이 예의에 감탄하며 소정의 사례를 건넸습니다.'; } }
+      ]
+    },
+    {
+      title: '낡은 비석과 잔류 검기',
+      tag: '고대 유적',
+      desc: '이끼 낀 비석에 고대 무학의 초식이 새겨져 있다. 손끝을 대자 서늘한 검기가 전해진다.',
+      choices: [
+        { label: '내공을 집중해 해독한다', rewardText: '공헌도 +60 · 강화석 +2 · 전서 +2', apply() { addRep(60); grantReward({ stones: 2, scrolls: 2 }); return '비석의 검의를 일부 깨우쳐 기운이 정돈되었습니다!'; } },
+        { label: '비석 아래에서 운기 휴식한다', rewardText: '단약 +2 · 은화 +80', apply() { grantReward({ potions: 2, silver: 80 }); return '맑은 영기 속에서 숨을 고르고 숨겨진 엽전을 찾았습니다.'; } }
+      ]
+    },
+    {
+      title: '혈영의 급습',
+      tag: '암습 기연',
+      desc: '수풀 뒤에서 낯선 자객의 살기가 느껴진다! 지금 결단을 내려야 한다.',
+      choices: [
+        { label: '정면으로 받아쳐 제압한다', rewardText: '전서 +3 · 인장 +1 · 은화 +150 · 공헌도 +50', apply() { addRep(50); grantReward({ scrolls: 3, seals: 1, silver: 150 }); return '자객의 일격을 꺾고 전리품을 거두었습니다!'; } },
+        { label: '경공으로 거리를 벌려 피한다', rewardText: '단약 +1 · 은화 +60', apply() { grantReward({ potions: 1, silver: 60 }); return '몸을 날려 기습을 피하고 떨어진 주머니를 주웠습니다.'; } }
+      ]
+    }
+  ];
+
+  let fateOpen = false;
+  let fateModalEl = null;
+
+  function closeFateModal() {
+    fateOpen = false;
+    if (fateModalEl) fateModalEl.style.display = 'none';
+  }
+
+  function triggerFateEvent(forceIdx) {
+    ensureStyles();
+    if (!fateModalEl) {
+      fateModalEl = document.createElement('div');
+      fateModalEl.id = 'muFateModal';
+      fateModalEl.style.cssText = 'position:fixed;inset:0;z-index:9970;display:none;background:rgba(0,0,0,0.72);align-items:center;justify-content:center;padding:12px;font-family:"Noto Serif KR",system-ui,sans-serif;';
+      document.body.appendChild(fateModalEl);
+    }
+    const idx = (typeof forceIdx === 'number' && FATE_EVENTS[forceIdx])
+      ? forceIdx : Math.floor(Math.random() * FATE_EVENTS.length);
+    const ev = FATE_EVENTS[idx];
+    fateOpen = true;
+    const btns = ev.choices.map((ch, i) => `
+      <button class="mc-btn" data-fate-choice="${i}" style="width:100% !important;text-align:left;padding:9px 12px;display:flex;flex-direction:column;gap:2px;">
+        <span style="font-size:13px;color:#ffe066;">${ch.label}</span>
+        <span style="font-size:11px;color:#74c0fc;font-weight:400;">보상: ${ch.rewardText}</span>
+      </button>
+    `).join('');
+    fateModalEl.innerHTML = `
+      <div style="width:100%;max-width:440px;background:rgba(18,14,10,0.97);border:2px solid #e5c687;border-radius:10px;padding:16px 18px;color:#f5e6c8;box-shadow:0 16px 48px rgba(0,0,0,0.85);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+          <span style="font-size:11.5px;color:#ffd43b;font-weight:800;">✨ 기연 발생 · ${ev.tag}</span>
+          <button id="mcFateSkip" class="mc-btn" style="padding:3px 9px;font-size:11px;">넘기기</button>
+        </div>
+        <div style="font-size:18px;font-weight:800;color:#fff3bf;margin-bottom:6px;">${ev.title}</div>
+        <div id="mcFateDesc" style="font-size:13px;line-height:1.6;color:#e9ecef;margin-bottom:12px;">${ev.desc}</div>
+        <div id="mcFateChoices" style="display:flex;flex-direction:column;gap:7px;">${btns}</div>
+      </div>
+    `;
+    fateModalEl.style.display = 'flex';
+    fateModalEl.querySelector('#mcFateSkip').onclick = closeFateModal;
+    fateModalEl.querySelectorAll('[data-fate-choice]').forEach(b => {
+      b.onclick = () => {
+        const ch = ev.choices[Number(b.dataset.fateChoice)];
+        if (!ch) return;
+        const msg = ch.apply();
+        persist();
+        const descEl = fateModalEl.querySelector('#mcFateDesc');
+        const chEl = fateModalEl.querySelector('#mcFateChoices');
+        if (descEl) descEl.innerHTML = `<b style="color:#69db7c;">${msg}</b>`;
+        if (chEl) chEl.innerHTML = `<button id="mcFateOk" class="mc-btn claim" style="width:100% !important;">확인</button>`;
+        const okBtn = fateModalEl.querySelector('#mcFateOk');
+        if (okBtn) okBtn.onclick = closeFateModal;
+      };
+    });
+    return ev;
+  }
+
   window.MuContent = {
     hydrate,
     onEvent,
     onMasterSeen,
     onMasterKilled,
     onTowerClear,
+    triggerFateEvent,
     getBonusStats,
     getSectRankInfo,
     getTowerFloors,
