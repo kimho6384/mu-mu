@@ -2644,6 +2644,40 @@
     if (!userSettings.muted && state.started) sound.startBgm(state.faction.key);
     syncSettingsUI();
   });
+  const btnFullscreen = document.getElementById('btnFullscreen');
+  if (btnFullscreen) {
+    const syncFsUi = () => {
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      const ic = document.getElementById('fullscreenIcon');
+      if (ic) ic.textContent = isFs ? '🗗' : '⛶';
+      const lbl = btnFullscreen.querySelector('span:last-child');
+      if (lbl) lbl.textContent = isFs ? '창모드' : '전체';
+    };
+    btnFullscreen.addEventListener('click', () => {
+      const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+      if (isFs) {
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if (exit) exit.call(document);
+        return;
+      }
+      const el = document.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen;
+      if (req) {
+        try {
+          const p = req.call(el);
+          if (p && typeof p.catch === 'function') {
+            p.catch(() => spawnFloatingText(player.x, player.y - 56, '📱 Safari: 공유 → "홈 화면에 추가"로 전체화면 실행!', '#ffe066', 16));
+          }
+        } catch (err) {
+          spawnFloatingText(player.x, player.y - 56, '📱 Safari: 공유 → "홈 화면에 추가"로 전체화면 실행!', '#ffe066', 16);
+        }
+      } else {
+        spawnFloatingText(player.x, player.y - 56, '📱 Safari: 공유 → "홈 화면에 추가"로 전체화면 실행!', '#ffe066', 16);
+      }
+    });
+    document.addEventListener('fullscreenchange', syncFsUi);
+    document.addEventListener('webkitfullscreenchange', syncFsUi);
+  }
   document.getElementById('btnSettings').addEventListener('click', () => toggleSettingsWindow());
   document.getElementById('btnSettingsClose').addEventListener('click', () => toggleSettingsWindow(false));
   document.getElementById('btnZoneClose').addEventListener('click', () => toggleZoneWindow(false));
