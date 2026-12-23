@@ -4876,7 +4876,7 @@
         const idleSqX = 1 - breath * 0.008;
         const idleSqY = 1 + breath * 0.014;
         const useRun = !!runFrames;
-        const walkFps = useRun ? 12.0 : 5.0;
+        const walkFps = useRun ? (runFrames.length < 6 ? 7.5 : 12.0) : 5.0;
         const stride = player.walkAnimTime * (useRun ? 5.0 : walkFps) * Math.PI;
         const walkHop = useRun ? Math.sin(stride * 2) * 0.6 : Math.sin(stride * 2) * 1.4;
         const walkTilt = useRun ? 0.025 * Math.abs(cosA) : Math.sin(stride) * 0.018;
@@ -4890,7 +4890,8 @@
         if (isDashing) {
           // 경공: 진행 방향의 RUN 프레임이 있으면 고속 달리기, 없으면 같은 방향의 기본 달리기 자세
           if (runFrames) {
-            const fIdx = Math.floor((state.time * 16) % runFrames.length);
+            const dashFps = runFrames.length < 6 ? 10.0 : 16.0;
+            const fIdx = Math.floor((state.time * dashFps) % runFrames.length);
             img = runFrames[fIdx] || runFrames[0];
           } else {
             img = pickDirFrames(d5.key, 'E')[0];
