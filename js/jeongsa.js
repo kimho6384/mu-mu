@@ -46,11 +46,23 @@
     jsState.spritesLoaded = true;
     fetch('assets/sprites/manifest.json').then(r => r.json()).then(m => {
       const anchors = m.hero8Anchors || {};
-      const floorSrc = m.sanctum && m.sanctum.ARENA_FLOOR ? m.sanctum.ARENA_FLOOR : null;
+      const floorSrc = (m.tiles && m.tiles.ARENA_FLOOR) || (m.sanctum && m.sanctum.ARENA_FLOOR) || null;
       if (floorSrc) {
         const fi = new Image();
         fi.src = floorSrc;
-        fi.onload = () => { jsState.floorImg = fi; };
+        fi.onload = () => {
+          jsState.floorImg = fi;
+          if (ctx) {
+            const pat = ctx.createPattern(fi, 'repeat');
+            if (pat) jsState.floorPattern = pat;
+          }
+        };
+      }
+      const bannerSrc = m.props && m.props.BANNER_ARENA ? m.props.BANNER_ARENA : null;
+      if (bannerSrc) {
+        const bi = new Image();
+        bi.src = bannerSrc;
+        bi.onload = () => { jsState.bannerImg = bi; };
       }
       for (const fk of FACTION_ORDER) {
         const sk = FACTION_META[fk].spriteKey;
@@ -448,16 +460,54 @@
     ctx.save();
     ctx.translate(ox, oy);
 
-    // 전장 바닥 및 축소 경계 원
+    // 전장 바닥 (천하비무대 타일 패턴 + 가장자리 비네트 + 축소 경계 원)
     ctx.save();
     ctx.scale(1, 0.72);
-    ctx.fillStyle = '#26211b';
-    ctx.beginPath(); ctx.arc(0, 0, jsState.arenaRadius, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = 'rgba(229,198,135,0.65)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(0, 0, jsState.arenaRadius, 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,0.08)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(0, 0, jsState.arenaRadius * 0.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(0, 0, jsState.arenaRadius, 0, Math.PI * 2);
+    ctx.save();
+    ctx.clip();
+    if (!jsState.floorPattern && jsState.floorImg && jsState.floorImg.complete && jsState.floorImg.naturalWidth > 0) {
+      jsState.floorPattern = ctx.createPattern(jsState.floorImg, 'repeat');
+    }
+    if (jsState.floorPattern) {
+      ctx.fillStyle = jsState.floorPattern;
+      ctx.fillRect(-jsState.arenaRadius, -jsState.arenaRadius, jsState.arenaRadius * 2, jsState.arenaRadius * 2);
+    } else {
+      ctx.fillStyle = '#26211b';
+      ctx.fillRect(-jsState.arenaRadius, -jsState.arenaRadius, jsState.arenaRadius * 2, jsState.arenaRadius * 2);
+    }
+    // 중앙 대비를 살리고 가장자리를 어둡게 눌러 캐릭터 가독성 확보
+    const vig = ctx.createRadialGradient(0, 0, jsState.arenaRadius * 0.25, 0, 0, jsState.arenaRadius);
+    vig.addColorStop(0, 'rgba(0,0,0,0.08)');
+    vig.addColorStop(0.75, 'rgba(0,0,0,0.28)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.62)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(-jsState.arenaRadius, -jsState.arenaRadius, jsState.arenaRadius * 2, jsState.arenaRadius * 2);
     ctx.restore();
+
+    const isShrinking = jsState.elapsed >= 240;
+    ctx.strokeStyle = isShrinking ? 'rgba(255,95,95,0.88)' : 'rgba(229,198,135,0.72)';
+    ctx.lineWidth = isShrinking ? 6 : 4;
+    ctx.beginPath(); ctx.arc(0, 0, jsState.arenaRadius, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,224,130,0.22)'; ctx.lineWidth = 2;
+    ctx.setLineDash([12, 10]);
+    ctx.beginPath(); ctx.arc(0, 0, jsState.arenaRadius * 0.5, 0, Math.PI * 2); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 비무대 외곽 깃발 장식 (성능 부담 없는 정적 드로잉)
+    if (jsState.bannerImg && jsState.bannerImg.complete && jsState.bannerImg.naturalWidth > 0) {
+      const bScale = 0.52;
+      const bw = jsState.bannerImg.naturalWidth * bScale;
+      const bh = jsState.bannerImg.naturalHeight * bScale;
+      for (let bi = 0; bi < 6; bi++) {
+        const ba = (bi / 6) * Math.PI * 2 + Math.PI / 6;
+        const bx = Math.cos(ba) * (jsState.arenaRadius + 14);
+        const by = Math.sin(ba) * (jsState.arenaRadius + 14) * 0.72;
+        ctx.drawImage(jsState.bannerImg, bx - bw / 2, by - bh + 8, bw, bh);
+      }
+    }
 
     const sorted = [...jsState.units].filter(u => u.alive).sort((a, b) => a.y - b.y);
     for (const u of sorted) {
