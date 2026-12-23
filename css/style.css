@@ -281,11 +281,11 @@
   /* =========================================
      4. 인물 경지 & 행낭(인벤토리) 창
      ========================================= */
-  #charWindow { position: fixed; top: 46%; left: 50%; transform: translate(-50%, -50%); width: min(880px, 95vw); max-height: 86vh; z-index: 40; display: none; flex-direction: column; border-radius: 5px; overflow: hidden; }
+  #charWindow { position: fixed; top: 46%; left: 50%; transform: translate(-50%, -50%); width: min(940px, 95vw); max-height: 88vh; z-index: 40; display: none; flex-direction: column; border-radius: 5px; overflow: hidden; }
   .win-header { background: linear-gradient(90deg, #332c22, #1f1b15, #332c22); border-bottom: 2px solid #8c734b; padding: 8px 14px; display: flex; justify-content: space-between; align-items: center; }
   .win-title { font-family: 'Noto Serif KR', serif; font-size: 15px; font-weight: 800; color: #f2dfa7; }
   .win-close { width: 24px; height: 24px; background: #5c1d1d; border: 1px solid #b85454; color: #ffd8d8; font-weight: 800; border-radius: 3px; cursor: pointer; }
-  .win-body { display: grid; grid-template-columns: 385px 1fr; gap: 12px; padding: 12px; overflow-y: auto; background: rgba(16, 14, 11, 0.97); }
+  .win-body { display: grid; grid-template-columns: 385px minmax(0, 1fr); gap: 12px; padding: 12px; overflow-y: auto; background: rgba(16, 14, 11, 0.97); }
   @media (max-width: 860px) {
     .win-body { grid-template-columns: 1fr; }
     #topLeftPanel {
@@ -385,7 +385,7 @@
     .menu-sq-btn { width: 27px; height: 42px; font-size: 6.5px; }
   }
 
-  .paperdoll-panel { background: #14120e; border: 1px solid #594b34; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 10px; }
+  .paperdoll-panel { background: #14120e; border: 1px solid #594b34; border-radius: 4px; padding: 10px; display: flex; flex-direction: column; gap: 10px; min-width: 0; overflow: hidden; }
   .pd-top { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; }
   .pd-stage { height: 185px; background: radial-gradient(circle at 50% 65%, #362e23 0%, #171410 70%, #0d0b09 100%); border: 1px solid #6b593c; border-radius: 4px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   #paperdollCanvas { width: 140px; height: 165px; }
@@ -395,17 +395,20 @@
   .pd-stat-row span:first-child { color: #a69574; font-weight: 700; }
   .pd-stat-row span:last-child { color: #f8f1dc; font-weight: 800; }
 
-  .eq-slots-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-  .eq-box { background: #1b1813; border: 1px solid #6b593c; border-radius: 3px; padding: 5px 4px; text-align: center; }
-  .eq-box-lbl { font-size: 9.5px; color: #9e8e70; margin-bottom: 1px; }
+  .eq-slots-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; width: 100%; }
+  .eq-box { background: #1b1813; border: 1px solid #6b593c; border-radius: 3px; padding: 5px 4px; text-align: center; min-width: 0; overflow: hidden; }
+  .eq-box-lbl { font-size: 9.5px; color: #9e8e70; margin-bottom: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .eq-box-name { font-size: 10px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .bag-panel { display: flex; flex-direction: column; gap: 8px; }
+  .bag-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
   .bag-toolbar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
   .bag-toolbar-btns { display: flex; gap: 6px; }
   .auto-eq-btn { background: linear-gradient(180deg, #8c6222, #5c3e12); border: 1px solid #d4a656; color: #fff3d1; padding: 4px 9px; border-radius: 3px; font-size: 11px; font-weight: 800; cursor: pointer; }
   .salvage-all-btn { background: linear-gradient(180deg, #6b2222, #3f1212); border: 1px solid #d46262; color: #ffd8d8; padding: 4px 9px; border-radius: 3px; font-size: 11px; font-weight: 800; cursor: pointer; }
-  .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 7px; max-height: 310px; overflow-y: auto; }
+  .bag-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 7px; max-height: min(440px, 54vh); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; scrollbar-color: #c9a66b #1a1610; -webkit-overflow-scrolling: touch; }
+  .bag-grid::-webkit-scrollbar { width: 6px; }
+  .bag-grid::-webkit-scrollbar-track { background: #1a1610; border-radius: 3px; }
+  .bag-grid::-webkit-scrollbar-thumb { background: #c9a66b; border-radius: 3px; }
   .loot-card { background: #1b1813; border: 1px solid #4a3f2d; border-radius: 4px; padding: 8px; display: flex; flex-direction: column; justify-content: space-between; gap: 5px; }
   .loot-card-top { display: flex; align-items: center; gap: 7px; }
   .loot-card-title { font-size: 12px; font-weight: 800; }
