@@ -409,6 +409,21 @@
       <div class="settings-note">절약 모드는 파티클 개수를 줄여 발열과 프레임 드랍을 완화합니다.</div>
     </div>
 
+    <div class="settings-group" style="border-color:#c9a66b;">
+      <div class="settings-group-title" style="color:#ffd43b;">🛠️ QA 마스터 계정</div>
+      <div class="settings-row">
+        <span>마스터 계정 활성화</span>
+        <input type="checkbox" id="optQaMaster">
+      </div>
+      <div id="qaMasterPanel" style="display:none;flex-direction:column;gap:6px;margin-top:6px;">
+        <div class="settings-note" style="color:#ffe066;">테스트 전용: 한 번에 다음 경지 승급 및 전 슬롯 최강([절세]) 장비 자동 장착 + 재화 보급</div>
+        <div class="settings-btn-row" style="flex-wrap:wrap;">
+          <button type="button" class="secondary-btn" id="btnQaNextRealm" style="border-color:#ffd43b;color:#ffe066;">⚡ 다음 경지 즉시 승급</button>
+          <button type="button" class="secondary-btn" id="btnQaBestEquip" style="border-color:#69db7c;color:#d3f9d8;">👑 최강 장비 자동 장착</button>
+        </div>
+      </div>
+    </div>
+
     <div class="settings-group">
       <div class="settings-group-title">💾 자동 저장 (localStorage)</div>
       <div class="settings-note" id="optSaveStatus">아직 저장된 기록이 없습니다. (8초마다 자동 저장)</div>

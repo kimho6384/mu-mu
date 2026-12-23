@@ -759,7 +759,27 @@
       return;
     }
     for (const [tKey, count] of Object.entries(z.spawnCounts)) {
-      for (let i = 0; i < count; i++) spawnWildCreature(tKey);
+      const spec = WILD_CREATURES[tKey];
+      if (spec && spec.isBoss) {
+        for (let i = 0; i < count; i++) spawnWildCreature(tKey);
+        continue;
+      }
+      let remaining = count;
+      while (remaining > 0) {
+        const packSize = Math.min(remaining, Math.random() < 0.5 ? 2 : 3);
+        const angle = Math.random() * Math.PI * 2;
+        const minD = (tKey === 'ALPHA_WOLF' || (spec && spec.tier >= 4)) ? 680 : 420;
+        const maxD = CONFIG.ARENA_RADIUS - 220;
+        const dist = minD + Math.random() * Math.max(120, maxD - minD);
+        const ax = Math.cos(angle) * dist;
+        const ay = Math.sin(angle) * dist;
+        for (let p = 0; p < packSize; p++) {
+          const oa = (p / packSize) * Math.PI * 2 + Math.random() * 0.5;
+          const od = packSize === 1 ? 0 : (44 + Math.random() * 58);
+          spawnWildCreature(tKey, ax + Math.cos(oa) * od, ay + Math.sin(oa) * od);
+        }
+        remaining -= packSize;
+      }
     }
   }
 
@@ -3290,7 +3310,10 @@
       }
       checkAchievements();
       advanceTutorial('KILL');
-      if (window.MuContent && typeof window.MuContent.onEvent === 'function') window.MuContent.onEvent('KILL');
+      if (window.MuContent && typeof window.MuContent.onEvent === 'function') {
+        window.MuContent.onEvent('KILL');
+        if (isBoss || e.tier >= 4) window.MuContent.onEvent('BOSS_KILL');
+      }
       gainMartialExp(e.tier * 12);
       if (player.realmIdx >= 8 && !player.awakened && e.tier >= 3 && player.enlightenmentKills < 3) {
         player.enlightenmentKills += 1;
@@ -3316,11 +3339,16 @@
     }
   }
 
-  function spawnWildCreature(typeKey) {
+  function spawnWildCreature(typeKey, optX, optY) {
     const spec = WILD_CREATURES[typeKey];
     if (!spec) return;
     let sx, sy;
-    if (spec.isBoss) {
+    if (typeof optX === 'number' && typeof optY === 'number') {
+      const lim = CONFIG.ARENA_RADIUS - 140;
+      const d = Math.hypot(optX, optY);
+      if (d > lim) { sx = (optX / d) * lim; sy = (optY / d) * lim; }
+      else { sx = optX; sy = optY; }
+    } else if (spec.isBoss) {
       sx = CONFIG.MINI_BOSS_SPAWN.x * (typeKey === 'CANYON_BOSS' ? 0.85 : (typeKey === 'SANCTUM_BOSS' ? 0.72 : 1.0));
       sy = CONFIG.MINI_BOSS_SPAWN.y * (typeKey === 'CANYON_BOSS' ? -0.75 : (typeKey === 'SANCTUM_BOSS' ? 0.65 : 1.0));
     } else {
@@ -3742,31 +3770,37 @@
       if (keys['KeyW'] || keys['ArrowUp']) my -= 1; if (keys['KeyS'] || keys['ArrowDown']) my += 1; if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1; if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
       if (joystick.active) { mx = joystick.dx; my = joystick.dy; }
       const isSwinging = player.swingAnim > 0.08 && player.whirlTimer <= 0;
-      const speedMult = (player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.MOVE_MULT : 1.0) * (isSwinging ? 0.84 : 1.0);
+      const speedMult = (player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.MOVE_MULT : 1.0) * (isSwinging ? 0.56 : 1.0);
       const moveSpeed = CONFIG.PLAYER.SPEED + gear.moveSpeedBonus;
       const mag = Math.hypot(mx, my);
       if (mag > 0.05) {
         const moveAng = Math.atan2((my / Math.max(1, mag)) / CONFIG.ISO_SCALE_Y, mx / Math.max(1, mag));
-        player.vx += (Math.cos(moveAng) * moveSpeed * speedMult * Math.min(1, mag) - player.vx) * 14 * dt;
-        player.vy += (Math.sin(moveAng) * moveSpeed * speedMult * Math.min(1, mag) - player.vy) * 14 * dt;
+        player.vx += (Math.cos(moveAng) * moveSpeed * speedMult * Math.min(1, mag) - player.vx) * 10.5 * dt;
+        player.vy += (Math.sin(moveAng) * moveSpeed * speedMult * Math.min(1, mag) - player.vy) * 10.5 * dt;
         if (player.whirlTimer <= 0 && !isSwinging) player.angle = moveAng;
       } else if (!state.autoHunt) {
-        const pDamp = Math.pow(0.82, dt * 60);
+        const pDamp = Math.pow(0.66, dt * 60);
         player.vx *= pDamp; player.vy *= pDamp;
       }
     }
 
     const curMoveSpd = Math.hypot(player.vx, player.vy);
     const pWasMoving = !!player._isMovingSmooth;
-    const pNowMoving = player.dashTimer <= 0 && player.slamCastTimer <= 0 && (pWasMoving ? curMoveSpd > 20 : curMoveSpd > 38);
+    const pNowMoving = player.dashTimer <= 0 && player.slamCastTimer <= 0 && (pWasMoving ? curMoveSpd > 24 : curMoveSpd > 42);
     player._isMovingSmooth = pNowMoving;
     const pMbTarget = pNowMoving ? 1 : 0;
     const pMbPrev = typeof player.moveBlend === 'number' ? player.moveBlend : 0;
-    player.moveBlend = pMbPrev + (pMbTarget - pMbPrev) * Math.min(1, dt * 10);
+    player.moveBlend = pMbPrev + (pMbTarget - pMbPrev) * Math.min(1, dt * 12);
     if (typeof player.renderAngle !== 'number') player.renderAngle = player.angle;
-    player.renderAngle = lerpAngle(player.renderAngle, player.angle, Math.min(1, dt * 12));
-    if (curMoveSpd > 14 && player.slamCastTimer <= 0 && player.dashTimer <= 0) {
+    player.renderAngle = lerpAngle(player.renderAngle, player.angle, Math.min(1, dt * 14));
+    if (curMoveSpd > 24 && player.slamCastTimer <= 0 && player.dashTimer <= 0) {
+      const prevStep = Math.floor((player.walkAnimTime || 0) * 3.2);
       player.walkAnimTime += dt * (curMoveSpd / 192);
+      const nextStep = Math.floor(player.walkAnimTime * 3.2);
+      if (nextStep !== prevStep) {
+        // 발걸음마다 착지 먼지 퍼프를 생성해 미끄러지는 느낌을 제거
+        spawnParticles(player.x, player.y + 4, '#c4b190', 3, 46);
+      }
       if (!player.tutorialDone && player.tutorialStep === 0 && player.tutProgress.movedDist < 1) {
         advanceTutorial('MOVE');
       }
@@ -6158,8 +6192,8 @@
     grantContentReward(rw) {
       if (!rw) return;
       if (!player.warMats) player.warMats = { scrolls: 0, seals: 0, bloodJade: 0 };
-      if (rw.silver) player.silver = (player.silver || 0) + rw.silver;
-      if (rw.stones) player.stones = (player.stones || 0) + rw.stones;
+      if (rw.silver) player.silver = Math.max(0, (player.silver || 0) + rw.silver);
+      if (rw.stones) player.stones = Math.max(0, (player.stones || 0) + rw.stones);
       if (rw.potions) player.potions = Math.min(9, (player.potions || 0) + rw.potions);
       if (rw.scrolls) player.warMats.scrolls = (player.warMats.scrolls || 0) + rw.scrolls;
       if (rw.seals) player.warMats.seals = (player.warMats.seals || 0) + rw.seals;
@@ -6170,6 +6204,64 @@
       if (state.started) spawnFloatingText(player.x, player.y - 44, '🎁 보상 수령 완료!', '#ffd43b', 16);
     }
   };
+
+  // QA 마스터 계정 (설정 창 토글 또는 window.MuQA 콘솔 호출)
+  window.MuQA = {
+    enabled: false,
+    toggle(on) {
+      this.enabled = !!on;
+      const chk = document.getElementById('optQaMaster');
+      const pnl = document.getElementById('qaMasterPanel');
+      if (chk) chk.checked = this.enabled;
+      if (pnl) pnl.style.display = this.enabled ? 'flex' : 'none';
+      return this.enabled;
+    },
+    nextRealm() {
+      if (!this.enabled) this.toggle(true);
+      if (player.realmIdx >= 7) {
+        if (state.started) spawnFloatingText(player.x, player.y - 44, '이미 최고 경지(생사경)입니다.', '#ffd43b', 16);
+        return { ok: false, realmIdx: player.realmIdx };
+      }
+      player.canBreakthrough = true;
+      player.exp = player.nextExp || getNextRealmExp(player.realmIdx);
+      triggerBreakthrough();
+      if (typeof updateHUD === 'function') updateHUD(true);
+      if (typeof saveGame === 'function') saveGame(false);
+      return { ok: true, realmIdx: player.realmIdx };
+    },
+    equipBestAll() {
+      if (!this.enabled) this.toggle(true);
+      const slots = ['WEAPON', 'ARMOR', 'RELIC', 'HEADBAND', 'BRACELET', 'RING', 'BOOTS'];
+      for (const slot of slots) {
+        const item = generateLootItem(Math.min(5, Math.max(4, (player.realmIdx || 0) + 1)), true, { minRar: 4, slot });
+        if (item) {
+          item.reqRealm = Math.min(item.reqRealm || 0, player.realmIdx || 0);
+          player.equipped[slot] = item;
+        }
+      }
+      player.silver = Math.max(player.silver || 0, 50000);
+      player.stones = Math.max(player.stones || 0, 200);
+      player.potions = 9;
+      if (!player.warMats) player.warMats = { scrolls: 0, seals: 0, bloodJade: 0 };
+      player.warMats.scrolls = Math.max(player.warMats.scrolls || 0, 80);
+      player.warMats.seals = Math.max(player.warMats.seals || 0, 20);
+      player.warMats.bloodJade = Math.max(player.warMats.bloodJade || 0, 5);
+      recalcPlayerMaxHp();
+      player.hp = player.maxHp;
+      player.stamina = player.maxStamina;
+      if (state.invOpen && typeof renderInventoryUI === 'function') renderInventoryUI();
+      if (typeof updateHUD === 'function') updateHUD(true);
+      if (typeof saveGame === 'function') saveGame(false);
+      if (state.started) spawnFloatingText(player.x, player.y - 48, '👑 [QA] 전 슬롯 절세 장비 장착 완료!', '#ffd43b', 18);
+      return { ok: true, equipped: Object.keys(player.equipped).filter(k => !!player.equipped[k]) };
+    }
+  };
+  const qaChk = document.getElementById('optQaMaster');
+  if (qaChk) qaChk.addEventListener('change', () => window.MuQA.toggle(qaChk.checked));
+  const qaBtnRealm = document.getElementById('btnQaNextRealm');
+  if (qaBtnRealm) qaBtnRealm.addEventListener('click', () => window.MuQA.nextRealm());
+  const qaBtnBest = document.getElementById('btnQaBestEquip');
+  if (qaBtnBest) qaBtnBest.addEventListener('click', () => window.MuQA.equipBestAll());
 
   loadSettings();
   refreshContinueBanner();

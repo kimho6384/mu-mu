@@ -210,17 +210,17 @@
   };
 
   const WILD_CREATURES = {
-    RABBIT: { name: '회색 들토끼', tier: 1, hp: 120, speed: 95, radius: 11, dmg: 5, exp: 14, aggroRange: 110, leashRange: 320, attackRange: 42, windup: 0.45, recover: 0.85, scale: 0.44 },
-    DEER:   { name: '뿔 산사슴', tier: 2, hp: 240, speed: 125, radius: 17, dmg: 11, exp: 24, aggroRange: 165, leashRange: 380, attackRange: 56, windup: 0.52, recover: 0.78, scale: 0.72 },
-    WOLF:   { name: '회색 산늑대', tier: 3, hp: 420, speed: 152, radius: 18, dmg: 18, exp: 42, aggroRange: 220, leashRange: 430, attackRange: 64, windup: 0.48, recover: 0.68, scale: 0.74 },
-    ALPHA_WOLF: { name: '흉포한 흑늑대왕', tier: 4, hp: 920, speed: 132, radius: 25, dmg: 28, exp: 120, aggroRange: 250, leashRange: 480, attackRange: 84, windup: 0.68, recover: 0.85, scale: 0.96 },
-    MINI_BOSS: { name: '적풍 · 혈검사범 [미니보스]', tier: 5, isBoss: true, hp: 2200, speed: 148, radius: 24, dmg: 38, exp: 260, aggroRange: 300, leashRange: 560, attackRange: 96, windup: 0.62, recover: 0.72, scale: 1.0, projColor: '#ff6b6b' },
-    CROSSBOWMAN: { name: '혈풍 암기수', tier: 3, ranged: true, hp: 520, speed: 118, radius: 17, dmg: 22, exp: 65, aggroRange: 310, leashRange: 500, attackRange: 270, windup: 0.65, recover: 1.15, scale: 0.96, projColor: '#ff922b', tint: 'rgba(255, 110, 50, 0.25)' },
-    BLOOD_WARRIOR: { name: '혈도 무사', tier: 4, spriteKey: 'BLOOD_WARRIOR', hp: 1150, speed: 155, radius: 22, dmg: 32, exp: 115, aggroRange: 260, leashRange: 500, attackRange: 78, windup: 0.56, recover: 0.74, scale: 0.88, tint: 'rgba(220, 40, 40, 0.28)' },
-    CANYON_BOSS: { name: '혈풍채주 · 독고혈 [보스]', tier: 6, isBoss: true, hp: 4200, speed: 154, radius: 28, dmg: 48, exp: 520, aggroRange: 340, leashRange: 620, attackRange: 108, windup: 0.58, recover: 0.68, scale: 1.12, projColor: '#ff4d4d', tint: 'rgba(255, 140, 0, 0.22)' },
-    DEMON_GUARD: { name: '혈마 수호령', tier: 5, spriteKey: 'DEMON_GUARD', hp: 1850, speed: 142, radius: 24, dmg: 42, exp: 190, aggroRange: 290, leashRange: 520, attackRange: 86, windup: 0.58, recover: 0.72, scale: 0.96, tint: 'rgba(160, 50, 220, 0.3)' },
-    DARK_SHAMAN: { name: '흑마 술사', tier: 5, ranged: true, hp: 1280, speed: 112, radius: 19, dmg: 40, exp: 175, aggroRange: 340, leashRange: 520, attackRange: 310, windup: 0.62, recover: 1.10, scale: 1.0, projColor: '#c084fc', tint: 'rgba(180, 60, 255, 0.28)' },
-    SANCTUM_BOSS: { name: '만마제존 · 혈천마 [비경 보스]', tier: 7, isBoss: true, hp: 8500, speed: 160, radius: 32, dmg: 64, exp: 1100, aggroRange: 380, leashRange: 680, attackRange: 118, windup: 0.52, recover: 0.62, scale: 1.24, projColor: '#d946ef', tint: 'rgba(190, 20, 220, 0.25)' }
+    RABBIT: { name: '회색 들토끼', tier: 1, hp: 280, speed: 95, radius: 11, dmg: 6, exp: 16, aggroRange: 110, leashRange: 340, attackRange: 42, windup: 0.45, recover: 0.85, scale: 0.44 },
+    DEER:   { name: '뿔 산사슴', tier: 2, hp: 580, speed: 125, radius: 17, dmg: 13, exp: 28, aggroRange: 165, leashRange: 400, attackRange: 56, windup: 0.52, recover: 0.78, scale: 0.72 },
+    WOLF:   { name: '회색 산늑대', tier: 3, hp: 1150, speed: 152, radius: 18, dmg: 22, exp: 48, aggroRange: 230, leashRange: 450, attackRange: 64, windup: 0.48, recover: 0.68, scale: 0.74 },
+    ALPHA_WOLF: { name: '흉포한 흑늑대왕', tier: 4, hp: 2600, speed: 132, radius: 25, dmg: 32, exp: 135, aggroRange: 260, leashRange: 500, attackRange: 84, windup: 0.68, recover: 0.85, scale: 0.96 },
+    MINI_BOSS: { name: '적풍 · 혈검사범 [미니보스]', tier: 5, isBoss: true, hp: 7500, speed: 148, radius: 24, dmg: 44, exp: 300, aggroRange: 320, leashRange: 600, attackRange: 96, windup: 0.62, recover: 0.72, scale: 1.0, projColor: '#ff6b6b' },
+    CROSSBOWMAN: { name: '혈풍 암기수', tier: 3, ranged: true, hp: 2400, speed: 118, radius: 17, dmg: 26, exp: 75, aggroRange: 320, leashRange: 520, attackRange: 270, windup: 0.65, recover: 1.15, scale: 0.96, projColor: '#ff922b', tint: 'rgba(255, 110, 50, 0.25)' },
+    BLOOD_WARRIOR: { name: '혈도 무사', tier: 4, spriteKey: 'BLOOD_WARRIOR', hp: 5200, speed: 155, radius: 22, dmg: 38, exp: 135, aggroRange: 270, leashRange: 520, attackRange: 78, windup: 0.56, recover: 0.74, scale: 0.88, tint: 'rgba(220, 40, 40, 0.28)' },
+    CANYON_BOSS: { name: '혈풍채주 · 독고혈 [보스]', tier: 6, isBoss: true, hp: 18000, speed: 154, radius: 28, dmg: 56, exp: 600, aggroRange: 360, leashRange: 660, attackRange: 108, windup: 0.58, recover: 0.68, scale: 1.12, projColor: '#ff4d4d', tint: 'rgba(255, 140, 0, 0.22)' },
+    DEMON_GUARD: { name: '혈마 수호령', tier: 5, spriteKey: 'DEMON_GUARD', hp: 10500, speed: 142, radius: 24, dmg: 48, exp: 220, aggroRange: 300, leashRange: 540, attackRange: 86, windup: 0.58, recover: 0.72, scale: 0.96, tint: 'rgba(160, 50, 220, 0.3)' },
+    DARK_SHAMAN: { name: '흑마 술사', tier: 5, ranged: true, hp: 6800, speed: 112, radius: 19, dmg: 46, exp: 200, aggroRange: 350, leashRange: 540, attackRange: 310, windup: 0.62, recover: 1.10, scale: 1.0, projColor: '#c084fc', tint: 'rgba(180, 60, 255, 0.28)' },
+    SANCTUM_BOSS: { name: '만마제존 · 혈천마 [비경 보스]', tier: 7, isBoss: true, hp: 42000, speed: 160, radius: 32, dmg: 74, exp: 1300, aggroRange: 400, leashRange: 720, attackRange: 118, windup: 0.52, recover: 0.62, scale: 1.24, projColor: '#d946ef', tint: 'rgba(190, 20, 220, 0.25)' }
   };
 
   const ZONES = {
@@ -237,7 +237,7 @@
       patchTile: 'FOREST_DIRT',
       courtTile: null,
       tint: null,
-      spawnCounts: { RABBIT: 22, DEER: 18, WOLF: 14, ALPHA_WOLF: 6, MINI_BOSS: 1 }
+      spawnCounts: { RABBIT: 36, DEER: 30, WOLF: 28, ALPHA_WOLF: 14, MINI_BOSS: 1 }
     },
     CANYON: {
       key: 'CANYON',
@@ -252,7 +252,7 @@
       patchTile: 'CANYON_DIRT',
       courtTile: 'CANYON_DIRT',
       tint: 'rgba(140, 48, 18, 0.06)',
-      spawnCounts: { WOLF: 10, CROSSBOWMAN: 10, BLOOD_WARRIOR: 9, CANYON_BOSS: 1 }
+      spawnCounts: { WOLF: 18, CROSSBOWMAN: 24, BLOOD_WARRIOR: 24, CANYON_BOSS: 1 }
     },
     SANCTUM: {
       key: 'SANCTUM',
@@ -267,7 +267,7 @@
       patchTile: 'SANCTUM_BLOOD',
       courtTile: 'SANCTUM_BLOOD',
       tint: 'rgba(72, 16, 92, 0.09)',
-      spawnCounts: { DARK_SHAMAN: 10, DEMON_GUARD: 10, SANCTUM_BOSS: 1 }
+      spawnCounts: { DARK_SHAMAN: 24, DEMON_GUARD: 24, SANCTUM_BOSS: 1 }
     },
     ARENA: {
       key: 'ARENA',
@@ -318,9 +318,9 @@
   ];
 
   const CONFIG = {
-    ARENA_RADIUS: 1725,
+    ARENA_RADIUS: 3450,
     SAFE_ZONE: { x: 0, y: -70, radius: 340 },
-    MINI_BOSS_SPAWN: { x: 1120, y: 780 },
+    MINI_BOSS_SPAWN: { x: 1850, y: 1250 },
     ISO_SCALE_Y: 0.66,
     PLAYER: {
       SPEED: 192, BASE_MAX_HP: 130, MAX_STAMINA: 100, STAMINA_REGEN: 3.5,

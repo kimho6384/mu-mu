@@ -64,6 +64,7 @@
     sectRep: 0,
     claimedRanks: {},
     towerBest: 0,
+    fateQuest: null,
     activeTab: 'daily'
   };
 
@@ -86,6 +87,7 @@
     state.sectRep = Math.max(0, Math.floor((src && src.sectRep) || 0));
     state.claimedRanks = (src && src.claimedRanks && typeof src.claimedRanks === 'object') ? { ...src.claimedRanks } : {};
     state.towerBest = Math.max(0, Math.min(18, Math.floor((src && src.towerBest) || 0)));
+    state.fateQuest = (src && src.fateQuest && src.fateQuest.title) ? { ...src.fateQuest } : null;
     if (!state.bounty) rollBounty(false);
     persist();
   }
@@ -97,7 +99,8 @@
       daily: state.daily,
       sectRep: state.sectRep,
       claimedRanks: state.claimedRanks,
-      towerBest: state.towerBest
+      towerBest: state.towerBest,
+      fateQuest: state.fateQuest
     };
     saveLocal(payload);
     if (window.__mumuBridge && typeof window.__mumuBridge.syncContentData === 'function') {
@@ -254,12 +257,75 @@
   let killsSinceFate = 0;
   let lastFateAt = 0;
 
+  function assignFateQuest(q) {
+    state.fateQuest = {
+      title: q.title,
+      desc: q.desc,
+      eventType: q.eventType,
+      target: q.target,
+      cur: 0,
+      rewardLabel: q.rewardLabel,
+      reward: q.reward || {},
+      rep: q.rep || 0,
+      done: false
+    };
+    persist();
+    updateFateTracker();
+  }
+
+  function claimFateQuest() {
+    const fq = state.fateQuest;
+    if (!fq || !fq.done) return false;
+    if (fq.rep) addRep(fq.rep);
+    grantReward(fq.reward || {});
+    state.fateQuest = null;
+    persist();
+    updateFateTracker();
+    return true;
+  }
+
+  function updateFateTracker() {
+    const panel = document.getElementById('topLeftPanel');
+    if (!panel) return;
+    let el = document.getElementById('btnFateQuestTracker');
+    const fq = state.fateQuest;
+    if (!fq) {
+      if (el) el.style.display = 'none';
+      return;
+    }
+    if (!el) {
+      el = document.createElement('button');
+      el.id = 'btnFateQuestTracker';
+      el.className = 'mc-entry-btn';
+      el.style.cssText += 'border-color:#ffd43b;background:linear-gradient(180deg,#3d2e14,#21180a);color:#fff3bf;font-size:11.5px;text-align:left;line-height:1.35;';
+      el.addEventListener('click', () => {
+        if (state.fateQuest && state.fateQuest.done) {
+          claimFateQuest();
+        }
+      });
+      const box = panel.querySelector('.quest-box') || panel;
+      box.appendChild(el);
+    }
+    el.style.display = 'block';
+    if (fq.done) {
+      el.style.borderColor = '#69db7c';
+      el.innerHTML = `🎁 <b>기연 완료: ${fq.title}</b><br><span style="color:#69db7c;font-size:10.5px;">터치하여 보상 수령 (${fq.rewardLabel})</span>`;
+    } else {
+      el.style.borderColor = '#ffd43b';
+      el.innerHTML = `✨ <b>기연: ${fq.title} (${fq.cur}/${fq.target})</b><br><span style="color:#ffe066;font-size:10.5px;">${fq.desc}</span>`;
+    }
+  }
+
   function onEvent(type) {
     ensureDailyFresh();
+    if (state.fateQuest && !state.fateQuest.done && state.fateQuest.eventType === type) {
+      state.fateQuest.cur = Math.min(state.fateQuest.target, (state.fateQuest.cur || 0) + 1);
+      if (state.fateQuest.cur >= state.fateQuest.target) state.fateQuest.done = true;
+    }
     if (type === 'KILL') {
       state.daily.kills = (state.daily.kills || 0) + 1;
       addRep(2);
-      if (!window.__jeongsaActive && !fateOpen) {
+      if (!window.__jeongsaActive && !fateOpen && !state.fateQuest) {
         killsSinceFate++;
         const now = Date.now();
         if (now - lastFateAt >= 20000 && (killsSinceFate >= 25 || (killsSinceFate >= 12 && Math.random() < 0.18))) {
@@ -272,6 +338,7 @@
     else if (type === 'ENHANCE') { state.daily.enhances = (state.daily.enhances || 0) + 1; addRep(15); }
     else if (type === 'JEONGSA') { state.daily.jeongsa = (state.daily.jeongsa || 0) + 1; addRep(60); }
     persist();
+    updateFateTracker();
   }
 
   function onMasterSeen(name) {
@@ -597,51 +664,51 @@
 
   const FATE_EVENTS = [
     {
-      title: '산중 은거 고수',
-      tag: '기인 조우',
-      desc: '안개 너머로 백발 노인이 낡은 목검을 짚고 서 있다. 그의 눈빛에서 깊은 내공이 느껴진다.',
+      title: '산중 은거 고수의 시험',
+      tag: '기연 퀘스트',
+      desc: '백발 노인이 목검을 들어 올리며 말한다. "내 초식을 배우고 싶다면 먼저 숲의 흉수들을 베어 실력을 증명하거라."',
       choices: [
-        { label: '예를 갖추고 가르침을 청한다', rewardText: '공헌도 +45 · 강화석 +2 · 은화 +120', apply() { addRep(45); grantReward({ stones: 2, silver: 120 }); return '노인이 옅게 미소 지으며 초식 한 수를 일러주었습니다.'; } },
-        { label: '비급과 보급품 거래를 청한다', rewardText: '전서 조각 +4 · 단약 +1', apply() { grantReward({ scrolls: 4, potions: 1 }); return '오래된 전서 조각과 영단을 얻었습니다.'; } }
-      ]
-    },
-    {
-      title: '행상인의 비밀 보따리',
-      tag: '상인 기연',
-      desc: '수상한 보부상이 주위를 두리번거리며 붉은 비단 주머니를 내민다. "귀한 기물이 들어 있소."',
-      choices: [
-        { label: '은화 120냥을 주고 개봉한다', rewardText: '전서/인장/강화석 대박 (희귀 혈옥 8%)', apply() {
-          const curSilver = (window.__mumuBridge && typeof window.__mumuBridge.getPlayerState === 'function')
-            ? (window.__mumuBridge.getPlayerState().silver || 0) : 0;
-          if (curSilver < 120) {
-            return '은화가 부족합니다. (필요: 120냥 · 보유: ' + curSilver + '냥)';
-          }
-          const r = Math.random();
-          if (r < 0.08) { grantReward({ silver: -120, bloodJade: 1 }); return '놀랍게도 붉은 비단 속에서 [혈옥 +1]이 나왔습니다!'; }
-          if (r < 0.40) { grantReward({ silver: -120, seals: 2 }); return '주머니 안에서 [문파 인장 +2]를 발견했습니다!'; }
-          if (r < 0.72) { grantReward({ silver: -120, scrolls: 6 }); return '묵은 서찰 사이에서 [전서 조각 +6]을 건졌습니다!'; }
-          grantReward({ silver: -120, stones: 4 });
-          return '정제된 [강화석 +4]가 들어 있었습니다!';
+        { label: '시험을 수락한다 [퀘스트: 적 15마리 토벌]', rewardText: '공헌도 +80 · 강화석 +4 · 은화 +260 · 전서 +4', apply() {
+          assignFateQuest({ title: '은거 고수의 시험', desc: '적 15마리를 토벌하십시오.', eventType: 'KILL', target: 15, rep: 80, rewardLabel: '강화석+4 · 은화+260 · 전서+4', reward: { stones: 4, silver: 260, scrolls: 4 } });
+          return '기연 퀘스트 [은거 고수의 시험]이 좌상단에 추가되었습니다!';
         } },
-        { label: '정중히 거절하고 지나간다', rewardText: '단약 +1 · 은화 +40', apply() { grantReward({ potions: 1, silver: 40 }); return '행상인이 예의에 감탄하며 소정의 사례를 건넸습니다.'; } }
+        { label: '사양하고 단약을 얻는다 (즉시)', rewardText: '단약 +1 · 은화 +50', apply() { grantReward({ potions: 1, silver: 50 }); return '노인이 끄덕이며 작은 단약 한 병을 건넸습니다.'; } }
       ]
     },
     {
-      title: '낡은 비석과 잔류 검기',
-      tag: '고대 유적',
-      desc: '이끼 낀 비석에 고대 무학의 초식이 새겨져 있다. 손끝을 대자 서늘한 검기가 전해진다.',
+      title: '행상인의 붉은 밀서',
+      tag: '기연 퀘스트',
+      desc: '수상한 보부상이 다급히 매달린다. "협곡이나 비경의 우두머리를 쓰러뜨려 주시오! 숨겨둔 비보를 드리리다."',
       choices: [
-        { label: '내공을 집중해 해독한다', rewardText: '공헌도 +60 · 강화석 +2 · 전서 +2', apply() { addRep(60); grantReward({ stones: 2, scrolls: 2 }); return '비석의 검의를 일부 깨우쳐 기운이 정돈되었습니다!'; } },
-        { label: '비석 아래에서 운기 휴식한다', rewardText: '단약 +2 · 은화 +80', apply() { grantReward({ potions: 2, silver: 80 }); return '맑은 영기 속에서 숨을 고르고 숨겨진 엽전을 찾았습니다.'; } }
+        { label: '밀서를 수락한다 [퀘스트: 정예/보스 1마리 처치]', rewardText: '전서 +6 · 인장 +2 · 강화석 +4 · 공헌도 +90', apply() {
+          assignFateQuest({ title: '행상인의 밀서', desc: '정예(4티어↑) 또는 보스 1마리를 처치하십시오.', eventType: 'BOSS_KILL', target: 1, rep: 90, rewardLabel: '전서+6 · 인장+2 · 강화석+4', reward: { scrolls: 6, seals: 2, stones: 4 } });
+          return '기연 퀘스트 [행상인의 밀서]가 좌상단에 추가되었습니다!';
+        } },
+        { label: '거절하고 길을 떠난다 (즉시)', rewardText: '은화 +60', apply() { grantReward({ silver: 60 }); return '행상인의 청을 물리치고 발걸음을 재촉했습니다.'; } }
       ]
     },
     {
-      title: '혈영의 급습',
-      tag: '암습 기연',
-      desc: '수풀 뒤에서 낯선 자객의 살기가 느껴진다! 지금 결단을 내려야 한다.',
+      title: '고대 비석의 검의(劍意)',
+      tag: '기연 퀘스트',
+      desc: '이끼 낀 비석에 고대 장인의 병기 연마법이 새겨져 있다. 직접 병기를 다듬으면 비밀이 풀릴 듯하다.',
       choices: [
-        { label: '정면으로 받아쳐 제압한다', rewardText: '전서 +3 · 인장 +1 · 은화 +150 · 공헌도 +50', apply() { addRep(50); grantReward({ scrolls: 3, seals: 1, silver: 150 }); return '자객의 일격을 꺾고 전리품을 거두었습니다!'; } },
-        { label: '경공으로 거리를 벌려 피한다', rewardText: '단약 +1 · 은화 +60', apply() { grantReward({ potions: 1, silver: 60 }); return '몸을 날려 기습을 피하고 떨어진 주머니를 주웠습니다.'; } }
+        { label: '연마법을 따른다 [퀘스트: 장비 강화/재련 1회]', rewardText: '공헌도 +90 · 강화석 +3 · 전서 +5 · 은화 +180', apply() {
+          assignFateQuest({ title: '비석의 연마법', desc: '행낭 [강화·상점]에서 강화 또는 재련을 1회 수행하십시오.', eventType: 'ENHANCE', target: 1, rep: 90, rewardLabel: '강화석+3 · 전서+5 · 은화+180', reward: { stones: 3, scrolls: 5, silver: 180 } });
+          return '기연 퀘스트 [비석의 연마법]이 좌상단에 추가되었습니다!';
+        } },
+        { label: '비석 아래서 휴식한다 (즉시)', rewardText: '단약 +2 · 은화 +80', apply() { grantReward({ potions: 2, silver: 80 }); return '맑은 영기 속에서 숨을 고르고 떠났습니다.'; } }
+      ]
+    },
+    {
+      title: '혈영 자객의 도전장',
+      tag: '기연 퀘스트',
+      desc: '나무에 꽂힌 붉은 도전장! "겁쟁이가 아니라면 천하비무대(정사대전/연환전)에서 실력을 보여라!"',
+      choices: [
+        { label: '도전장을 받는다 [퀘스트: 정사대전 1회 참전]', rewardText: '인장 +2 · 전서 +5 · 은화 +300 · 공헌도 +100', apply() {
+          assignFateQuest({ title: '혈영의 도전장', desc: '정사대전 게시판에서 1회 참전하십시오.', eventType: 'JEONGSA', target: 1, rep: 100, rewardLabel: '인장+2 · 전서+5 · 은화+300', reward: { seals: 2, scrolls: 5, silver: 300 } });
+          return '기연 퀘스트 [혈영의 도전장]이 좌상단에 추가되었습니다!';
+        } },
+        { label: '경공으로 자리를 피한다 (즉시)', rewardText: '단약 +1 · 은화 +60', apply() { grantReward({ potions: 1, silver: 60 }); return '도전장을 찢어 버리고 몸을 날려 사라졌습니다.'; } }
       ]
     }
   ];
@@ -709,6 +776,7 @@
     onMasterKilled,
     onTowerClear,
     triggerFateEvent,
+    claimFateQuest,
     getBonusStats,
     getSectRankInfo,
     getTowerFloors,
@@ -718,7 +786,8 @@
       daily: state.daily,
       sectRep: state.sectRep,
       claimedRanks: state.claimedRanks,
-      towerBest: state.towerBest
+      towerBest: state.towerBest,
+      fateQuest: state.fateQuest
     }),
     claimDaily,
     claimDailyBonus,
@@ -729,9 +798,10 @@
   };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => { hydrate(); injectEntryButton(); });
+    document.addEventListener('DOMContentLoaded', () => { hydrate(); injectEntryButton(); updateFateTracker(); });
   } else {
     hydrate();
     injectEntryButton();
+    updateFateTracker();
   }
 })();
