@@ -1276,10 +1276,24 @@
       ]
     },
     "DEMON_GUARD": {
-      "S": "assets/sprites/mob_demon_guard_s.webp",
-      "E": "assets/sprites/mob_demon_guard_e.webp",
-      "N": "assets/sprites/mob_demon_guard_n.webp",
-      "ATK": "assets/sprites/mob_demon_guard_atk.webp"
+      "S": [
+        "assets/sprites/mob_demon_guard_s.webp",
+        "assets/sprites/mob_demon_guard_s_1.webp"
+      ],
+      "SE": [
+        "assets/sprites/mob_demon_guard_se.webp"
+      ],
+      "E": [
+        "assets/sprites/mob_demon_guard_e.webp",
+        "assets/sprites/mob_demon_guard_e_1.webp"
+      ],
+      "N": [
+        "assets/sprites/mob_demon_guard_n.webp",
+        "assets/sprites/mob_demon_guard_n_1.webp"
+      ],
+      "ATK": [
+        "assets/sprites/mob_demon_guard_atk.webp"
+      ]
     },
     "CROSSBOWMAN": {
       "S": "assets/sprites/mob_crossbow_s.webp",
