@@ -1031,6 +1031,63 @@
     .m-lock { font-size: 18px; }
   }
 
+  /* 세로 태블릿(아이패드 미니 세로 744px 등) / 좁은 화면: 하단 메뉴 버튼 4×2(2열) 배치 */
+  @media (pointer: coarse) and (min-width: 700px) and (max-width: 1020px) {
+    body.in-game #bottomHud {
+      width: min(760px, calc(100vw - 16px));
+      grid-template-columns: 68px minmax(170px, 1fr) auto;
+      gap: 10px;
+      padding: 8px 10px;
+      box-sizing: border-box;
+    }
+    body.in-game #bottomHud .portrait-frame { width: 66px; height: 68px; }
+    body.in-game #bottomHud .hud-menu-btns {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(56px, 68px));
+      gap: 5px;
+    }
+    body.in-game #bottomHud .menu-sq-btn {
+      width: auto;
+      min-width: 0;
+      height: 38px;
+      flex-direction: row;
+      gap: 3px;
+      padding: 0 5px;
+      font-size: 10.5px;
+      white-space: nowrap;
+      box-sizing: border-box;
+    }
+    body.in-game #bottomHud .menu-sq-btn span:first-child { font-size: 14px; }
+    body.in-game #bottomHud .bag-badge { top: -5px; right: -4px; }
+    #mobileActionPad {
+      bottom: calc(114px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* 스마트폰 세로 등 초소형 폭: 하단 메뉴 버튼 4×2(2열) 배치로 테두리 이탈 방지 */
+  @media (max-width: 699px) {
+    body.in-game #bottomHud {
+      box-sizing: border-box;
+      max-width: calc(100vw - 8px);
+    }
+    body.in-game #bottomHud .hud-menu-btns {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(38px, 1fr));
+      gap: 3px;
+    }
+    body.in-game #bottomHud .menu-sq-btn {
+      width: auto;
+      min-width: 0;
+      height: 28px;
+      padding: 0 2px;
+      font-size: 7.5px;
+      flex-direction: row;
+      gap: 2px;
+      white-space: nowrap;
+      box-sizing: border-box;
+    }
+  }
+
   @media (max-width: 420px) {
     #mobileMovePad { display: none !important; pointer-events: none !important; }
     #mobileActionPad { right: 8px; bottom: calc(72px + env(safe-area-inset-bottom)); transform: scale(0.92); transform-origin: bottom right; }
