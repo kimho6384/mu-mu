@@ -167,15 +167,20 @@ def main():
     ap.add_argument('--category', required=True, choices=['hero8', 'hero8_sapa', 'hero8_cm', 'mobDir', 'bossDir'])
     ap.add_argument('--entity', default='', help='Entity key for mobDir/bossDir (e.g. WOLF)')
     ap.add_argument('--slug', required=True, help='Output filename prefix (e.g. hero8)')
+    ap.add_argument('--dir', default='E', choices=['S', 'SE', 'E', 'NE', 'N'], help='Direction key (registers RUN_<DIR>)')
     ap.add_argument('--height', type=int, default=196, help='Target sprite height in px')
     ap.add_argument('--tol', type=int, default=62, help='Background color distance tolerance')
     args = ap.parse_args()
+
+    dir_key = args.dir.upper()
+    dir_slug = dir_key.lower()
+    run_key = f'RUN_{dir_key}'
 
     sheet = Image.open(args.sheet)
     bg = detect_bg_color(sheet)
     W, H = sheet.size
     cw, ch = W // 4, H // 2
-    print(f'Sheet {W}x{H} -> 4x2 cells {cw}x{ch}, detected bg={bg}')
+    print(f'Sheet {W}x{H} -> 4x2 cells {cw}x{ch}, dir={dir_key} ({run_key}), detected bg={bg}')
 
     cleaned = []
     heights = []
@@ -204,23 +209,23 @@ def main():
         resized = crop.resize((nw, nh), Image.LANCZOS)
         ax = round(max(0.05, min(0.95, (cx - box[0]) / max(1, box[2] - box[0]))), 4)
         ay = 1.0
-        rel = f'assets/sprites/{args.slug}_run8_{idx}.webp'
+        rel = f'assets/sprites/{args.slug}_run8_{dir_slug}_{idx}.webp'
         resized.save(os.path.join(ROOT, rel), 'WEBP', quality=90, method=6)
         rel_paths.append(rel)
         anchors[rel] = [ax, ay]
         print(f'  frame {idx}: {rel} ({nw}x{nh}) anchor={[ax, ay]}')
 
     if args.category in ('hero8', 'hero8_sapa', 'hero8_cm'):
-        manifest[args.category]['RUN_E'] = rel_paths
+        manifest[args.category][run_key] = rel_paths
         manifest.setdefault('hero8Anchors', {}).update(anchors)
     else:
         if not args.entity:
             raise ValueError('--entity is required for mobDir/bossDir')
-        manifest[args.category][args.entity]['RUN_E'] = rel_paths
+        manifest[args.category][args.entity][run_key] = rel_paths
 
     with open(MANIFEST, 'w') as f:
         json.dump(manifest, f, ensure_ascii=False, indent=2)
-    print('Updated', MANIFEST)
+    print('Updated', MANIFEST, 'key=', run_key)
 
 
 if __name__ == '__main__':

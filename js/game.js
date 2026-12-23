@@ -4850,7 +4850,9 @@
         if (activeHero8.IDLE_S && activeHero8.IDLE_S.length > 0) return activeHero8.IDLE_S[0];
         return null;
       };
-      const runEFrames = (activeHero8.RUN_E && activeHero8.RUN_E.length >= 4) ? activeHero8.RUN_E.filter(Boolean) : null;
+      // 방향별 다중 프레임 달리기(RUN_E / RUN_SE / RUN_S / RUN_NE / RUN_N). 해당 방향 그림이 있을 때만 사용
+      const runList = (activeHero8['RUN_' + d5.key] || []).filter(Boolean);
+      const runFrames = runList.length >= 4 ? runList : null;
 
       const isAtkAnim = animKey === 'slash' || animKey === 'slam';
       if (isAtkAnim) {
@@ -4873,23 +4875,23 @@
         const idleHop = breath * 0.7;
         const idleSqX = 1 - breath * 0.008;
         const idleSqY = 1 + breath * 0.014;
-        const useRunE = !!runEFrames && (isDashing || d5.key === 'E');
-        const walkFps = useRunE ? 12.0 : 5.0;
-        const stride = player.walkAnimTime * (useRunE ? 5.0 : walkFps) * Math.PI;
-        const walkHop = useRunE ? Math.sin(stride * 2) * 0.6 : Math.sin(stride * 2) * 1.4;
-        const walkTilt = useRunE ? 0.025 * Math.abs(cosA) : Math.sin(stride) * 0.018;
-        const walkSqX = useRunE ? 1 : (1 + Math.cos(stride * 2) * 0.011);
-        const walkSqY = useRunE ? 1 : (1 - Math.cos(stride * 2) * 0.011);
+        const useRun = !!runFrames;
+        const walkFps = useRun ? 12.0 : 5.0;
+        const stride = player.walkAnimTime * (useRun ? 5.0 : walkFps) * Math.PI;
+        const walkHop = useRun ? Math.sin(stride * 2) * 0.6 : Math.sin(stride * 2) * 1.4;
+        const walkTilt = useRun ? 0.025 * Math.abs(cosA) : Math.sin(stride) * 0.018;
+        const walkSqX = useRun ? 1 : (1 + Math.cos(stride * 2) * 0.011);
+        const walkSqY = useRun ? 1 : (1 - Math.cos(stride * 2) * 0.011);
         hop = idleHop * (1 - mb) + walkHop * mb;
         tilt = walkTilt * mb;
         sqX = idleSqX * (1 - mb) + walkSqX * mb;
         sqY = idleSqY * (1 - mb) + walkSqY * mb;
 
         if (isDashing) {
-          // 경공: RUN_E 8프레임이 있으면 고속 달리기, 없으면 기존 진행 방향 달리기 자세
-          if (runEFrames) {
-            const fIdx = Math.floor((state.time * 16) % runEFrames.length);
-            img = runEFrames[fIdx] || runEFrames[0];
+          // 경공: 진행 방향의 RUN 프레임이 있으면 고속 달리기, 없으면 같은 방향의 기본 달리기 자세
+          if (runFrames) {
+            const fIdx = Math.floor((state.time * 16) % runFrames.length);
+            img = runFrames[fIdx] || runFrames[0];
           } else {
             img = pickDirFrames(d5.key, 'E')[0];
           }
@@ -4897,7 +4899,7 @@
           tilt = 0.2 * Math.abs(cosA);
           sqX = 1.07; sqY = 0.95;
         } else if (heroMoving) {
-          const dirFrames = (useRunE && runEFrames) ? runEFrames : pickDirFrames(d5.key, 'E');
+          const dirFrames = runFrames ? runFrames : pickDirFrames(d5.key, 'E');
           if (dirFrames.length > 1) {
             const p = ((player.walkAnimTime * walkFps) % dirFrames.length + dirFrames.length) % dirFrames.length;
             img = dirFrames[Math.floor(p)] || dirFrames[0];
