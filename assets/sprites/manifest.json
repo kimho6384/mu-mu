@@ -1267,6 +1267,16 @@
     ],
     "IDLE_NE": [
       "assets/sprites/hero8_idle_ne.webp"
+    ],
+    "RUN_E": [
+      "assets/sprites/hero8_run8_0.webp",
+      "assets/sprites/hero8_run8_1.webp",
+      "assets/sprites/hero8_run8_2.webp",
+      "assets/sprites/hero8_run8_3.webp",
+      "assets/sprites/hero8_run8_4.webp",
+      "assets/sprites/hero8_run8_5.webp",
+      "assets/sprites/hero8_run8_6.webp",
+      "assets/sprites/hero8_run8_7.webp"
     ]
   },
   "mobDir": {
@@ -1569,6 +1579,16 @@
     ],
     "IDLE_NE": [
       "assets/sprites/hero8_cm_idle_ne.webp"
+    ],
+    "RUN_E": [
+      "assets/sprites/hero8_cm_run8_0.webp",
+      "assets/sprites/hero8_cm_run8_1.webp",
+      "assets/sprites/hero8_cm_run8_2.webp",
+      "assets/sprites/hero8_cm_run8_3.webp",
+      "assets/sprites/hero8_cm_run8_4.webp",
+      "assets/sprites/hero8_cm_run8_5.webp",
+      "assets/sprites/hero8_cm_run8_6.webp",
+      "assets/sprites/hero8_cm_run8_7.webp"
     ]
   },
   "hero8Anchors": {
@@ -1774,6 +1794,70 @@
     ],
     "assets/sprites/hero8_cm_idle_ne.webp": [
       0.3679,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_0.webp": [
+      0.5263,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_1.webp": [
+      0.4713,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_2.webp": [
+      0.4675,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_3.webp": [
+      0.5043,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_4.webp": [
+      0.5269,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_5.webp": [
+      0.471,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_6.webp": [
+      0.4647,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_7.webp": [
+      0.5059,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_run8_0.webp": [
+      0.4798,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_run8_1.webp": [
+      0.4663,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_run8_2.webp": [
+      0.4659,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_run8_3.webp": [
+      0.4765,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_run8_4.webp": [
+      0.4794,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_run8_5.webp": [
+      0.4686,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_run8_6.webp": [
+      0.4634,
+      1.0
+    ],
+    "assets/sprites/hero8_cm_run8_7.webp": [
+      0.4792,
       1.0
     ]
   }
