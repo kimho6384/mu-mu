@@ -2546,11 +2546,18 @@
     }
   }
 
-  function bindSlotAction(id, fn) {
+  function bindSlotAction(id, fn, jeongsaKey) {
     const el = document.getElementById(id);
     if (!el) return;
-    el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); sound.init(); if (state.started) fn(); }, { passive: false });
-    el.addEventListener('click', () => { if (state.started) fn(); });
+    const invoke = () => {
+      if (window.__jeongsaActive && jeongsaKey && typeof window.__jeongsaAction === 'function') {
+        window.__jeongsaAction(jeongsaKey);
+        return;
+      }
+      if (state.started) fn();
+    };
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); sound.init(); invoke(); }, { passive: false });
+    el.addEventListener('click', () => { invoke(); });
   }
   bindSlotAction('slotAttack', () => tryAttack(true));
   bindSlotAction('slotWhirl', () => tryWhirlwind());
@@ -2560,12 +2567,12 @@
   bindSlotAction('slotDash', () => tryDash());
   bindSlotAction('slotPotion', () => usePotion());
 
-  // 모바일 듀얼 썸 컨트롤러 바인딩
-  bindSlotAction('mBtnWhirl', () => tryWhirlwind());
-  bindSlotAction('mBtnSlam', () => tryRiftSlam(true));
-  bindSlotAction('mBtnWave', () => trySwordWave(true));
-  bindSlotAction('mBtnDomain', () => trySwordDomain());
-  bindSlotAction('mBtnDash', () => tryDash());
+  // 모바일 듀얼 썸 컨트롤러 바인딩 (정사대전 활성 시 정사대전 액션으로 직결)
+  bindSlotAction('mBtnWhirl', () => tryWhirlwind(), 'Q');
+  bindSlotAction('mBtnSlam', () => tryRiftSlam(true), 'E');
+  bindSlotAction('mBtnWave', () => trySwordWave(true), 'F');
+  bindSlotAction('mBtnDomain', () => trySwordDomain(), 'V');
+  bindSlotAction('mBtnDash', () => tryDash(), 'DASH');
   bindSlotAction('mBtnPot', () => usePotion());
   bindSlotAction('mBtnMed', () => toggleMeditate());
 
@@ -2574,6 +2581,12 @@
     let atkTouchId = null;
     const startAtk = (e) => {
       e.preventDefault(); e.stopPropagation(); sound.init();
+      if (window.__jeongsaActive && typeof window.__jeongsaAction === 'function') {
+        mBtnAtk.classList.add('pressed');
+        if (e.changedTouches && e.changedTouches[0]) atkTouchId = e.changedTouches[0].identifier;
+        window.__jeongsaAction('ATK');
+        return;
+      }
       if (!state.started) return;
       mBtnAtk.classList.add('pressed');
       if (e.changedTouches && e.changedTouches[0]) atkTouchId = e.changedTouches[0].identifier;
@@ -2593,7 +2606,15 @@
     mBtnAtk.addEventListener('touchstart', startAtk, { passive: false });
     mBtnAtk.addEventListener('touchend', endAtk, { passive: false });
     mBtnAtk.addEventListener('touchcancel', endAtk, { passive: false });
-    mBtnAtk.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); sound.init(); if (state.started) { mBtnAtk.classList.add('pressed'); touchAttack.active = true; tryAttack(true); } });
+    mBtnAtk.addEventListener('mousedown', (e) => {
+      e.preventDefault(); e.stopPropagation(); sound.init();
+      if (window.__jeongsaActive && typeof window.__jeongsaAction === 'function') {
+        mBtnAtk.classList.add('pressed');
+        window.__jeongsaAction('ATK');
+        return;
+      }
+      if (state.started) { mBtnAtk.classList.add('pressed'); touchAttack.active = true; tryAttack(true); }
+    });
     window.addEventListener('mouseup', () => { if (mBtnAtk.classList.contains('pressed')) { mBtnAtk.classList.remove('pressed'); touchAttack.active = false; } });
   }
 
@@ -5517,32 +5538,34 @@
     updateSkillSlot(player.dashCooldown, CONFIG.PLAYER.DASH_COOLDOWN, 'cdDash', 'txtDash');
     _setHeight('cdPotion', Math.max(0, player.potionCooldown / 3.0) * 100);
 
-    // 모바일 듀얼 썸 패드 상태 동기화
-    updateSkillSlot(player.whirlCooldown, CONFIG.PLAYER.SKILLS.WHIRLWIND.COOLDOWN, 'mCdWhirl', 'mTxtWhirl');
-    updateSkillSlot(player.slamCooldown, CONFIG.PLAYER.SKILLS.RIFT_SLAM.COOLDOWN, 'mCdSlam', 'mTxtSlam');
-    updateSkillSlot(player.waveCooldown, CONFIG.PLAYER.SKILLS.SWORD_WAVE.COOLDOWN, 'mCdWave', 'mTxtWave');
-    updateSkillSlot(player.domainCooldown, CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COOLDOWN, 'mCdDomain', 'mTxtDomain');
-    updateSkillSlot(player.dashCooldown, CONFIG.PLAYER.DASH_COOLDOWN, 'mCdDash', 'mTxtDash');
-    _setHeight('mCdPot', Math.max(0, player.potionCooldown / 3.0) * 100);
-    _setText('mPotCnt', String(player.potions));
-    const mLockWaveEl = _getEl('mLockWave');
-    if (mLockWaveEl) mLockWaveEl.style.display = player.realmIdx < 5 ? 'flex' : 'none';
-    const mLockDomainEl = _getEl('mLockDomain');
-    if (mLockDomainEl) mLockDomainEl.style.display = player.realmIdx < 5 ? 'flex' : 'none';
-    const mBtnMedEl = _getEl('mBtnMed');
-    if (mBtnMedEl) mBtnMedEl.classList.toggle('active', !!player.meditating);
+    // 모바일 듀얼 썸 패드 상태 동기화 (정사대전 활성 시 jeongsa.js가 전담)
+    if (!window.__jeongsaActive) {
+      updateSkillSlot(player.whirlCooldown, CONFIG.PLAYER.SKILLS.WHIRLWIND.COOLDOWN, 'mCdWhirl', 'mTxtWhirl');
+      updateSkillSlot(player.slamCooldown, CONFIG.PLAYER.SKILLS.RIFT_SLAM.COOLDOWN, 'mCdSlam', 'mTxtSlam');
+      updateSkillSlot(player.waveCooldown, CONFIG.PLAYER.SKILLS.SWORD_WAVE.COOLDOWN, 'mCdWave', 'mTxtWave');
+      updateSkillSlot(player.domainCooldown, CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COOLDOWN, 'mCdDomain', 'mTxtDomain');
+      updateSkillSlot(player.dashCooldown, CONFIG.PLAYER.DASH_COOLDOWN, 'mCdDash', 'mTxtDash');
+      _setHeight('mCdPot', Math.max(0, player.potionCooldown / 3.0) * 100);
+      _setText('mPotCnt', String(player.potions));
+      const mLockWaveEl = _getEl('mLockWave');
+      if (mLockWaveEl) mLockWaveEl.style.display = player.realmIdx < 5 ? 'flex' : 'none';
+      const mLockDomainEl = _getEl('mLockDomain');
+      if (mLockDomainEl) mLockDomainEl.style.display = player.realmIdx < 5 ? 'flex' : 'none';
+      const mBtnMedEl = _getEl('mBtnMed');
+      if (mBtnMedEl) mBtnMedEl.classList.toggle('active', !!player.meditating);
 
-    const qiChecks = [
-      ['mBtnWhirl', 'slotWhirl', CONFIG.PLAYER.SKILLS.WHIRLWIND.COST],
-      ['mBtnSlam', 'slotSlam', CONFIG.PLAYER.SKILLS.RIFT_SLAM.COST],
-      ['mBtnWave', 'slotWave', CONFIG.PLAYER.SKILLS.SWORD_WAVE.COST],
-      ['mBtnDomain', 'slotDomain', CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COST],
-      ['mBtnDash', 'slotDash', CONFIG.PLAYER.DASH_COST]
-    ];
-    for (const [mId, dId, cost] of qiChecks) {
-      const lowQi = player.stamina < cost;
-      const mEl = _getEl(mId); if (mEl) mEl.classList.toggle('no-qi', lowQi);
-      const dEl = _getEl(dId); if (dEl) dEl.classList.toggle('no-qi', lowQi);
+      const qiChecks = [
+        ['mBtnWhirl', 'slotWhirl', CONFIG.PLAYER.SKILLS.WHIRLWIND.COST],
+        ['mBtnSlam', 'slotSlam', CONFIG.PLAYER.SKILLS.RIFT_SLAM.COST],
+        ['mBtnWave', 'slotWave', CONFIG.PLAYER.SKILLS.SWORD_WAVE.COST],
+        ['mBtnDomain', 'slotDomain', CONFIG.PLAYER.SKILLS.SWORD_DOMAIN.COST],
+        ['mBtnDash', 'slotDash', CONFIG.PLAYER.DASH_COST]
+      ];
+      for (const [mId, dId, cost] of qiChecks) {
+        const lowQi = player.stamina < cost;
+        const mEl = _getEl(mId); if (mEl) mEl.classList.toggle('no-qi', lowQi);
+        const dEl = _getEl(dId); if (dEl) dEl.classList.toggle('no-qi', lowQi);
+      }
     }
 
     // 보스 전용 상단 대형 체력바

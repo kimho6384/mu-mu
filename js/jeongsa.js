@@ -112,16 +112,11 @@
         <span id="jsMerit" style="color:#74c0fc;">전공 20/100</span>
         <button id="jsBtnScale" class="js-ord-btn" style="padding:3px 8px;font-size:11px;">48인 전환</button>
       </div>
-      <div id="jsOrderBar" style="position:fixed;bottom:10px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:7px 10px;background:rgba(16,13,10,0.92);border:1.5px solid #8c7248;border-radius:8px;z-index:9910;max-width:96vw;">
+      <div id="jsOrderBar" style="position:fixed;bottom:14px;left:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:7px 10px;background:rgba(16,13,10,0.92);border:1.5px solid #8c7248;border-radius:8px;z-index:9910;max-width:58vw;">
         <button id="jsBtnAuto" class="js-ord-btn active">자동ON</button>
         <button data-order="HOLD" class="js-ord-btn">관망</button>
         <button data-order="FOCUS" class="js-ord-btn">합공</button>
         <button data-order="FORMATION" class="js-ord-btn">검진</button>
-        <button id="jsBtnAtk" class="js-ord-btn js-sk-atk">공격<small>(Space)</small></button>
-        <button id="jsBtnQ" class="js-ord-btn js-sk-btn" data-skill="Q">회전참<small>(Q)</small></button>
-        <button id="jsBtnE" class="js-ord-btn js-sk-btn" data-skill="E">강타<small>(E)</small></button>
-        <button id="jsBtnF" class="js-ord-btn js-sk-btn" data-skill="F">검기파<small>(F)</small></button>
-        <button id="jsBtnV" class="js-ord-btn js-sk-btn" data-skill="V">대진<small>(V)</small></button>
         <button id="jsBtnExit" class="js-ord-btn" style="background:#343a40;border-color:#adb5bd;">퇴장</button>
       </div>
       <div id="jsResultBox" style="position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);display:none;min-width:280px;max-width:90vw;padding:20px 24px;background:rgba(18,15,11,0.96);border:2px solid #e5c687;border-radius:10px;color:#f5e6c8;text-align:center;z-index:9920;box-shadow:0 12px 36px rgba(0,0,0,0.75);"></div>
@@ -131,9 +126,6 @@
       .js-ord-btn { padding:7px 11px;border:1.5px solid #c9a66b;border-radius:6px;background:linear-gradient(180deg,#2f281f,#1a1610);color:#f3e4bd;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;white-space:nowrap; }
       .js-ord-btn small { font-size:10px;opacity:0.85;margin-left:2px; }
       .js-ord-btn.active { background:linear-gradient(180deg,#2b5c34,#17361d);border-color:#69db7c;color:#d3f9d8; }
-      .js-sk-atk { background:linear-gradient(180deg,#c9473a,#8a271e);border-color:#ff8787;color:#fff; }
-      .js-sk-btn { background:linear-gradient(180deg,#2c3c52,#192330);border-color:#74c0fc;color:#e7f5ff;min-width:68px; }
-      .js-sk-btn.on-cd { opacity:0.55;filter:grayscale(0.5); }
       .js-entry-btn { margin-top:6px;width:100%;padding:7px 10px;border:1.5px solid #c9a66b;border-radius:5px;background:linear-gradient(180deg,#4a2a24,#2b1512);color:#ffe0b2;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit; }
       .js-entry-btn:hover { border-color:#ffd43b;filter:brightness(1.1); }
     `;
@@ -160,10 +152,6 @@
         const label = jsState.order === 'HOLD' ? '🛡 관망 지시!' : (jsState.order === 'FOCUS' ? '🎯 합공 지정!' : '☯ 검진 집결!');
         if (jsState.playerUnit) addFloat(jsState.playerUnit.x, jsState.playerUnit.y - 52, label, '#ffe066', 15);
       });
-    });
-    overlayEl.querySelector('#jsBtnAtk').addEventListener('click', () => performPlayerAttack());
-    overlayEl.querySelectorAll('[data-skill]').forEach(btn => {
-      btn.addEventListener('click', () => castUnitSkill(jsState.playerUnit, btn.dataset.skill));
     });
     overlayEl.querySelector('#jsBtnExit').addEventListener('click', stopJeongsaTrial);
     const scaleBtn = overlayEl.querySelector('#jsBtnScale');
@@ -294,6 +282,7 @@
           cdE: isPlayer ? 0 : (6.5 + Math.random() * 7.5),
           cdF: isPlayer ? 0 : (5.0 + Math.random() * 6.5),
           cdV: isPlayer ? 0 : (11.0 + Math.random() * 10.0),
+          cdDash: 0,
           hitFlash: 0,
           stagger: 0,
           walkPhase: Math.random() * 6,
@@ -372,6 +361,17 @@
     }
   }
 
+  function performPlayerDash() {
+    const p = jsState.playerUnit;
+    if (!p || !p.alive || p.cdDash > 0) return;
+    p.cdDash = 0.75;
+    const ang = p.angle || 0;
+    p.vx += Math.cos(ang) * 520;
+    p.vy += Math.sin(ang) * 390;
+    jsState.effects.push({ type: 'RING', x: p.x, y: p.y, maxR: 48, color: '#74c0fc', life: 0.22, maxLife: 0.22 });
+    addFloat(p.x, p.y - 52, '경공!', '#74c0fc', 13);
+  }
+
   function findNearestEnemyFor(u) {
     let target = null, bestD = 99999;
     if (u.faction === jsState.playerFaction && jsState.order === 'FOCUS' && jsState.focusTarget && jsState.focusTarget.alive) {
@@ -440,14 +440,21 @@
 
   function syncSkillButtons() {
     const p = jsState.playerUnit;
-    if (!overlayEl || !p) return;
-    const map = [['Q', '회전참', p.cdQ], ['E', '강타', p.cdE], ['F', '검기파', p.cdF], ['V', '대진', p.cdV]];
-    for (const [k, label, cd] of map) {
-      const btn = overlayEl.querySelector(`[data-skill="${k}"]`);
-      if (!btn) continue;
-      const onCd = cd > 0.05;
-      btn.classList.toggle('on-cd', onCd);
-      btn.innerHTML = onCd ? `${cd.toFixed(1)}s<small>(${k})</small>` : `${label}<small>(${k})</small>`;
+    if (!p) return;
+    const slots = [
+      ['mBtnWhirl', 'mCdWhirl', 'mTxtWhirl', p.cdQ, 8.5],
+      ['mBtnSlam', 'mCdSlam', 'mTxtSlam', p.cdE, 12.0],
+      ['mBtnWave', 'mCdWave', 'mTxtWave', p.cdF, 8.0],
+      ['mBtnDomain', 'mCdDomain', 'mTxtDomain', p.cdV, 24.0],
+      ['mBtnDash', 'mCdDash', 'mTxtDash', p.cdDash || 0, 0.75]
+    ];
+    for (const [bId, cdId, txtId, cd, maxCd] of slots) {
+      const btn = document.getElementById(bId);
+      if (btn) btn.classList.remove('no-qi');
+      const cdEl = document.getElementById(cdId);
+      if (cdEl) cdEl.style.height = (cd > 0.05 ? Math.min(100, (cd / maxCd) * 100) : 0) + '%';
+      const txtEl = document.getElementById(txtId);
+      if (txtEl) txtEl.textContent = cd > 0.05 ? cd.toFixed(1) : '';
     }
   }
 
@@ -554,6 +561,7 @@
       if (u.cdE > 0) u.cdE -= dt;
       if (u.cdF > 0) u.cdF -= dt;
       if (u.cdV > 0) u.cdV -= dt;
+      if (u.cdDash > 0) u.cdDash -= dt;
       if (u.hitFlash > 0) u.hitFlash -= dt;
       if (u.stagger > 0) u.stagger -= dt;
 
@@ -999,15 +1007,20 @@
     if (sb) sb.textContent = jsState.perFaction === 24 ? '48인 전환' : '72인 전환';
     resultEl.style.display = 'none';
     overlayEl.style.display = 'block';
+    document.body.classList.add('jeongsa-active');
+    window.__jeongsaActive = true;
     resizeCanvas();
     spawnUnits(jsState.playerFaction);
     syncOrderButtons();
+    syncSkillButtons();
     cancelAnimationFrame(jsState.rafId);
     jsState.rafId = requestAnimationFrame(loop);
   }
 
   function stopJeongsaTrial() {
     jsState.active = false;
+    window.__jeongsaActive = false;
+    document.body.classList.remove('jeongsa-active');
     cancelAnimationFrame(jsState.rafId);
     if (overlayEl) overlayEl.style.display = 'none';
   }
@@ -1147,6 +1160,12 @@
     box.appendChild(btn);
   }
 
+  window.__jeongsaAction = function (code) {
+    if (!jsState.active) return;
+    if (code === 'ATK') performPlayerAttack();
+    else if (code === 'DASH') performPlayerDash();
+    else if (code === 'Q' || code === 'E' || code === 'F' || code === 'V') castUnitSkill(jsState.playerUnit, code);
+  };
   window.startJeongsaTrial = startJeongsaTrial;
   window.stopJeongsaTrial = stopJeongsaTrial;
   window.openJeongsaBoard = openWarBoard;
