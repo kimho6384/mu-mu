@@ -27,6 +27,11 @@
     focusTarget: null,
     playerUnit: null,
     merit: 20,
+    mode: 'FREE',
+    masterKills: 0,
+    bossKills: 0,
+    expEarned: 0,
+    rewardsClaimed: false,
     surviveTick: 0,
     winner: null,
     oneHitKills: 0,
@@ -312,7 +317,18 @@
       target.alive = false;
       if (wasFull) jsState.oneHitKills += 1;
       if (target.attackedByPlayer) {
-        jsState.merit += (target.tier > (jsState.playerUnit ? jsState.playerUnit.tier : 0)) ? 25 : 10;
+        const isHigh = target.tier > (jsState.playerUnit ? jsState.playerUnit.tier : 0);
+        jsState.merit += isHigh ? 25 : 10;
+        if (target.tier >= 2) {
+          jsState.bossKills += 1;
+          jsState.masterKills += 1;
+          jsState.expEarned += 1800;
+        } else if (target.tier === 1) {
+          jsState.masterKills += 1;
+          jsState.expEarned += 850;
+        } else {
+          jsState.expEarned += 220;
+        }
       }
       addFloat(target.x, target.y - 54, `${target.name} 탈락`, FACTION_META[target.faction].color, 13);
       if (target.isPlayer) {
@@ -413,26 +429,51 @@
     }
   }
 
+  function computeRewardSummary() {
+    const won = jsState.winner === jsState.playerFaction;
+    const expGain = jsState.expEarned + 600 + (won ? 900 : 0);
+    const silverGain = 80 + jsState.merit * 3;
+    const stoneGain = Math.min(8, jsState.masterKills + (won ? 2 : 0));
+    const lootCount = Math.min(3, (jsState.bossKills > 0 ? 1 : 0) + (jsState.masterKills >= 2 ? 1 : 0) + (jsState.merit >= 100 ? 1 : 0));
+    const lootMinRar = jsState.bossKills > 0 ? 3 : 2;
+    return { mode: jsState.mode, merit: jsState.merit, expGain, silverGain, stoneGain, lootCount, lootMinRar };
+  }
+
+  function claimRewards() {
+    if (jsState.rewardsClaimed) return null;
+    jsState.rewardsClaimed = true;
+    const summary = computeRewardSummary();
+    if (window.__mumuBridge && typeof window.__mumuBridge.applyJeongsaReward === 'function') {
+      return window.__mumuBridge.applyJeongsaReward(summary);
+    }
+    return null;
+  }
+
   function showResultOverlay(ended, titleText) {
     const counts = getCounts();
+    const rw = computeRewardSummary();
+    const btLine = jsState.mode === 'BREAKTHROUGH'
+      ? (jsState.merit >= 100 ? '<br><b style="color:#ffd43b;">⚡ 전공 100 달성 — 경지 돌파 성공!</b>' : `<br><span style="color:#ffa94d;">전공 부족 — 절반(${Math.floor(jsState.merit / 2)}점) 이월 후 재도전</span>`)
+      : '';
     resultEl.style.display = 'block';
     resultEl.innerHTML = `
       <div style="font-size:18px;font-weight:800;color:#ffd43b;margin-bottom:8px;">${titleText}</div>
       <div style="font-size:13px;line-height:1.7;margin-bottom:12px;">
         생존: <span style="color:#4dabf7;">정파 ${counts.JEONGPA}</span> · <span style="color:#51cf66;">사파 ${counts.SAPA}</span> · <span style="color:#ff6b6b;">마교 ${counts.CHEONMA}</span><br>
-        획득 전공: <b style="color:#74c0fc;">${jsState.merit}점</b> · 경과 ${formatTime(jsState.elapsed)}<br>
+        획득 전공: <b style="color:#74c0fc;">${jsState.merit}/100점</b> · 고수 격파 ${jsState.masterKills}명 · 경과 ${formatTime(jsState.elapsed)}<br>
+        전리품: 수련도 <b>+${rw.expGain.toLocaleString()}</b> · 은화 <b>+${rw.silverGain}</b> · 강화석 <b>+${rw.stoneGain}</b>${rw.lootCount > 0 ? ` · 장비 <b>${rw.lootCount}개</b>` : ''}${btLine}<br>
         한 방 탈락 횟수: <b style="color:${jsState.oneHitKills === 0 ? '#69db7c' : '#ff6b6b'};">${jsState.oneHitKills}회</b>
       </div>
-      <div style="display:flex;gap:8px;justify-content:center;">
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
         ${ended ? '' : '<button id="jsBtnSpectate" class="js-ord-btn">계속 관전</button>'}
-        <button id="jsBtnRestart" class="js-ord-btn">다시 시험</button>
-        <button id="jsBtnCloseRes" class="js-ord-btn" style="background:#343a40;border-color:#adb5bd;">퇴장</button>
+        <button id="jsBtnRestart" class="js-ord-btn">다시 참전</button>
+        <button id="jsBtnCloseRes" class="js-ord-btn" style="background:#2b5c34;border-color:#69db7c;color:#d3f9d8;">보상 정산 & 퇴장</button>
       </div>
     `;
     const sp = resultEl.querySelector('#jsBtnSpectate');
     if (sp) sp.onclick = () => { resultEl.style.display = 'none'; };
-    resultEl.querySelector('#jsBtnRestart').onclick = () => startJeongsaTrial(jsState.playerFaction);
-    resultEl.querySelector('#jsBtnCloseRes').onclick = stopJeongsaTrial;
+    resultEl.querySelector('#jsBtnRestart').onclick = () => { claimRewards(); startJeongsaTrial(jsState.playerFaction); };
+    resultEl.querySelector('#jsBtnCloseRes').onclick = () => { claimRewards(); stopJeongsaTrial(); };
   }
 
   function getCounts() {
@@ -864,12 +905,19 @@
   function startJeongsaTrial(forceFaction) {
     buildUI();
     loadAssets();
-    jsState.playerFaction = forceFaction || detectCurrentFaction();
+    const ps = (window.__mumuBridge && typeof window.__mumuBridge.getPlayerState === 'function')
+      ? window.__mumuBridge.getPlayerState() : null;
+    jsState.playerFaction = forceFaction || (ps && ps.factionKey) || detectCurrentFaction();
+    jsState.mode = (ps && ps.canBreakthrough && ps.realmIdx < 7) ? 'BREAKTHROUGH' : 'FREE';
     jsState.active = true;
     jsState.elapsed = 0;
     jsState.arenaRadius = 920;
     jsState.order = 'FREE';
-    jsState.merit = 20;
+    jsState.merit = (jsState.mode === 'BREAKTHROUGH' && ps && ps.carryMerit > 0) ? Math.max(20, ps.carryMerit) : 20;
+    jsState.masterKills = 0;
+    jsState.bossKills = 0;
+    jsState.expEarned = 0;
+    jsState.rewardsClaimed = false;
     jsState.surviveTick = 0;
     jsState.noCombatSec = 0;
     jsState.frameTick = 0;
@@ -878,7 +926,7 @@
     jsState.lastTs = 0;
     const total = (jsState.perFaction || 24) * 3;
     const tl = overlayEl.querySelector('#jsTitleLbl');
-    if (tl) tl.textContent = `⚔ 정사대전 (${total}인)`;
+    if (tl) tl.textContent = jsState.mode === 'BREAKTHROUGH' ? `⚡ 돌파전 (${total}인)` : `⚔ 정사대전 (${total}인)`;
     const sb = overlayEl.querySelector('#jsBtnScale');
     if (sb) sb.textContent = jsState.perFaction === 24 ? '48인 전환' : '72인 전환';
     resultEl.style.display = 'none';

@@ -5975,6 +5975,76 @@
     }
     requestAnimationFrame(loop);
   }
+  // 정사대전 4단계 연동 브리지 (돌파전·전리품·전공 이월)
+  window.__mumuBridge = {
+    getPlayerState() {
+      return {
+        started: !!state.started,
+        factionKey: (state.faction && state.faction.key) || 'JEONGPA',
+        realmIdx: player.realmIdx || 0,
+        realmName: (state.faction && state.faction.realms && state.faction.realms[player.realmIdx || 0]) || '삼류',
+        exp: player.exp || 0,
+        nextExp: player.nextExp || getNextRealmExp(player.realmIdx || 0),
+        canBreakthrough: !!player.canBreakthrough,
+        carryMerit: player.jeongsaCarryMerit || 0
+      };
+    },
+    applyJeongsaReward(res) {
+      if (!res) return { ok: false };
+      const merit = Math.max(0, Math.round(res.merit || 0));
+      const expGain = Math.max(0, Math.round(res.expGain || 0));
+      const silverGain = Math.max(0, Math.round(res.silverGain || 0));
+      const stoneGain = Math.max(0, Math.round(res.stoneGain || 0));
+      const lootCount = Math.max(0, Math.min(3, Math.round(res.lootCount || 0)));
+      const lootMinRar = Math.max(1, Math.min(4, Math.round(res.lootMinRar || 2)));
+      let breakthroughDone = false;
+      let retryMeritSaved = 0;
+      const itemsAdded = [];
+
+      player.silver = (player.silver || 0) + silverGain;
+      player.stones = (player.stones || 0) + stoneGain;
+      if (lootCount > 0 && typeof generateLootItem === 'function' && Array.isArray(player.bag)) {
+        for (let i = 0; i < lootCount; i++) {
+          const item = generateLootItem(Math.min(5, Math.max(lootMinRar, player.realmIdx + 1)));
+          if (item && player.bag.length < 48) {
+            player.bag.push(item);
+            itemsAdded.push(item.name || '장비');
+          }
+        }
+      }
+
+      if (res.mode === 'BREAKTHROUGH' && player.realmIdx < 7) {
+        if (merit >= 100) {
+          player.jeongsaCarryMerit = 0;
+          player.canBreakthrough = true;
+          triggerBreakthrough();
+          breakthroughDone = true;
+        } else {
+          retryMeritSaved = Math.floor(merit / 2);
+          player.jeongsaCarryMerit = retryMeritSaved;
+          player.canBreakthrough = false;
+          player.exp = Math.floor((player.nextExp || getNextRealmExp(player.realmIdx)) * 0.80);
+          const btBtn = document.getElementById('btnBreakthrough');
+          if (btBtn) btBtn.style.display = 'none';
+          spawnFloatingText(player.x, player.y - 38, `전공 부족 (${merit}/100) · 절반(${retryMeritSaved}) 이월`, '#ffa94d', 16);
+        }
+      } else if (player.realmIdx < 7) {
+        player.exp = (player.exp || 0) + expGain;
+        if (player.exp >= player.nextExp && !player.canBreakthrough) {
+          player.canBreakthrough = true;
+          const btBtn = document.getElementById('btnBreakthrough');
+          if (btBtn) btBtn.style.display = 'block';
+          spawnFloatingText(player.x, player.y - 42, '⚡ 내공 충만! 경지 돌파전 개방!', '#ffd43b', 18);
+        }
+      }
+
+      if (typeof updateHUD === 'function') updateHUD(true);
+      if (state.invOpen && typeof renderInventoryUI === 'function') renderInventoryUI();
+      if (typeof saveGame === 'function') saveGame(false);
+      return { ok: true, breakthroughDone, retryMeritSaved, itemsAdded };
+    }
+  };
+
   loadSettings();
   refreshContinueBanner();
   requestAnimationFrame(loop);
