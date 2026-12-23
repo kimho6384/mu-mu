@@ -1352,6 +1352,18 @@
       ],
       "ATK": [
         "assets/sprites/mob_crossbow_atk.webp"
+      ],
+      "IDLE_S": [
+        "assets/sprites/mob_crossbow_idle_s.webp"
+      ],
+      "IDLE_SE": [
+        "assets/sprites/mob_crossbow_idle_se.webp"
+      ],
+      "IDLE_E": [
+        "assets/sprites/mob_crossbow_idle_e.webp"
+      ],
+      "IDLE_N": [
+        "assets/sprites/mob_crossbow_idle_n.webp"
       ]
     },
     "DARK_SHAMAN": {
