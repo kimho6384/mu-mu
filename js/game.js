@@ -6136,13 +6136,23 @@
       return { ok: true, breakthroughDone, retryMeritSaved, itemsAdded };
     },
     getContentData() {
-      return { codex: player.codex || null, bounty: player.bounty || null, daily: player.daily || null };
+      return {
+        codex: player.codex || null,
+        bounty: player.bounty || null,
+        daily: player.daily || null,
+        sectRep: player.sectRep || 0,
+        claimedRanks: player.claimedRanks || null,
+        towerBest: player.towerBest || 0
+      };
     },
     syncContentData(data) {
       if (!data) return;
       if (data.codex) player.codex = data.codex;
       if (data.bounty) player.bounty = data.bounty;
       if (data.daily) player.daily = data.daily;
+      if (typeof data.sectRep === 'number') player.sectRep = data.sectRep;
+      if (data.claimedRanks) player.claimedRanks = data.claimedRanks;
+      if (typeof data.towerBest === 'number') player.towerBest = data.towerBest;
     },
     grantContentReward(rw) {
       if (!rw) return;

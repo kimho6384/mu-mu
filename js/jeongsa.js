@@ -347,7 +347,7 @@
       }
       const dLabel = target.isNamedMaster && target.title ? `[${target.title}] ${target.name} 격파!` : `${target.name} 탈락`;
       addFloat(target.x, target.y - 54, dLabel, target.isNamedMaster ? '#ffd43b' : FACTION_META[target.faction].color, target.isNamedMaster ? 15 : 13);
-      if (target.isPlayer) {
+      if (target.isPlayer && jsState.mode !== 'TOWER') {
         showResultOverlay(false, '탈락 — 전투 관전 중');
       }
     }
@@ -733,6 +733,26 @@
     syncSkillButtons();
 
     const counts = getCounts();
+    if (jsState.mode === 'TOWER' && jsState.towerMeta) {
+      const boss = jsState.units.find(u => !u.isPlayer);
+      const p = jsState.playerUnit;
+      const bPct = boss ? Math.max(0, Math.round((boss.hp / boss.maxHp) * 100)) : 0;
+      const pPct = p ? Math.max(0, Math.round((p.hp / p.maxHp) * 100)) : 0;
+      hudCountsEl.innerHTML = `<span style="color:#ffe066;">나 ${pPct}%</span> vs <span style="color:${FACTION_META[jsState.towerMeta.factionKey].color};">${jsState.towerMeta.name} ${bPct}%</span>`;
+      hudTimerEl.textContent = formatTime(jsState.elapsed);
+      hudMeritEl.textContent = `연환전 ${jsState.towerMeta.floor}/18층`;
+      hudMeritEl.style.color = '#ffd43b';
+      if (!jsState.winner) {
+        if (boss && !boss.alive) {
+          jsState.winner = jsState.playerFaction;
+          showTowerResultOverlay(true);
+        } else if (p && !p.alive) {
+          jsState.winner = jsState.towerMeta.factionKey;
+          showTowerResultOverlay(false);
+        }
+      }
+      return;
+    }
     hudCountsEl.innerHTML = `<span style="color:#4dabf7;">정파 ${counts.JEONGPA}</span> · <span style="color:#51cf66;">사파 ${counts.SAPA}</span> · <span style="color:#ff6b6b;">마교 ${counts.CHEONMA}</span>`;
     hudTimerEl.textContent = formatTime(jsState.elapsed);
     hudMeritEl.textContent = jsState.merit >= 100 ? `전공 ${jsState.merit}/100 ★돌파` : `전공 ${jsState.merit}/100`;
@@ -983,6 +1003,7 @@
     jsState.playerFaction = forceFaction || (ps && ps.factionKey) || detectCurrentFaction();
     const wg = (opts && opts.warGrade) ? opts.warGrade : null;
     jsState.warGrade = wg;
+    jsState.towerMeta = null;
     jsState.preferredSlot = 'WEAPON';
     if (wg) jsState.mode = 'WAR';
     else if (opts && opts.mode) jsState.mode = opts.mode;
@@ -1010,7 +1031,7 @@
       else tl.textContent = `⚔ 정사대전 (${total}인)`;
     }
     const sb = overlayEl.querySelector('#jsBtnScale');
-    if (sb) sb.textContent = jsState.perFaction === 24 ? '48인 전환' : '72인 전환';
+    if (sb) { sb.style.display = ''; sb.textContent = jsState.perFaction === 24 ? '48인 전환' : '72인 전환'; }
     resultEl.style.display = 'none';
     overlayEl.style.display = 'block';
     document.body.classList.add('jeongsa-active');
@@ -1167,6 +1188,117 @@
     box.appendChild(btn);
   }
 
+  function showTowerResultOverlay(won) {
+    const tm = jsState.towerMeta;
+    if (!tm) return;
+    let rwLine = '';
+    if (won && !jsState.rewardsClaimed) {
+      jsState.rewardsClaimed = true;
+      const cr = (window.MuContent && typeof window.MuContent.onTowerClear === 'function')
+        ? window.MuContent.onTowerClear(tm.floor) : null;
+      if (tm.isMilestone && window.__mumuBridge && typeof window.__mumuBridge.applyJeongsaReward === 'function') {
+        window.__mumuBridge.applyJeongsaReward({ mode: 'FREE', merit: 100, expGain: 0, silverGain: 0, stoneGain: 0, lootCount: 1, lootMinRar: tm.minRar });
+      }
+      const extra = tm.isMilestone ? ` · 전서+4 · 인장+1 · 확정 장비 1개${tm.floor === 18 ? ' · 혈옥+1' : ''}` : '';
+      rwLine = `<div style="margin-top:6px;color:#69db7c;font-size:12.5px;">보상: 은화 +${tm.rewardSilver} · 강화석 +${tm.rewardStones} · 공헌도 +100${extra}${cr && cr.isNewBest ? '<br><b style="color:#ffd43b;">★ 최고 기록 갱신!</b>' : ''}</div>`;
+    }
+    const hasNext = won && tm.floor < 18 && window.MuContent && typeof window.MuContent.getTowerFloors === 'function';
+    resultEl.style.display = 'block';
+    resultEl.innerHTML = `
+      <div style="font-size:18px;font-weight:800;color:${won ? '#ffd43b' : '#ff8787'};margin-bottom:8px;">
+        ${won ? `🏆 ${tm.floor}층 돌파! (${tm.name} 격파)` : `💀 ${tm.floor}층 도전 실패`}
+      </div>
+      <div style="font-size:13px;line-height:1.6;margin-bottom:12px;">
+        상대: <b style="color:${FACTION_META[tm.factionKey].color};">[${tm.title}] ${tm.name}</b> (${tm.realm}) · 경과 ${formatTime(jsState.elapsed)}
+        ${rwLine}
+      </div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+        ${hasNext ? `<button id="jsBtnTowerNext" class="js-ord-btn" style="background:#2b5c34;border-color:#69db7c;color:#d3f9d8;">다음 층 (${tm.floor + 1}층)</button>` : ''}
+        <button id="jsBtnTowerRetry" class="js-ord-btn">다시 도전</button>
+        <button id="jsBtnTowerExit" class="js-ord-btn">나가기</button>
+      </div>
+    `;
+    const nb = resultEl.querySelector('#jsBtnTowerNext');
+    if (nb) nb.onclick = () => {
+      const nextMeta = window.MuContent.getTowerFloors()[tm.floor];
+      if (nextMeta) startTowerFloor(nextMeta.floor, nextMeta);
+    };
+    resultEl.querySelector('#jsBtnTowerRetry').onclick = () => startTowerFloor(tm.floor, tm);
+    resultEl.querySelector('#jsBtnTowerExit').onclick = () => { stopJeongsaTrial(); if (window.MuContent) window.MuContent.open('tower'); };
+  }
+
+  function startTowerFloor(floorNum, floorMeta) {
+    buildUI();
+    loadAssets();
+    closeWarBoard();
+    const ps = (window.__mumuBridge && typeof window.__mumuBridge.getPlayerState === 'function')
+      ? window.__mumuBridge.getPlayerState() : null;
+    jsState.playerFaction = (ps && ps.factionKey) || detectCurrentFaction();
+    jsState.mode = 'TOWER';
+    jsState.warGrade = null;
+    jsState.towerMeta = { ...floorMeta, floor: floorNum };
+    jsState.active = true;
+    jsState.elapsed = 0;
+    jsState.arenaRadius = 560;
+    jsState.order = 'FREE';
+    jsState.merit = 20;
+    jsState.masterKills = 0;
+    jsState.bossKills = 0;
+    jsState.expEarned = 0;
+    jsState.rewardsClaimed = false;
+    jsState.surviveTick = 0;
+    jsState.noCombatSec = 0;
+    jsState.frameTick = 0;
+    jsState.winner = null;
+    jsState.oneHitKills = 0;
+    jsState.lastTs = 0;
+    jsState.units = [];
+    jsState.slashes = [];
+    jsState.floats = [];
+    jsState.waves = [];
+    jsState.effects = [];
+    jsState.telegraphs = [];
+    jsState.focusTarget = null;
+
+    const pUnit = {
+      id: 'tower_player', faction: jsState.playerFaction, name: '나(주인공)',
+      title: '', skillName: '', realmLabel: '', style: '', aura: 1, isNamedMaster: false,
+      tier: 1, isPlayer: true, role: 'CHARGE', x: 0, y: 120, vx: 0, vy: 0, angle: -Math.PI / 2,
+      hp: 1000, maxHp: 1000, alive: true, atkCd: 0, cdQ: 0, cdE: 0, cdF: 0, cdV: 0, cdDash: 0,
+      hitFlash: 0, stagger: 0, walkPhase: 0, attackedByPlayer: false
+    };
+    const bHp = Math.round(780 * (floorMeta.hpMult || 1));
+    const bUnit = {
+      id: 'tower_boss', faction: floorMeta.factionKey, name: floorMeta.name,
+      title: floorMeta.title, skillName: floorMeta.skill, realmLabel: floorMeta.realm,
+      style: floorMeta.style || '', aura: floorMeta.aura || 2, isNamedMaster: true,
+      tier: Math.max(1, floorMeta.tier || 1), isPlayer: false, role: 'CHARGE',
+      x: 0, y: -140, vx: 0, vy: 0, angle: Math.PI / 2,
+      hp: bHp, maxHp: bHp, alive: true, atkCd: 0.7, cdQ: 3.5, cdE: 6.0, cdF: 5.0, cdV: 11.0, cdDash: 0,
+      hitFlash: 0, stagger: 0, walkPhase: 0, attackedByPlayer: true
+    };
+    jsState.units.push(pUnit, bUnit);
+    jsState.playerUnit = pUnit;
+    if (window.MuContent && typeof window.MuContent.onMasterSeen === 'function') {
+      window.MuContent.onMasterSeen(floorMeta.name);
+    }
+
+    const tl = overlayEl.querySelector('#jsTitleLbl');
+    if (tl) tl.textContent = `🏯 연환전 ${floorNum}층`;
+    const sb = overlayEl.querySelector('#jsBtnScale');
+    if (sb) sb.style.display = 'none';
+    resultEl.style.display = 'none';
+    overlayEl.style.display = 'block';
+    document.body.classList.add('jeongsa-active');
+    window.__jeongsaActive = true;
+    resizeCanvas();
+    syncOrderButtons();
+    syncSkillButtons();
+    addFloat(bUnit.x, bUnit.y - 72, `[${floorMeta.title}] ${floorMeta.name} 등장!`, FACTION_META[floorMeta.factionKey].color, 16);
+    cancelAnimationFrame(jsState.rafId);
+    jsState.rafId = requestAnimationFrame(loop);
+  }
+
   window.__jeongsaAction = function (code) {
     if (!jsState.active) return;
     if (code === 'ATK') performPlayerAttack();
@@ -1176,6 +1308,7 @@
   window.startJeongsaTrial = startJeongsaTrial;
   window.stopJeongsaTrial = stopJeongsaTrial;
   window.openJeongsaBoard = openWarBoard;
+  window.startTowerFloor = startTowerFloor;
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', injectEntryButton);
   } else {

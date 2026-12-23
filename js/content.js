@@ -17,6 +17,15 @@
   ];
   const DAILY_BONUS = { silver: 200, stones: 3, scrolls: 5, seals: 1 };
 
+  const SECT_RANKS = [
+    { idx: 0, rep: 0,    name: '수련생',   topNames: null,                                                  hp: 0,   atk: 0,  crit: 0,    rewardLabel: '기본 신분',                                         reward: null },
+    { idx: 1, rep: 120,  name: '정식제자', topNames: null,                                                  hp: 40,  atk: 6,  crit: 0,    rewardLabel: '은화 +150 · 전서 +3',                               reward: { silver: 150, scrolls: 3 } },
+    { idx: 2, rep: 350,  name: '호법',     topNames: null,                                                  hp: 90,  atk: 14, crit: 0.01, rewardLabel: '은화 +280 · 강화석 +3 · 인장 +1',                   reward: { silver: 280, stones: 3, seals: 1 } },
+    { idx: 3, rep: 750,  name: '장로',     topNames: null,                                                  hp: 160, atk: 24, crit: 0.02, rewardLabel: '은화 +450 · 강화석 +5 · 전서 +8 · 인장 +1',         reward: { silver: 450, stones: 5, scrolls: 8, seals: 1 } },
+    { idx: 4, rep: 1400, name: '대장로',   topNames: null,                                                  hp: 260, atk: 38, crit: 0.03, rewardLabel: '은화 +700 · 강화석 +8 · 인장 +2',                   reward: { silver: 700, stones: 8, seals: 2 } },
+    { idx: 5, rep: 2400, name: '부맹주',   topNames: { JEONGPA: '부맹주', SAPA: '부련주', CHEONMA: '부교주' }, hp: 400, atk: 56, crit: 0.05, rewardLabel: '은화 +1,200 · 강화석 +12 · 인장 +3 · 혈옥 +1', reward: { silver: 1200, stones: 12, seals: 3, bloodJade: 1 } }
+  ];
+
   function todayKey() {
     const d = new Date();
     const y = d.getFullYear();
@@ -52,6 +61,9 @@
     codex: {},
     bounty: null,
     daily: freshDaily(),
+    sectRep: 0,
+    claimedRanks: {},
+    towerBest: 0,
     activeTab: 'daily'
   };
 
@@ -59,7 +71,7 @@
     const local = loadLocal();
     const bridgeData = (window.__mumuBridge && typeof window.__mumuBridge.getContentData === 'function')
       ? window.__mumuBridge.getContentData() : null;
-    const src = (bridgeData && (bridgeData.codex || bridgeData.daily || bridgeData.bounty)) ? bridgeData : local;
+    const src = (bridgeData && (bridgeData.codex || bridgeData.daily || bridgeData.bounty || typeof bridgeData.sectRep === 'number')) ? bridgeData : local;
     state.codex = (src && src.codex && typeof src.codex === 'object') ? { ...src.codex } : {};
     if (src && src.daily && src.daily.dateKey === todayKey()) {
       state.daily = {
@@ -71,12 +83,22 @@
       state.daily = freshDaily();
     }
     state.bounty = (src && src.bounty && src.bounty.targetName) ? { ...src.bounty } : null;
+    state.sectRep = Math.max(0, Math.floor((src && src.sectRep) || 0));
+    state.claimedRanks = (src && src.claimedRanks && typeof src.claimedRanks === 'object') ? { ...src.claimedRanks } : {};
+    state.towerBest = Math.max(0, Math.min(18, Math.floor((src && src.towerBest) || 0)));
     if (!state.bounty) rollBounty(false);
     persist();
   }
 
   function persist() {
-    const payload = { codex: state.codex, bounty: state.bounty, daily: state.daily };
+    const payload = {
+      codex: state.codex,
+      bounty: state.bounty,
+      daily: state.daily,
+      sectRep: state.sectRep,
+      claimedRanks: state.claimedRanks,
+      towerBest: state.towerBest
+    };
     saveLocal(payload);
     if (window.__mumuBridge && typeof window.__mumuBridge.syncContentData === 'function') {
       window.__mumuBridge.syncContentData(payload);
@@ -133,6 +155,59 @@
     return state.bounty;
   }
 
+  function getRankTitle(r) {
+    if (!r) return '수련생';
+    if (r.topNames) {
+      const fk = getCurrentFactionKey();
+      return r.topNames[fk] || r.name;
+    }
+    return r.name;
+  }
+
+  function getSectRankInfo() {
+    let cur = SECT_RANKS[0];
+    let next = null;
+    for (let i = 0; i < SECT_RANKS.length; i++) {
+      if (state.sectRep >= SECT_RANKS[i].rep) {
+        cur = SECT_RANKS[i];
+        next = SECT_RANKS[i + 1] || null;
+      }
+    }
+    return {
+      rep: state.sectRep,
+      cur,
+      curTitle: getRankTitle(cur),
+      next,
+      nextTitle: next ? getRankTitle(next) : null
+    };
+  }
+
+  function getTowerFloors() {
+    const masters = getMastersByFaction();
+    const list = [];
+    for (const fk of FACTION_ORDER) {
+      for (const m of (masters[fk] || [])) {
+        list.push({ ...m, factionKey: fk });
+      }
+    }
+    const order = { '성장형': 0, '절정': 1, '초절정': 2, '화경': 3, '현경': 4, '생사경': 5 };
+    list.sort((a, b) => (order[a.realm] ?? 0) - (order[b.realm] ?? 0) || a.tier - b.tier);
+    return list.map((m, idx) => {
+      const floor = idx + 1;
+      const isMilestone = (floor % 3 === 0);
+      const minRar = floor >= 15 ? 4 : (floor >= 9 ? 3 : 2);
+      return {
+        floor,
+        ...m,
+        isMilestone,
+        minRar,
+        hpMult: 1 + idx * 0.14,
+        rewardSilver: 80 + floor * 25,
+        rewardStones: isMilestone ? Math.min(6, 1 + Math.floor(floor / 3)) : 1
+      };
+    });
+  }
+
   function getBonusStats() {
     let seenCount = 0;
     let killUnique = 0;
@@ -140,12 +215,14 @@
       if (entry && entry.seen > 0) seenCount++;
       if (entry && entry.kills > 0) killUnique++;
     }
+    const ri = getSectRankInfo();
     return {
       seenCount,
       killUnique,
-      hp: seenCount * 10,
-      atk: killUnique * 3,
-      crit: Math.floor(killUnique / 3) * 0.01
+      rankTitle: ri.curTitle,
+      hp: seenCount * 10 + (ri.cur.hp || 0),
+      atk: killUnique * 3 + (ri.cur.atk || 0),
+      crit: Math.floor(killUnique / 3) * 0.01 + (ri.cur.crit || 0)
     };
   }
 
@@ -163,14 +240,22 @@
     }
     const allDone = DAILY_SPECS.every(sp => (state.daily[sp.key] || 0) >= sp.target);
     if (allDone && !state.daily.bonusClaimed) return true;
+    for (const r of SECT_RANKS) {
+      if (r.reward && state.sectRep >= r.rep && !state.claimedRanks[r.idx]) return true;
+    }
     return false;
+  }
+
+  function addRep(amount) {
+    if (!amount) return;
+    state.sectRep = Math.max(0, (state.sectRep || 0) + amount);
   }
 
   function onEvent(type) {
     ensureDailyFresh();
-    if (type === 'KILL') state.daily.kills = (state.daily.kills || 0) + 1;
-    else if (type === 'ENHANCE') state.daily.enhances = (state.daily.enhances || 0) + 1;
-    else if (type === 'JEONGSA') state.daily.jeongsa = (state.daily.jeongsa || 0) + 1;
+    if (type === 'KILL') { state.daily.kills = (state.daily.kills || 0) + 1; addRep(2); }
+    else if (type === 'ENHANCE') { state.daily.enhances = (state.daily.enhances || 0) + 1; addRep(15); }
+    else if (type === 'JEONGSA') { state.daily.jeongsa = (state.daily.jeongsa || 0) + 1; addRep(60); }
     persist();
   }
 
@@ -185,10 +270,40 @@
     if (!name) return;
     if (!state.codex[name]) state.codex[name] = { seen: 1, kills: 0 };
     state.codex[name].kills = (state.codex[name].kills || 0) + 1;
+    addRep(80);
     if (state.bounty && !state.bounty.completed && state.bounty.targetName === name) {
       state.bounty.completed = true;
     }
     persist();
+  }
+
+  function onTowerClear(floorNum) {
+    const f = Math.max(1, Math.min(18, Math.floor(floorNum || 1)));
+    const floors = getTowerFloors();
+    const meta = floors[f - 1];
+    if (!meta) return null;
+    const isNewBest = f > (state.towerBest || 0);
+    if (isNewBest) state.towerBest = f;
+    addRep(100);
+    const rw = { silver: meta.rewardSilver, stones: meta.rewardStones };
+    if (meta.isMilestone) {
+      rw.scrolls = 4;
+      rw.seals = 1;
+      if (f === 18) rw.bloodJade = 1;
+    }
+    grantReward(rw);
+    persist();
+    return { isNewBest, meta, rw };
+  }
+
+  function claimRankReward(idx) {
+    const r = SECT_RANKS.find(x => x.idx === idx);
+    if (!r || !r.reward || state.sectRep < r.rep || state.claimedRanks[r.idx]) return false;
+    state.claimedRanks[r.idx] = true;
+    grantReward(r.reward);
+    persist();
+    renderModal();
+    return true;
   }
 
   function claimDaily(key) {
@@ -196,6 +311,7 @@
     const sp = DAILY_SPECS.find(s => s.key === key);
     if (!sp || (state.daily[key] || 0) < sp.target || state.daily.claimed[key]) return false;
     state.daily.claimed[key] = true;
+    addRep(40);
     grantReward(sp.reward);
     persist();
     renderModal();
@@ -207,6 +323,7 @@
     const allDone = DAILY_SPECS.every(sp => (state.daily[sp.key] || 0) >= sp.target);
     if (!allDone || state.daily.bonusClaimed) return false;
     state.daily.bonusClaimed = true;
+    addRep(80);
     grantReward(DAILY_BONUS);
     persist();
     renderModal();
@@ -216,6 +333,7 @@
   function claimBounty() {
     if (!state.bounty || !state.bounty.completed || state.bounty.claimed) return false;
     state.bounty.claimed = true;
+    addRep(120);
     grantReward({
       silver: state.bounty.rewardSilver,
       stones: state.bounty.rewardStones,
@@ -315,6 +433,61 @@
             <button class="mc-btn" id="mcRerollBounty">다른 수배 갱신</button>
           </div>
         </div>`;
+    } else if (state.activeTab === 'rank') {
+      const ri = getSectRankInfo();
+      const rows = SECT_RANKS.map(r => {
+        const title = getRankTitle(r);
+        const unlocked = state.sectRep >= r.rep;
+        const isCur = ri.cur.idx === r.idx;
+        const claimed = !!state.claimedRanks[r.idx];
+        const btn = !r.reward ? `<button class="mc-btn" disabled>${isCur ? '현재 관직' : '기본'}</button>`
+          : (claimed ? `<button class="mc-btn" disabled>수령 완료</button>`
+            : (unlocked ? `<button class="mc-btn claim" data-claim-rank="${r.idx}">봉록 수령</button>`
+              : `<button class="mc-btn" disabled>${r.rep.toLocaleString()} 필요</button>`));
+        return `
+          <div class="mc-card" style="display:flex;justify-content:space-between;align-items:center;gap:10px;border-color:${isCur ? '#ffd43b' : (unlocked ? '#69db7c' : '#495057')};">
+            <div>
+              <div style="font-size:13.5px;font-weight:800;color:${isCur ? '#ffd43b' : (unlocked ? '#69db7c' : '#ced4da')};">${title} ${isCur ? '<span style="font-size:11px;color:#ffe066;">(현재)</span>' : ''}</div>
+              <div style="font-size:11px;color:#adb5bd;">공헌도 ${r.rep.toLocaleString()} · 기혈 +${r.hp} · 위력 +${r.atk} · 회심 +${Math.round(r.crit * 100)}%</div>
+              <div style="font-size:11px;color:#74c0fc;">봉록: ${r.rewardLabel}</div>
+            </div>
+            ${btn}
+          </div>`;
+      }).join('');
+      const nextTxt = ri.next ? `다음 승급 [${ri.nextTitle}]까지 ${(ri.next.rep - ri.rep).toLocaleString()} 공헌도` : '최고 관직 달성!';
+      bodyHtml = `
+        <div class="mc-card" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;">
+          <span>현재 관직: <b style="color:#ffd43b;">${ri.curTitle}</b> · 누적 공헌도 <b>${ri.rep.toLocaleString()}</b></span>
+          <span style="color:#74c0fc;">${nextTxt}</span>
+        </div>
+        ${rows}`;
+    } else if (state.activeTab === 'tower') {
+      const floors = getTowerFloors();
+      const nextFloor = Math.min(18, (state.towerBest || 0) + 1);
+      const cards = floors.map(fl => {
+        const fm = FACTION_META[fl.factionKey] || FACTION_META.JEONGPA;
+        const cleared = fl.floor <= (state.towerBest || 0);
+        const isNext = fl.floor === nextFloor;
+        const msTag = fl.isMilestone ? ` · <b style="color:#ffd43b;">★돌파보상</b>` : '';
+        return `
+          <div class="mc-card" style="margin:0;border-color:${isNext ? '#ffd43b' : (cleared ? '#69db7c' : (fl.isMilestone ? '#ffa94d' : '#495057'))};opacity:${cleared || isNext ? 1 : 0.72};">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:12px;font-weight:800;color:${fm.color};">${fl.floor}층 · ${fl.name}</span>
+              <span style="font-size:10px;color:#adb5bd;">${cleared ? '✓클리어' : fl.realm}</span>
+            </div>
+            <div style="font-size:10.5px;color:#ced4da;margin:2px 0 4px;">[${fl.title}] · ${fl.skill}${msTag}</div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:4px;">
+              <span style="font-size:10px;color:#74c0fc;">은화+${fl.rewardSilver}·강화+${fl.rewardStones}</span>
+              <button class="mc-btn${isNext ? ' claim' : ''}" data-tower-floor="${fl.floor}" style="padding:3px 8px;font-size:10.5px;">${cleared ? '재도전' : '출진'}</button>
+            </div>
+          </div>`;
+      }).join('');
+      bodyHtml = `
+        <div class="mc-card" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;">
+          <span>최고 기록: <b style="color:#ffd43b;">${state.towerBest || 0}/18층</b></span>
+          <span style="color:#69db7c;">3·6·9·12·15·18층: 전서+4 · 인장+1 · 확정 장비${state.towerBest < 18 ? ' (18층 혈옥+1)' : ''}</span>
+        </div>
+        <div class="mc-grid">${cards}</div>`;
     } else {
       const masters = getMastersByFaction();
       const cards = [];
@@ -336,21 +509,23 @@
       }
       bodyHtml = `
         <div class="mc-card" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;">
-          <span>조우 <b>${bs.seenCount}/18</b> · 격파 <b>${bs.killUnique}/18</b></span>
-          <span style="color:#69db7c;">영구 보너스: 기혈 +${bs.hp} · 위력 +${bs.atk} · 회심 +${Math.round(bs.crit * 100)}%</span>
+          <span>관직: <b style="color:#ffd43b;">${bs.rankTitle}</b> · 조우 <b>${bs.seenCount}/18</b> · 격파 <b>${bs.killUnique}/18</b></span>
+          <span style="color:#69db7c;">통합 보너스: 기혈 +${bs.hp} · 위력 +${bs.atk} · 회심 +${Math.round(bs.crit * 100)}%</span>
         </div>
         <div class="mc-grid">${cards.join('')}</div>`;
     }
 
     modalEl.innerHTML = `
-      <div style="width:100%;max-width:650px;max-height:92vh;overflow-y:auto;background:rgba(16,13,10,0.97);border:2px solid #e5c687;border-radius:10px;padding:15px 17px;color:#f5e6c8;box-shadow:0 16px 48px rgba(0,0,0,0.82);">
+      <div style="width:100%;max-width:680px;max-height:92vh;overflow-y:auto;background:rgba(16,13,10,0.97);border:2px solid #e5c687;border-radius:10px;padding:15px 17px;color:#f5e6c8;box-shadow:0 16px 48px rgba(0,0,0,0.82);">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <div style="font-size:17px;font-weight:800;color:#ffd43b;">📜 수련 과제 · 현상수배 · 명인록</div>
+          <div style="font-size:17px;font-weight:800;color:#ffd43b;">📜 수련 · 관직 · 연환전 · 명인록</div>
           <button id="mcCloseBtn" class="mc-btn">닫기</button>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
           <button class="mc-btn${state.activeTab === 'daily' ? ' active' : ''}" data-tab="daily">일일 과제</button>
           <button class="mc-btn${state.activeTab === 'bounty' ? ' active' : ''}" data-tab="bounty">현상수배</button>
+          <button class="mc-btn${state.activeTab === 'rank' ? ' active' : ''}" data-tab="rank">문파 관직</button>
+          <button class="mc-btn${state.activeTab === 'tower' ? ' active' : ''}" data-tab="tower">연환전 (${state.towerBest || 0}/18)</button>
           <button class="mc-btn${state.activeTab === 'codex' ? ' active' : ''}" data-tab="codex">명인록 (${bs.killUnique}/18)</button>
         </div>
         ${bodyHtml}
@@ -362,6 +537,18 @@
     });
     modalEl.querySelectorAll('[data-claim-daily]').forEach(btn => {
       btn.onclick = () => claimDaily(btn.dataset.claimDaily);
+    });
+    modalEl.querySelectorAll('[data-claim-rank]').forEach(btn => {
+      btn.onclick = () => claimRankReward(Number(btn.dataset.claimRank));
+    });
+    modalEl.querySelectorAll('[data-tower-floor]').forEach(btn => {
+      btn.onclick = () => {
+        const flNum = Number(btn.dataset.towerFloor);
+        const flMeta = getTowerFloors()[flNum - 1];
+        if (!flMeta) return;
+        closeModal();
+        if (typeof window.startTowerFloor === 'function') window.startTowerFloor(flNum, flMeta);
+      };
     });
     const cb = modalEl.querySelector('#mcClaimDailyBonus');
     if (cb) cb.onclick = claimDailyBonus;
@@ -387,7 +574,7 @@
     const btn = document.createElement('button');
     btn.id = 'btnMuContent';
     btn.className = 'mc-entry-btn';
-    btn.innerHTML = '📜 수련 · 명인록<span id="mcClaimDot" class="mc-dot"></span>';
+    btn.innerHTML = '📜 수련 · 관직 · 연환전<span id="mcClaimDot" class="mc-dot"></span>';
     btn.addEventListener('click', () => openContentModal());
     box.appendChild(btn);
     updateEntryBadge();
@@ -398,11 +585,22 @@
     onEvent,
     onMasterSeen,
     onMasterKilled,
+    onTowerClear,
     getBonusStats,
-    getState: () => ({ codex: state.codex, bounty: state.bounty, daily: state.daily }),
+    getSectRankInfo,
+    getTowerFloors,
+    getState: () => ({
+      codex: state.codex,
+      bounty: state.bounty,
+      daily: state.daily,
+      sectRep: state.sectRep,
+      claimedRanks: state.claimedRanks,
+      towerBest: state.towerBest
+    }),
     claimDaily,
     claimDailyBonus,
     claimBounty,
+    claimRankReward,
     open: openContentModal,
     close: closeModal
   };
