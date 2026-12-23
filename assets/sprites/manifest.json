@@ -1287,6 +1287,26 @@
       "assets/sprites/hero8_run8_s_5.webp",
       "assets/sprites/hero8_run8_s_6.webp",
       "assets/sprites/hero8_run8_s_7.webp"
+    ],
+    "RUN_SE": [
+      "assets/sprites/hero8_run8_se_0.webp",
+      "assets/sprites/hero8_run8_se_1.webp",
+      "assets/sprites/hero8_run8_se_2.webp",
+      "assets/sprites/hero8_run8_se_3.webp",
+      "assets/sprites/hero8_run8_se_4.webp",
+      "assets/sprites/hero8_run8_se_5.webp",
+      "assets/sprites/hero8_run8_se_6.webp",
+      "assets/sprites/hero8_run8_se_7.webp"
+    ],
+    "RUN_NE": [
+      "assets/sprites/hero8_run8_ne_0.webp",
+      "assets/sprites/hero8_run8_ne_1.webp",
+      "assets/sprites/hero8_run8_ne_2.webp",
+      "assets/sprites/hero8_run8_ne_3.webp",
+      "assets/sprites/hero8_run8_ne_4.webp",
+      "assets/sprites/hero8_run8_ne_5.webp",
+      "assets/sprites/hero8_run8_ne_6.webp",
+      "assets/sprites/hero8_run8_ne_7.webp"
     ]
   },
   "mobDir": {
@@ -1548,6 +1568,12 @@
     ],
     "IDLE_NE": [
       "assets/sprites/hero8_sapa_idle_ne.webp"
+    ],
+    "RUN_E": [
+      "assets/sprites/hero8_sapa_run4_e_0.webp",
+      "assets/sprites/hero8_sapa_run4_e_1.webp",
+      "assets/sprites/hero8_sapa_run4_e_2.webp",
+      "assets/sprites/hero8_sapa_run4_e_3.webp"
     ]
   },
   "hero8_cm": {
@@ -1900,6 +1926,86 @@
     ],
     "assets/sprites/hero8_run8_s_7.webp": [
       0.6042,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_se_0.webp": [
+      0.4699,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_se_1.webp": [
+      0.5139,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_se_2.webp": [
+      0.4779,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_se_3.webp": [
+      0.4667,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_se_4.webp": [
+      0.4844,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_se_5.webp": [
+      0.5168,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_se_6.webp": [
+      0.4816,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_se_7.webp": [
+      0.4667,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_ne_0.webp": [
+      0.4303,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_ne_1.webp": [
+      0.4491,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_ne_2.webp": [
+      0.4283,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_ne_3.webp": [
+      0.4402,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_ne_4.webp": [
+      0.4327,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_ne_5.webp": [
+      0.4481,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_ne_6.webp": [
+      0.43,
+      1.0
+    ],
+    "assets/sprites/hero8_run8_ne_7.webp": [
+      0.4395,
+      1.0
+    ],
+    "assets/sprites/hero8_sapa_run4_e_0.webp": [
+      0.5031,
+      1.0
+    ],
+    "assets/sprites/hero8_sapa_run4_e_1.webp": [
+      0.5803,
+      1.0
+    ],
+    "assets/sprites/hero8_sapa_run4_e_2.webp": [
+      0.4727,
+      1.0
+    ],
+    "assets/sprites/hero8_sapa_run4_e_3.webp": [
+      0.5413,
       1.0
     ]
   }
