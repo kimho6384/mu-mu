@@ -43,6 +43,12 @@
     waves: [],
     effects: [],
     telegraphs: [],
+    particles: [],
+    afterimages: [],
+    shakeAmp: 0,
+    shakeTime: 0,
+    hitstop: 0,
+    playerCombo: 0,
     keys: {},
     touchActive: false,
     touchId: null,
@@ -221,6 +227,40 @@
     jsState.floats.push({ x, y, text, color, size, life: 0.75, maxLife: 0.75 });
   }
 
+  function spawnSparks(x, y, color, count, speed = 180, baseAng = null, spread = Math.PI * 2) {
+    if (!jsState.particles) jsState.particles = [];
+    for (let i = 0; i < count; i++) {
+      if (jsState.particles.length >= 140) jsState.particles.shift();
+      const ang = baseAng === null ? Math.random() * Math.PI * 2 : baseAng + (Math.random() - 0.5) * spread;
+      const spd = speed * (0.45 + Math.random() * 0.75);
+      jsState.particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 20,
+        size: 2 + Math.random() * 2.8,
+        color,
+        life: 0.22 + Math.random() * 0.20,
+        maxLife: 0.42
+      });
+    }
+  }
+
+  function triggerShake(amp, dur = 0.16) {
+    if (amp > jsState.shakeAmp) jsState.shakeAmp = amp;
+    if (dur > jsState.shakeTime) jsState.shakeTime = dur;
+  }
+
+  function spawnAfterimage(x, y, faction, angle, tier, color) {
+    if (!jsState.afterimages) jsState.afterimages = [];
+    if (jsState.afterimages.length >= 32) jsState.afterimages.shift();
+    jsState.afterimages.push({
+      x, y, faction, angle,
+      tier: tier || 0,
+      color: color || '#74c0fc',
+      life: 0.24, maxLife: 0.24
+    });
+  }
+
   function pickFocusTarget() {
     const candidates = jsState.units.filter(u => u.alive && u.faction !== jsState.playerFaction);
     candidates.sort((a, b) => b.tier - a.tier);
@@ -237,6 +277,12 @@
     jsState.waves = [];
     jsState.effects = [];
     jsState.telegraphs = [];
+    jsState.particles = [];
+    jsState.afterimages = [];
+    jsState.shakeAmp = 0;
+    jsState.shakeTime = 0;
+    jsState.hitstop = 0;
+    jsState.playerCombo = 0;
     jsState.focusTarget = null;
     jsState.playerUnit = null;
 
@@ -302,6 +348,14 @@
 
   function applySafeDamage(attacker, target, isSkill) {
     if (!target.alive) return;
+    if (target.invuln > 0) {
+      if (target.isPlayer) {
+        addFloat(target.x, target.y - 54, '✨ 회피!', '#a5d8ff', 15);
+        spawnSparks(target.x, target.y - 24, '#e7f5ff', 8, 160);
+        jsState.effects.push({ type: 'RING', x: target.x, y: target.y, maxR: 54, color: '#a5d8ff', life: 0.22, maxLife: 0.22 });
+      }
+      return;
+    }
     const cfg = (typeof CONFIG !== 'undefined' && CONFIG.JEONGSA) || {};
     const maxNormal = cfg.MAX_NORMAL_DMG_PCT || 0.05;
     const maxSkill = cfg.MAX_SKILL_DMG_PCT || 0.12;
@@ -312,18 +366,24 @@
     const dmg = Math.max(1, Math.min(Math.floor(target.maxHp * capPct), Math.round(target.maxHp * rawPct)));
     const wasFull = target.hp >= target.maxHp;
     target.hp = Math.max(0, target.hp - dmg);
-    target.hitFlash = 0.12;
-    target.stagger = isSkill ? 0.16 : 0.07;
+    target.hitFlash = 0.14;
+    target.stagger = isSkill ? 0.18 : 0.08;
     if (attacker.isPlayer) { target.attackedByPlayer = true; jsState.noCombatSec = 0; }
     if (target.isPlayer) jsState.noCombatSec = 0;
     const ang = Math.atan2(target.y - attacker.y, target.x - attacker.x);
-    target.vx += Math.cos(ang) * (isSkill ? 140 : 65);
-    target.vy += Math.sin(ang) * (isSkill ? 140 : 65);
+    target.vx += Math.cos(ang) * (isSkill ? 190 : 85);
+    target.vy += Math.sin(ang) * (isSkill ? 190 : 85);
+    const spkColor = isSkill ? '#ffe066' : FACTION_META[attacker.faction].color;
+    spawnSparks(target.x, target.y - 24, spkColor, isSkill ? 12 : 6, isSkill ? 240 : 175, ang, 1.4);
     if (attacker.isPlayer || target.isPlayer) {
-      addFloat(target.x, target.y - 42, `-${dmg}`, target.isPlayer ? '#ff8787' : '#ffe066', isSkill ? 15 : 12);
+      addFloat(target.x, target.y - 42, `-${dmg}`, target.isPlayer ? '#ff8787' : '#ffe066', isSkill ? 16 : 13);
+      triggerShake(isSkill ? 8 : 4, isSkill ? 0.18 : 0.10);
+      if (attacker.isPlayer) jsState.hitstop = Math.max(jsState.hitstop || 0, isSkill ? 0.036 : 0.022);
     }
     if (target.hp <= 0) {
       target.alive = false;
+      spawnSparks(target.x, target.y - 22, FACTION_META[target.faction].color, 18, 250);
+      if (attacker.isPlayer) triggerShake(9, 0.22);
       if (wasFull) jsState.oneHitKills += 1;
       if (target.attackedByPlayer) {
         const isHigh = target.tier > (jsState.playerUnit ? jsState.playerUnit.tier : 0);
@@ -356,13 +416,28 @@
   function performPlayerAttack() {
     const p = jsState.playerUnit;
     if (!p || !p.alive || p.atkCd > 0) return;
-    p.atkCd = 0.34;
-    jsState.slashes.push({ x: p.x, y: p.y - 20, ang: p.angle, color: FACTION_META[p.faction].color, life: 0.18, maxLife: 0.18 });
+    const step = (jsState.playerCombo || 0) % 3;
+    jsState.playerCombo = (step + 1) % 3;
+    p.atkCd = step === 2 ? 0.42 : 0.30;
+    const fm = FACTION_META[p.faction];
+    const radius = step === 2 ? 68 : 54;
+    const arc = step === 2 ? 1.25 : 0.88;
+    const dirFlip = step === 1 ? -1 : 1;
+    jsState.slashes.push({
+      x: p.x, y: p.y - 22,
+      ang: p.angle + (step === 1 ? -0.18 : 0.12),
+      color: step === 2 ? '#ffe066' : fm.color,
+      radius, arc, flip: dirFlip,
+      life: step === 2 ? 0.24 : 0.18,
+      maxLife: step === 2 ? 0.24 : 0.18,
+      heavy: step === 2
+    });
+    spawnSparks(p.x + Math.cos(p.angle) * 32, p.y - 22 + Math.sin(p.angle) * 20, step === 2 ? '#ffe066' : '#ffffff', step === 2 ? 7 : 4, 150, p.angle, 1.1);
     for (const u of jsState.units) {
       if (!u.alive || u.faction === p.faction) continue;
       const d = Math.hypot(u.x - p.x, u.y - p.y);
-      if (d <= 118) {
-        applySafeDamage(p, u, false);
+      if (d <= (step === 2 ? 132 : 118)) {
+        applySafeDamage(p, u, step === 2);
       }
     }
   }
@@ -371,10 +446,17 @@
     const p = jsState.playerUnit;
     if (!p || !p.alive || p.cdDash > 0) return;
     p.cdDash = 0.75;
+    p.invuln = 0.32;
     const ang = p.angle || 0;
-    p.vx += Math.cos(ang) * 520;
-    p.vy += Math.sin(ang) * 390;
-    jsState.effects.push({ type: 'RING', x: p.x, y: p.y, maxR: 48, color: '#74c0fc', life: 0.22, maxLife: 0.22 });
+    const ox = p.x, oy = p.y;
+    for (let i = 0; i < 4; i++) {
+      spawnAfterimage(ox + Math.cos(ang) * (i * 18), oy + Math.sin(ang) * (i * 12), p.faction, ang, p.tier, '#74c0fc');
+    }
+    p.vx += Math.cos(ang) * 580;
+    p.vy += Math.sin(ang) * 430;
+    jsState.effects.push({ type: 'WIND', x: ox, y: oy, ang, maxR: 84, color: '#a5d8ff', life: 0.26, maxLife: 0.26 });
+    jsState.effects.push({ type: 'RING', x: ox, y: oy, maxR: 58, color: '#74c0fc', life: 0.24, maxLife: 0.24 });
+    spawnSparks(ox, oy - 16, '#e7f5ff', 10, 190, ang + Math.PI, 0.9);
     addFloat(p.x, p.y - 52, '경공!', '#74c0fc', 13);
   }
 
@@ -401,23 +483,39 @@
     if (code === 'Q') {
       if (u.cdQ > 0) return false;
       u.cdQ = u.isPlayer ? 8.5 : (10.0 + Math.random() * 4.0);
-      jsState.effects.push({ type: 'RING', x: u.x, y: u.y, maxR: 128, color: fm.color, life: 0.32, maxLife: 0.32 });
+      jsState.effects.push({ type: 'RING', x: u.x, y: u.y, maxR: 136, color: fm.color, life: 0.34, maxLife: 0.34 });
+      for (let k = 0; k < 3; k++) {
+        jsState.slashes.push({
+          x: u.x, y: u.y - 22,
+          ang: aimAng + (k * Math.PI * 2) / 3,
+          color: k === 0 ? '#ffe066' : fm.color,
+          radius: 78, arc: 1.55, flip: 1,
+          life: 0.32, maxLife: 0.32, heavy: true
+        });
+      }
+      spawnSparks(u.x, u.y - 20, fm.color, 18, 260);
+      if (u.isPlayer) triggerShake(7, 0.20);
       for (const o of jsState.units) {
         if (!o.alive || o.faction === u.faction) continue;
-        if (Math.hypot(o.x - u.x, o.y - u.y) <= 128) applySafeDamage(u, o, true);
+        if (Math.hypot(o.x - u.x, o.y - u.y) <= 132) applySafeDamage(u, o, true);
       }
-      if (u.isPlayer) addFloat(u.x, u.y - 54, '회전참!', '#ffe066', 14);
+      if (u.isPlayer) addFloat(u.x, u.y - 54, '회전참!', '#ffe066', 15);
       return true;
     }
     if (code === 'E') {
       if (u.cdE > 0) return false;
       u.cdE = u.isPlayer ? 12.0 : (14.0 + Math.random() * 5.0);
+      const ox = u.x, oy = u.y;
       const tx = tgt ? u.x + Math.cos(aimAng) * Math.min(125, near.dist) : u.x + Math.cos(u.angle) * 90;
       const ty = tgt ? u.y + Math.sin(aimAng) * Math.min(125, near.dist) : u.y + Math.sin(u.angle) * 90;
+      for (let i = 0; i < 4; i++) {
+        const t = i / 4;
+        spawnAfterimage(ox + (tx - ox) * t, oy + (ty - oy) * t, u.faction, aimAng, u.tier, fm.color);
+      }
       u.angle = aimAng;
       u.x = tx; u.y = ty;
-      jsState.telegraphs.push({ type: 'SLAM', caster: u, faction: u.faction, x: tx, y: ty, radius: 112, timer: 0.48, maxTimer: 0.48, color: fm.color });
-      if (u.isPlayer) addFloat(u.x, u.y - 54, '도약강타!', '#74c0fc', 14);
+      jsState.telegraphs.push({ type: 'SLAM', caster: u, faction: u.faction, x: tx, y: ty, radius: 118, timer: 0.44, maxTimer: 0.44, color: fm.color });
+      if (u.isPlayer) { addFloat(u.x, u.y - 54, '도약강타!', '#74c0fc', 15); triggerShake(5, 0.14); }
       return true;
     }
     if (code === 'F') {
@@ -546,6 +644,14 @@
   }
 
   function update(dt) {
+    if (jsState.shakeTime > 0) {
+      jsState.shakeTime = Math.max(0, jsState.shakeTime - dt);
+      if (jsState.shakeTime <= 0) jsState.shakeAmp = 0;
+    }
+    if (jsState.hitstop > 0) {
+      jsState.hitstop = Math.max(0, jsState.hitstop - dt);
+      return;
+    }
     if (!jsState.winner) {
       jsState.elapsed += dt;
       if (jsState.elapsed >= 240) {
@@ -568,6 +674,7 @@
       if (u.cdF > 0) u.cdF -= dt;
       if (u.cdV > 0) u.cdV -= dt;
       if (u.cdDash > 0) u.cdDash -= dt;
+      if (u.invuln > 0) u.invuln -= dt;
       if (u.hitFlash > 0) u.hitFlash -= dt;
       if (u.stagger > 0) u.stagger -= dt;
 
@@ -686,7 +793,17 @@
       const tg = jsState.telegraphs[i];
       tg.timer -= dt;
       if (tg.timer <= 0) {
-        jsState.effects.push({ type: 'RING', x: tg.x, y: tg.y, maxR: tg.radius, color: tg.color, life: 0.36, maxLife: 0.36 });
+        jsState.effects.push({ type: 'RING', x: tg.x, y: tg.y, maxR: tg.radius, color: tg.color, life: 0.40, maxLife: 0.40 });
+        jsState.effects.push({ type: 'RING', x: tg.x, y: tg.y, maxR: tg.radius * 0.65, color: '#ffffff', life: 0.28, maxLife: 0.28 });
+        if (tg.type === 'SLAM') {
+          jsState.effects.push({ type: 'CRACK', x: tg.x, y: tg.y, maxR: tg.radius * 0.85, color: '#ffd43b', life: 0.72, maxLife: 0.72 });
+          spawnSparks(tg.x, tg.y - 12, '#ffe066', 20, 270);
+          triggerShake(11, 0.26);
+        } else if (tg.type === 'DOMAIN') {
+          jsState.effects.push({ type: 'PILLAR', x: tg.x, y: tg.y, maxR: tg.radius * 0.55, color: tg.color, life: 0.52, maxLife: 0.52 });
+          spawnSparks(tg.x, tg.y - 24, tg.color, 26, 260);
+          triggerShake(9, 0.24);
+        }
         for (const o of units) {
           if (!o.alive) continue;
           const d = Math.hypot(o.x - tg.x, o.y - tg.y);
@@ -707,9 +824,12 @@
       w.x += w.vx * dt;
       w.y += w.vy * dt;
       w.life -= dt;
+      if ((jsState.frameTick % 2) === 0) {
+        spawnSparks(w.x, w.y - 18, w.color, 1, 70, w.ang + Math.PI, 0.8);
+      }
       for (const o of units) {
         if (!o.alive || o.faction === w.faction || w.hits.has(o.id)) continue;
-        if (Math.hypot(o.x - w.x, o.y - w.y) <= 34) {
+        if (Math.hypot(o.x - w.x, o.y - w.y) <= 38) {
           w.hits.add(o.id);
           if (w.caster) applySafeDamage(w.caster, o, true);
         }
@@ -720,6 +840,20 @@
     for (let i = jsState.effects.length - 1; i >= 0; i--) {
       jsState.effects[i].life -= dt;
       if (jsState.effects[i].life <= 0) jsState.effects.splice(i, 1);
+    }
+    for (let i = jsState.particles.length - 1; i >= 0; i--) {
+      const pt = jsState.particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vx *= Math.pow(0.88, dt * 60);
+      pt.vy *= Math.pow(0.88, dt * 60);
+      pt.vy += 120 * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) jsState.particles.splice(i, 1);
+    }
+    for (let i = jsState.afterimages.length - 1; i >= 0; i--) {
+      jsState.afterimages[i].life -= dt;
+      if (jsState.afterimages[i].life <= 0) jsState.afterimages.splice(i, 1);
     }
     for (let i = jsState.slashes.length - 1; i >= 0; i--) {
       jsState.slashes[i].life -= dt;
@@ -776,9 +910,12 @@
     const cam = (jsState.playerUnit && jsState.playerUnit.alive) ? jsState.playerUnit : (jsState.units.find(u => u.alive) || { x: 0, y: 0 });
     const ox = W / 2 - cam.x * 0.55;
     const oy = H / 2 - cam.y * 0.55;
+    const sh = jsState.shakeTime > 0 ? jsState.shakeAmp : 0;
+    const sx = sh ? (Math.random() - 0.5) * sh * 2 : 0;
+    const sy = sh ? (Math.random() - 0.5) * sh * 2 : 0;
 
     ctx.save();
-    ctx.translate(W / 2, H / 2);
+    ctx.translate(W / 2 + sx, H / 2 + sy);
     ctx.scale(0.78, 0.78);
     ctx.translate(ox - W / 2, oy - H / 2);
 
@@ -922,18 +1059,85 @@
       }
     }
 
-    // 회전참/강타/대광역진 충격파 링
+    // 경공/도약 잔상(고스트)
+    for (const gh of jsState.afterimages) {
+      const a = Math.max(0, gh.life / gh.maxLife);
+      ctx.save();
+      ctx.translate(gh.x, gh.y);
+      ctx.globalAlpha = a * 0.42;
+      const pack = jsState.sprites[gh.faction];
+      const img = pack && (pack.IDLE_S || pack.S) && (pack.IDLE_S || pack.S)[0];
+      const sc = gh.tier === 2 ? 0.44 : (gh.tier === 1 ? 0.40 : 0.36);
+      if (img && img.complete && img.naturalWidth > 0) {
+        const dw = img.naturalWidth * sc;
+        const dh = img.naturalHeight * sc;
+        const ax = typeof img._ax === 'number' ? img._ax : 0.5;
+        const ay = typeof img._ay === 'number' ? img._ay : 1.0;
+        if (Math.cos(gh.angle) < 0) ctx.scale(-1, 1);
+        ctx.drawImage(img, -dw * ax, -dh * ay + 4, dw, dh);
+      } else {
+        ctx.fillStyle = gh.color;
+        ctx.beginPath(); ctx.arc(0, -24, 15, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 회전참/강타/대광역진/경공 이펙트
     for (const ef of jsState.effects) {
       const a = Math.max(0, ef.life / ef.maxLife);
-      const r = ef.maxR * (0.35 + 0.65 * (1 - a));
-      ctx.save();
-      ctx.translate(ef.x, ef.y);
-      ctx.scale(1, 0.72);
-      ctx.globalAlpha = a * 0.9;
-      ctx.strokeStyle = ef.color;
-      ctx.lineWidth = 6 * a + 2;
-      ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
+      if (ef.type === 'CRACK') {
+        ctx.save();
+        ctx.translate(ef.x, ef.y);
+        ctx.scale(1, 0.72);
+        ctx.globalAlpha = a * 0.85;
+        ctx.strokeStyle = ef.color;
+        ctx.lineWidth = 3 * a + 1;
+        for (let k = 0; k < 8; k++) {
+          const ang = (k / 8) * Math.PI * 2 + 0.2;
+          const len = ef.maxR * (0.65 + (k % 2) * 0.35);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(ang + 0.08) * len * 0.5, Math.sin(ang + 0.08) * len * 0.5);
+          ctx.lineTo(Math.cos(ang) * len, Math.sin(ang) * len);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else if (ef.type === 'PILLAR') {
+        const w = ef.maxR * (0.55 + 0.45 * (1 - a));
+        ctx.save();
+        ctx.translate(ef.x, ef.y);
+        ctx.globalAlpha = a * 0.34;
+        ctx.fillStyle = ef.color;
+        ctx.fillRect(-w / 2, -260, w, 260);
+        ctx.globalAlpha = a * 0.55;
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-w * 0.16, -260, w * 0.32, 260);
+        ctx.restore();
+      } else if (ef.type === 'WIND') {
+        ctx.save();
+        ctx.translate(ef.x, ef.y - 20);
+        ctx.rotate(ef.ang);
+        ctx.globalAlpha = a * 0.8;
+        ctx.strokeStyle = ef.color;
+        ctx.lineWidth = 2.5;
+        for (let k = -1; k <= 1; k++) {
+          ctx.beginPath();
+          ctx.moveTo(-10 - (1 - a) * 32, k * 14);
+          ctx.lineTo(42 + (1 - a) * 28, k * 14);
+          ctx.stroke();
+        }
+        ctx.restore();
+      } else {
+        const r = ef.maxR * (0.35 + 0.65 * (1 - a));
+        ctx.save();
+        ctx.translate(ef.x, ef.y);
+        ctx.scale(1, 0.72);
+        ctx.globalAlpha = a * 0.9;
+        ctx.strokeStyle = ef.color;
+        ctx.lineWidth = 7 * a + 2;
+        ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
     }
 
     // 비행 검기파 투사체
@@ -942,25 +1146,52 @@
       ctx.save();
       ctx.translate(w.x, w.y - 20);
       ctx.rotate(w.ang);
-      ctx.globalAlpha = a * 0.92;
+      ctx.globalAlpha = a * 0.38;
       ctx.strokeStyle = w.color;
-      ctx.lineWidth = 6;
-      ctx.beginPath(); ctx.arc(0, 0, 26, -0.95, 0.95); ctx.stroke();
+      ctx.lineWidth = 14;
+      ctx.beginPath(); ctx.arc(-4, 0, 29, -1.02, 1.02); ctx.stroke();
+      ctx.globalAlpha = a * 0.95;
+      ctx.strokeStyle = w.color;
+      ctx.lineWidth = 7;
+      ctx.beginPath(); ctx.arc(0, 0, 28, -0.98, 0.98); ctx.stroke();
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.arc(3, 0, 23, -0.8, 0.8); ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(4, 0, 24, -0.82, 0.82); ctx.stroke();
       ctx.restore();
     }
 
+    // 다중 검기 호 (바깥 광채 + 안쪽 날카로운 흰색 코어)
     for (const s of jsState.slashes) {
       const a = Math.max(0, s.life / s.maxLife);
+      const rad = s.radius || 46;
+      const arc = s.arc || 0.78;
       ctx.save();
       ctx.translate(s.x, s.y);
       ctx.rotate(s.ang);
-      ctx.globalAlpha = a * 0.85;
+      if (s.flip === -1) ctx.scale(1, -1);
+      ctx.globalAlpha = a * 0.38;
       ctx.strokeStyle = s.color;
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(0, 0, 44, -0.7, 0.7); ctx.stroke();
+      ctx.lineWidth = s.heavy ? 18 * a + 4 : 12 * a + 3;
+      ctx.beginPath(); ctx.arc(0, 0, rad + 2, -arc, arc); ctx.stroke();
+      ctx.globalAlpha = a * 0.92;
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.heavy ? 9 * a + 2 : 6 * a + 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, rad, -arc * 0.94, arc * 0.94); ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = s.heavy ? 3.5 * a + 1 : 2.2 * a + 0.8;
+      ctx.beginPath(); ctx.arc(2, 0, rad - 3, -arc * 0.78, arc * 0.78); ctx.stroke();
+      ctx.restore();
+    }
+
+    // 히트 스파크 파티클
+    for (const pt of jsState.particles) {
+      const a = Math.max(0, pt.life / pt.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a;
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.size * a + 0.8, 0, Math.PI * 2);
+      ctx.fill();
       ctx.restore();
     }
 
