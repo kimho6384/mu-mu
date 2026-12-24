@@ -246,8 +246,8 @@
   }
 
   function triggerShake(amp, dur = 0.16) {
-    if (amp > jsState.shakeAmp) jsState.shakeAmp = amp;
-    if (dur > jsState.shakeTime) jsState.shakeTime = dur;
+    // 전투 시 화면 흔들림 제거 (수동 이동·경공 회피 외에는 시점 고정)
+    void amp; void dur;
   }
 
   function spawnAfterimage(x, y, faction, angle, tier, color) {
@@ -371,19 +371,21 @@
     if (attacker.isPlayer) { target.attackedByPlayer = true; jsState.noCombatSec = 0; }
     if (target.isPlayer) jsState.noCombatSec = 0;
     const ang = Math.atan2(target.y - attacker.y, target.x - attacker.x);
-    target.vx += Math.cos(ang) * (isSkill ? 190 : 85);
-    target.vy += Math.sin(ang) * (isSkill ? 190 : 85);
+    if (!target.isPlayer) {
+      target.vx += Math.cos(ang) * (isSkill ? 150 : 65);
+      target.vy += Math.sin(ang) * (isSkill ? 150 : 65);
+    }
     const spkColor = isSkill ? '#ffe066' : FACTION_META[attacker.faction].color;
-    spawnSparks(target.x, target.y - 24, spkColor, isSkill ? 12 : 6, isSkill ? 240 : 175, ang, 1.4);
+    const midX = (attacker.x + target.x) * 0.5;
+    const midY = (attacker.y + target.y) * 0.5 - 22;
+    spawnSparks(midX, midY, spkColor, isSkill ? 12 : 6, isSkill ? 240 : 175, ang, 1.4);
     if (attacker.isPlayer || target.isPlayer) {
       addFloat(target.x, target.y - 42, `-${dmg}`, target.isPlayer ? '#ff8787' : '#ffe066', isSkill ? 16 : 13);
-      triggerShake(isSkill ? 8 : 4, isSkill ? 0.18 : 0.10);
-      if (attacker.isPlayer) jsState.hitstop = Math.max(jsState.hitstop || 0, isSkill ? 0.036 : 0.022);
+      if (attacker.isPlayer) jsState.hitstop = Math.max(jsState.hitstop || 0, isSkill ? 0.032 : 0.018);
     }
     if (target.hp <= 0) {
       target.alive = false;
       spawnSparks(target.x, target.y - 22, FACTION_META[target.faction].color, 18, 250);
-      if (attacker.isPlayer) triggerShake(9, 0.22);
       if (wasFull) jsState.oneHitKills += 1;
       if (target.attackedByPlayer) {
         const isHigh = target.tier > (jsState.playerUnit ? jsState.playerUnit.tier : 0);
@@ -760,13 +762,19 @@
           if (d < minD) {
             const nx = d > 0.001 ? dx / d : Math.cos(u.angle || 0);
             const ny = d > 0.001 ? dy / d : Math.sin(u.angle || 0);
-            const overlap = (minD - d) * 0.5;
-            u.x -= nx * overlap; u.y -= ny * overlap;
-            o.x += nx * overlap; o.y += ny * overlap;
-            const uIn = u.vx * nx + u.vy * ny;
-            if (uIn > 0) { u.vx -= nx * uIn; u.vy -= ny * uIn; }
-            const oIn = o.vx * (-nx) + o.vy * (-ny);
-            if (oIn > 0) { o.vx += nx * oIn; o.vy += ny * oIn; }
+            const overlap = (minD - d);
+            const uShare = u.isPlayer ? 0 : (o.isPlayer ? 1 : 0.5);
+            const oShare = 1 - uShare;
+            u.x -= nx * overlap * uShare; u.y -= ny * overlap * uShare;
+            o.x += nx * overlap * oShare; o.y += ny * overlap * oShare;
+            if (!u.isPlayer) {
+              const uIn = u.vx * nx + u.vy * ny;
+              if (uIn > 0) { u.vx -= nx * uIn; u.vy -= ny * uIn; }
+            }
+            if (!o.isPlayer) {
+              const oIn = o.vx * (-nx) + o.vy * (-ny);
+              if (oIn > 0) { o.vx += nx * oIn; o.vy += ny * oIn; }
+            }
           }
         }
       }

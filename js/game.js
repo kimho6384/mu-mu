@@ -2893,8 +2893,8 @@
   }
 
   function triggerShake(intensity, duration = 0.16) {
-    state.shakeIntensity = Math.max(state.shakeIntensity, intensity);
-    state.shakeTime = Math.max(state.shakeTime, duration);
+    // 전투 시 화면 흔들림 제거 (수동 이동·경공 회피 외에는 시점 고정)
+    void intensity; void duration;
   }
 
   function spawnFloatingText(x, y, text, color = '#fff', size = 18) {
@@ -3216,10 +3216,6 @@
     const effArc = atk.arc * (m.arcMult || 1.0);
     player.attackCooldown = atk.cd * (player.realmIdx >= 5 ? 0.82 : 1.0) * gear.cdMult; player.comboWindow = CONFIG.PLAYER.COMBO_RESET_TIME; player.swingAnim = swingDur; player.swingMax = swingDur; player.swingDir = player.comboStep === 2 ? -1 : 1;
     player.renderAngle = player.angle;
-    const contactDist = nearEnemy ? Math.hypot(nearEnemy.x - player.x, nearEnemy.y - player.y) : 999;
-    const minStopDist = nearEnemy ? (player.radius + nearEnemy.radius + 16) : 0;
-    const lungeMult = (nearEnemy && contactDist <= minStopDist + 14) ? 0.15 : 0.65;
-    player.vx += Math.cos(player.angle) * atk.lunge * lungeMult; player.vy += Math.sin(player.angle) * atk.lunge * lungeMult;
     sound.playSlash(player.comboStep);
     if (Math.random() < (player.comboStep === 3 ? 0.45 : 0.22)) sound.playKiai();
     const fxCol = getRealmFxColor(vfx, m, isAwk);
@@ -3264,7 +3260,7 @@
         }
       }
     }
-    if (hitAny) { state.hitstop = Math.max(state.hitstop || 0, maxHitstop + 0.012); triggerShake(atk.shake, 0.15); }
+    if (hitAny) { state.hitstop = Math.max(state.hitstop || 0, maxHitstop + 0.012); }
     advanceTutorial('ATTACK');
   }
 
@@ -3536,14 +3532,11 @@
                 const mitigated = Math.max(1, dmgAmt - gear.defense);
                 player.hp = Math.max(0, player.hp - mitigated);
                 player.invulnTimer = 0.45; player.hitFlash = 0.22;
-                const hitAng = Math.atan2(player.y - e.y, player.x - e.x);
-                const kb = isBoss ? 240 : 150;
-                player.vx += Math.cos(hitAng) * kb; player.vy += Math.sin(hitAng) * kb;
                 const clashX = (e.x + player.x) * 0.5, clashY = (e.y + player.y) * 0.5 - 10;
                 spawnParticles(clashX, clashY, '#ff6b6b', isBoss ? 14 : 9, 230);
                 shockwaves.push({ x: clashX, y: clashY, maxR: isBoss ? 58 : 38, life: 0.18, maxLife: 0.18, color: '#ff6b6b' });
-                state.hitstop = Math.max(state.hitstop || 0, isBoss ? 0.036 : 0.022);
-                sound.playPlayerHurt(); triggerShake(isBoss ? 12 : 8, 0.2);
+                state.hitstop = Math.max(state.hitstop || 0, isBoss ? 0.032 : 0.018);
+                sound.playPlayerHurt();
                 spawnFloatingText(player.x, player.y, `-${mitigated}`, '#ff6b6b', 19);
                 if (player.hp <= 0) gameOver();
               } else spawnFloatingText(player.x, player.y, '신법 회피!', '#4dabf7', 15);
@@ -3560,7 +3553,7 @@
       const curSpd = Math.hypot(e.vx, e.vy);
       if ((e.aiState === 'CHASE' || e.aiState === 'RETURN') && curSpd > e.speed * 1.15) { e.vx = (e.vx / curSpd) * e.speed * 1.15; e.vy = (e.vy / curSpd) * e.speed * 1.15; }
       e.x += e.vx * dt; e.y += e.vy * dt;
-      // 주인공 ↔ 적 단단한 충돌 분리 (통과 방지, 경공·도약 중에는 회피 통과 허용)
+      // 주인공 ↔ 적 단단한 충돌 분리 (전투 중 주인공 위치/화면 고정, 적만 외곽으로 밀어냄)
       if (player.dashTimer <= 0 && player.slamCastTimer <= 0) {
         const cdx = e.x - player.x, cdy = e.y - player.y;
         const cdist = Math.hypot(cdx, cdy);
@@ -3569,12 +3562,7 @@
           const nx = cdist > 0.001 ? cdx / cdist : Math.cos(e.angle || 0);
           const ny = cdist > 0.001 ? cdy / cdist : Math.sin(e.angle || 0);
           const overlap = minC - cdist;
-          const pShare = spec.isBoss ? 0.55 : 0.35;
-          const eShare = 1 - pShare;
-          player.x -= nx * overlap * pShare; player.y -= ny * overlap * pShare;
-          e.x += nx * overlap * eShare; e.y += ny * overlap * eShare;
-          const pIn = player.vx * nx + player.vy * ny;
-          if (pIn > 0) { player.vx -= nx * pIn; player.vy -= ny * pIn; }
+          e.x += nx * overlap; e.y += ny * overlap;
           const eIn = e.vx * (-nx) + e.vy * (-ny);
           if (eIn > 0) { e.vx += nx * eIn; e.vy += ny * eIn; }
         }
