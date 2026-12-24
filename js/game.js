@@ -2469,33 +2469,47 @@
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
   window.addEventListener('blur', () => { Object.keys(keys).forEach(k => { keys[k] = false; }); mouse.down = false; touchAttack.active = false; });
   canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
+  function tryInteractAtScreen(clientX, clientY, isTouch = false) {
+    const pxPad = isTouch ? 56 : 46;
+    const pyTop = isTouch ? 124 : 110;
+    const pyBot = isTouch ? 34 : 26;
+    for (const pt of getZonePortals()) {
+      const psp = toScreen(pt.x, pt.y);
+      if (Math.abs(clientX - psp.x) <= pxPad && clientY >= psp.y - pyTop && clientY <= psp.y + pyBot) {
+        switchZone(pt.targetZone);
+        return true;
+      }
+    }
+    const npc = getGuideNpc();
+    const nsp = toScreen(npc.x, npc.y);
+    const nxPad = isTouch ? 58 : 48;
+    const nyTop = isTouch ? 160 : 145;
+    const nyBot = isTouch ? 30 : 20;
+    if (Math.abs(clientX - nsp.x) <= nxPad && clientY >= nsp.y - nyTop && clientY <= nsp.y + nyBot) {
+      interactGuideNpc();
+      return true;
+    }
+    return false;
+  }
+
   canvas.addEventListener('mousedown', (e) => {
     if (!state.started || state.invOpen || state.martialOpen || state.settingsOpen || state.zoneOpen || state.npcDialogOpen) return;
     if (e.button === 0) {
-      for (const pt of getZonePortals()) {
-        const psp = toScreen(pt.x, pt.y);
-        if (Math.abs(e.clientX - psp.x) <= 42 && e.clientY >= psp.y - 105 && e.clientY <= psp.y + 24) {
-          switchZone(pt.targetZone);
-          return;
-        }
-      }
-      const npc = getGuideNpc();
-      const nsp = toScreen(npc.x, npc.y);
-      if (Math.abs(e.clientX - nsp.x) <= 44 && e.clientY >= nsp.y - 145 && e.clientY <= nsp.y + 18) {
-        interactGuideNpc();
-        return;
-      }
+      if (tryInteractAtScreen(e.clientX, e.clientY, false)) return;
       mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; mouse.down = true; tryAttack(false);
     }
   });
   window.addEventListener('mouseup', (e) => { if (e.button === 0) mouse.down = false; });
 
-  // 멀티터치 복합 입력: 첫 손가락은 플로팅 조이스틱, 두 번째 손가락은 동시 공격
+  // 멀티터치 복합 입력: 비석/NPC 직접 터치 지원 + 첫 손가락 플로팅 조이스틱, 두 번째 손가락 동시 공격
   canvas.addEventListener('touchstart', (e) => {
-    if (!state.started || state.invOpen || state.martialOpen || state.npcDialogOpen) return;
+    if (!state.started || state.invOpen || state.martialOpen || state.settingsOpen || state.zoneOpen || state.npcDialogOpen) return;
     e.preventDefault(); sound.init();
     for (let i = 0; i < e.changedTouches.length; i++) {
       const t = e.changedTouches[i];
+      if (!joystick.active && tryInteractAtScreen(t.clientX, t.clientY, true)) {
+        return;
+      }
       if (!joystick.active) {
         joystick.active = true;
         joystick.id = t.identifier;
@@ -4032,65 +4046,18 @@
         ctx.lineWidth = vfx.tier >= 5 ? 2.4 : (vfx.tier === 4 ? 2.0 : 1.4);
         ctx.beginPath(); ctx.arc(0, 0, effR * 0.94, 0, Math.PI * 2); ctx.stroke();
       }
-      if (vfx.tier === 3) {
-        ctx.globalAlpha = 0.28; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.arc(0, 0, effR * 0.76, state.time * 1.5, state.time * 1.5 + Math.PI * 1.3); ctx.stroke();
-      } else if (vfx.tier >= 4 && curM.fxStyle === 'maehwa') {
+      if (vfx.tier >= 4 && curM.fxStyle === 'maehwa') {
         ctx.fillStyle = '#ff85b3';
         for (let p = 0; p < 4 + Math.min(vfx.tier, 5); p++) {
           const pa = state.time * 1.6 + (p * Math.PI * 2) / (4 + Math.min(vfx.tier, 5));
           ctx.beginPath(); ctx.arc(Math.cos(pa) * effR * 0.78, Math.sin(pa) * effR * 0.78, 4 + Math.min(vfx.tier, 5) * 0.5, 0, Math.PI * 2); ctx.fill();
         }
-      } else if (vfx.tier >= 4 && curM.fxStyle === 'taegeuk') {
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(0, 0, effR * 0.62, state.time * 2, state.time * 2 + Math.PI); ctx.stroke();
-        ctx.strokeStyle = '#38bdf8';
-        ctx.beginPath(); ctx.arc(0, 0, effR * 0.62, state.time * 2 + Math.PI, state.time * 2 + Math.PI * 2); ctx.stroke();
       } else if (vfx.tier >= 4 && curM.fxStyle === 'mukhyang') {
         ctx.fillStyle = fxCol;
         for (let p = 0; p < 6; p++) {
           const pa = -state.time * 2.1 + (p * Math.PI * 2) / 6;
           ctx.beginPath(); ctx.arc(Math.cos(pa) * effR * 0.74, Math.sin(pa) * effR * 0.74, 4.5, 0, Math.PI * 2); ctx.fill();
         }
-        ctx.strokeStyle = '#e599f7'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(0, 0, effR * 0.54, state.time * 1.8, state.time * 1.8 + Math.PI * 1.4); ctx.stroke();
-      } else if (vfx.tier >= 4 && curM.fxStyle === 'poison_blade') {
-        ctx.strokeStyle = fxCol; ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        for (let k = 0; k <= 16; k++) {
-          const a = -state.time * 1.5 + (k * Math.PI * 2) / 16;
-          const rad = effR * (k % 2 === 0 ? 0.88 : 0.72);
-          const rx = Math.cos(a) * rad, ry = Math.sin(a) * rad;
-          if (k === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
-        }
-        ctx.stroke();
-      } else if (vfx.tier >= 4 && curM.fxStyle === 'blood_dragon') {
-        ctx.strokeStyle = '#1a0508'; ctx.lineWidth = 5;
-        ctx.beginPath(); ctx.arc(0, 0, effR * 0.72, 0, Math.PI * 2); ctx.stroke();
-        ctx.strokeStyle = fxCol; ctx.lineWidth = 2.4;
-        for (let k = 0; k < 6; k++) {
-          const a = state.time * 1.1 + (k * Math.PI) / 3;
-          ctx.beginPath(); ctx.moveTo(Math.cos(a) * effR * 0.35, Math.sin(a) * effR * 0.35); ctx.lineTo(Math.cos(a) * effR * 0.9, Math.sin(a) * effR * 0.9); ctx.stroke();
-        }
-      } else if (vfx.tier >= 4 && curM.fxStyle === 'thunder_blade') {
-        ctx.strokeStyle = fxCol; ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        for (let k = 0; k <= 12; k++) {
-          const a = state.time * 2.4 + (k * Math.PI * 2) / 12;
-          const jitter = (k % 2 === 0 ? 0.92 : 0.68);
-          const rx = Math.cos(a) * effR * jitter, ry = Math.sin(a) * effR * jitter;
-          if (k === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
-        }
-        ctx.stroke();
-      } else if (vfx.tier >= 4 && (curM.fxStyle === 'blade_basic' || curM.fxStyle === 'dragon')) {
-        ctx.strokeStyle = fxCol; ctx.lineWidth = 1.8 + Math.min(vfx.tier, 5) * 0.35;
-        ctx.beginPath();
-        for (let k = 0; k < 8; k++) {
-          const a = state.time * 0.8 + (k * Math.PI) / 4;
-          const rx = Math.cos(a) * effR * 0.85, ry = Math.sin(a) * effR * 0.85;
-          if (k === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
-        }
-        ctx.closePath(); ctx.stroke();
       }
       ctx.restore();
     }
@@ -4443,41 +4410,6 @@
             const pr = r * (0.65 + (1 - ratio) * 0.35);
             ctx.beginPath(); ctx.arc(Math.cos(pa) * pr, Math.sin(pa) * pr, 5 * ratio, 0, Math.PI * 2); ctx.fill();
           }
-        } else if ((s.isAwk || sTier >= 4) && s.fxStyle === 'taegeuk') {
-          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3 * ratio;
-          ctx.beginPath(); ctx.arc(0, 0, r * 0.72, -s.arc * 0.38, s.arc * 0.38); ctx.stroke();
-        } else if ((s.isAwk || sTier >= 4) && s.fxStyle === 'dragon') {
-          ctx.strokeStyle = '#fff3bf'; ctx.lineWidth = 3.2 * ratio;
-          ctx.beginPath(); ctx.arc(0, 0, r * 0.78, -s.arc * 0.42, s.arc * 0.42); ctx.stroke();
-        } else if ((s.isAwk || sTier >= 4) && s.fxStyle === 'mukhyang') {
-          ctx.strokeStyle = '#f3d9fa'; ctx.lineWidth = 1.6 * ratio;
-          ctx.beginPath(); ctx.arc(0, 0, r * 0.80, -s.arc * 0.44, s.arc * 0.44); ctx.stroke();
-          ctx.beginPath(); ctx.arc(0, 0, r * 0.68, -s.arc * 0.34, s.arc * 0.34); ctx.stroke();
-        } else if ((s.isAwk || sTier >= 4) && s.fxStyle === 'poison_blade') {
-          ctx.strokeStyle = '#ffc078'; ctx.lineWidth = 2.6 * ratio;
-          ctx.beginPath();
-          for (let p = 0; p <= 8; p++) {
-            const pa = (-0.45 + p * 0.1125) * s.arc;
-            const pr = r * (p % 2 === 0 ? 0.96 : 0.78);
-            if (p === 0) ctx.moveTo(Math.cos(pa) * pr, Math.sin(pa) * pr);
-            else ctx.lineTo(Math.cos(pa) * pr, Math.sin(pa) * pr);
-          }
-          ctx.stroke();
-        } else if ((s.isAwk || sTier >= 4) && s.fxStyle === 'blood_dragon') {
-          ctx.strokeStyle = '#1a0508'; ctx.lineWidth = 5.5 * ratio;
-          ctx.beginPath(); ctx.arc(0, 0, r * 0.84, -s.arc * 0.4, s.arc * 0.4); ctx.stroke();
-          ctx.strokeStyle = s.color; ctx.lineWidth = 2.4 * ratio;
-          ctx.beginPath(); ctx.arc(0, 0, r * 0.84, -s.arc * 0.4, s.arc * 0.4); ctx.stroke();
-        } else if ((s.isAwk || sTier >= 4) && s.fxStyle === 'thunder_blade') {
-          ctx.strokeStyle = '#e599f7'; ctx.lineWidth = 2.4 * ratio;
-          ctx.beginPath();
-          for (let p = 0; p <= 6; p++) {
-            const pa = (-0.42 + p * 0.14) * s.arc;
-            const pr = r * (p % 2 === 0 ? 0.94 : 0.74);
-            if (p === 0) ctx.moveTo(Math.cos(pa) * pr, Math.sin(pa) * pr);
-            else ctx.lineTo(Math.cos(pa) * pr, Math.sin(pa) * pr);
-          }
-          ctx.stroke();
         }
         ctx.restore();
       } else {
