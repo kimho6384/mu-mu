@@ -2470,9 +2470,9 @@
   window.addEventListener('blur', () => { Object.keys(keys).forEach(k => { keys[k] = false; }); mouse.down = false; touchAttack.active = false; });
   canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
   function tryInteractAtScreen(clientX, clientY, isTouch = false) {
-    const pxPad = isTouch ? 56 : 46;
-    const pyTop = isTouch ? 124 : 110;
-    const pyBot = isTouch ? 34 : 26;
+    const pxPad = isTouch ? 68 : 50;
+    const pyTop = isTouch ? 145 : 120;
+    const pyBot = isTouch ? 48 : 30;
     for (const pt of getZonePortals()) {
       const psp = toScreen(pt.x, pt.y);
       if (Math.abs(clientX - psp.x) <= pxPad && clientY >= psp.y - pyTop && clientY <= psp.y + pyBot) {
@@ -2482,9 +2482,9 @@
     }
     const npc = getGuideNpc();
     const nsp = toScreen(npc.x, npc.y);
-    const nxPad = isTouch ? 58 : 48;
-    const nyTop = isTouch ? 160 : 145;
-    const nyBot = isTouch ? 30 : 20;
+    const nxPad = isTouch ? 70 : 52;
+    const nyTop = isTouch ? 175 : 155;
+    const nyBot = isTouch ? 48 : 28;
     if (Math.abs(clientX - nsp.x) <= nxPad && clientY >= nsp.y - nyTop && clientY <= nsp.y + nyBot) {
       interactGuideNpc();
       return true;
