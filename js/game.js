@@ -3289,18 +3289,18 @@
   }
 
   function damageEnemy(e, amount, knockAngle, isCrit, knockForce, stunDur = 0.18) {
-    e.hp -= amount; e.hitFlash = 0.14; e.stunTimer = Math.max(e.stunTimer, stunDur);
+    e.hp -= amount; e.hitFlash = 0.16; e.hitCrit = !!isCrit; e.stunTimer = Math.max(e.stunTimer, stunDur);
     if (e.aiState === 'IDLE' || e.aiState === 'RETURN') e.aiState = 'CHASE';
     if (stunDur > 0.3 && e.aiState === 'WINDUP') e.aiState = 'CHASE';
     // 마주보고 밀림 없이 맞서 싸우도록 피격 시 뒤로 밀어내지 않고 제자리 고정
     e.vx = 0; e.vy = 0;
-    // 타격 지점(주인공과 적의 맞닿은 중간점)에 명확한 충돌 스파크·링 연출
-    const hitX = (player.x + e.x) * 0.5;
-    const hitY = (player.y + e.y) * 0.5 - 10;
+    // 수치 텍스트 대신 적 몸통에 평타(흰색)/회심(붉은색) 타격 플래시·스파크만 간결하게 표시
+    const hitX = e.x;
+    const hitY = e.y - 16;
+    const hitCol = isCrit ? '#ff3b3b' : '#ffffff';
     state.combo += 1; state.comboTimer = 3.2; sound.playHit(isCrit);
-    spawnFloatingText(e.x, e.y, isCrit ? `회심 ${amount}!` : `${amount}`, isCrit ? '#fcc419' : '#fff', isCrit ? 22 : 16);
-    spawnParticles(hitX, hitY, isCrit ? '#fcc419' : '#ff8787', isCrit ? 14 : 9, isCrit ? 260 : 210);
-    shockwaves.push({ x: hitX, y: hitY, maxR: isCrit ? 52 : 34, life: 0.16, maxLife: 0.16, color: isCrit ? '#ffe066' : '#ffffff' });
+    spawnParticles(hitX, hitY, hitCol, isCrit ? 7 : 4, isCrit ? 150 : 110);
+    shockwaves.push({ x: hitX, y: hitY, maxR: isCrit ? 26 : 18, life: 0.12, maxLife: 0.12, color: hitCol });
     e.renderAngle = Math.atan2(player.y - e.y, player.x - e.x);
     if (e.hp > 0 && WILD_CREATURES[e.type]?.isBoss && !e.enraged && e.hp <= e.maxHp * 0.5) {
       e.enraged = true;
@@ -5352,6 +5352,28 @@
     }
     ctx.restore();
 
+    // 피격 시 적 몸통 위 간결한 타격 표시 (평타: 흰색 / 회심: 붉은색)
+    if (e.hitFlash > 0) {
+      const hfAlpha = Math.min(1, e.hitFlash / 0.16);
+      const bodyMidY = sp.y - (isBoss ? 44 : 26 * Math.max(0.75, sc));
+      const len = (e.hitCrit ? 14 : 9) * (0.7 + 0.3 * hfAlpha);
+      ctx.save();
+      ctx.translate(sp.x, bodyMidY);
+      ctx.globalAlpha = hfAlpha * 0.92;
+      ctx.strokeStyle = e.hitCrit ? '#ff3b3b' : '#ffffff';
+      ctx.lineWidth = e.hitCrit ? 3.2 : 2.2;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-len, -len * 0.65); ctx.lineTo(len, len * 0.65);
+      ctx.moveTo(len * 0.7, -len * 0.85); ctx.lineTo(-len * 0.7, len * 0.85);
+      ctx.stroke();
+      ctx.fillStyle = e.hitCrit ? 'rgba(255,59,59,0.55)' : 'rgba(255,255,255,0.55)';
+      ctx.beginPath();
+      ctx.arc(0, 0, e.hitCrit ? 7 : 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
     const topY = isBoss ? (sp.y - 88) : ((spec.ranged || isSingleMob) ? (sp.y - 82 * sc) : (sp.y - 46 * sc));
     ctx.font = isBoss ? '800 12px "Noto Serif KR", sans-serif' : '700 11px sans-serif'; ctx.textAlign = 'center';
     const stateMark = e.aiState === 'CHASE' ? ' [경계]' : (e.aiState === 'RETURN' ? ' [복귀]' : '');
@@ -6472,36 +6494,40 @@
   const qaBtnBest = document.getElementById('btnQaBestEquip');
   if (qaBtnBest) qaBtnBest.addEventListener('click', () => window.MuQA.equipBestAll());
 
-  // 하단 상태바 임무 / 미니맵 팝오버 토글
+  // 좌측 상단 임무 접기/펼치기 + 우측 상단 미니맵 수동 토글 (이동 시 자동 닫힘 없음)
   const hudQuestBox = document.getElementById('questBox');
+  const questHeaderToggle = document.getElementById('questHeaderToggle');
+  const btnQuestFold = document.getElementById('btnQuestFold');
   const hudMinimapBox = document.getElementById('minimapBox');
   const btnToggleQuest = document.getElementById('btnToggleQuest');
   const btnToggleMap = document.getElementById('btnToggleMap');
-  const btnQuestClose = document.getElementById('btnQuestClose');
   const btnMapClose = document.getElementById('btnMapClose');
-  function setHudPopover(target) {
-    const showQ = target === 'quest' && hudQuestBox && !hudQuestBox.classList.contains('hud-pop-open');
-    const showM = target === 'map' && hudMinimapBox && !hudMinimapBox.classList.contains('hud-pop-open');
-    if (hudQuestBox) hudQuestBox.classList.toggle('hud-pop-open', showQ);
-    if (hudMinimapBox) hudMinimapBox.classList.toggle('hud-pop-open', showM);
-    if (btnToggleQuest) btnToggleQuest.classList.toggle('hud-tab-on', showQ);
-    if (btnToggleMap) btnToggleMap.classList.toggle('hud-tab-on', showM);
-    if (showM && typeof drawMinimap === 'function') drawMinimap();
+  function syncQuestFoldUI() {
+    if (!hudQuestBox) return;
+    const isCollapsed = hudQuestBox.classList.contains('quest-collapsed');
+    if (btnQuestFold) btnQuestFold.textContent = isCollapsed ? '▸' : '▾';
+    if (btnToggleQuest) btnToggleQuest.classList.toggle('hud-tab-on', !isCollapsed);
   }
-  if (btnToggleQuest) btnToggleQuest.addEventListener('click', (ev) => { ev.stopPropagation(); setHudPopover('quest'); });
-  if (btnToggleMap) btnToggleMap.addEventListener('click', (ev) => { ev.stopPropagation(); setHudPopover('map'); });
-  if (btnQuestClose) btnQuestClose.addEventListener('click', (ev) => { ev.stopPropagation(); setHudPopover(null); });
-  if (btnMapClose) btnMapClose.addEventListener('click', (ev) => { ev.stopPropagation(); setHudPopover(null); });
-  document.addEventListener('pointerdown', (ev) => {
-    const qOpen = hudQuestBox && hudQuestBox.classList.contains('hud-pop-open');
-    const mOpen = hudMinimapBox && hudMinimapBox.classList.contains('hud-pop-open');
-    if (!qOpen && !mOpen) return;
-    if (hudQuestBox && hudQuestBox.contains(ev.target)) return;
-    if (hudMinimapBox && hudMinimapBox.contains(ev.target)) return;
-    if (btnToggleQuest && btnToggleQuest.contains(ev.target)) return;
-    if (btnToggleMap && btnToggleMap.contains(ev.target)) return;
-    setHudPopover(null);
+  function toggleQuestFold() {
+    if (!hudQuestBox) return;
+    hudQuestBox.classList.toggle('quest-collapsed');
+    syncQuestFoldUI();
+  }
+  function setMinimapOpen(open) {
+    if (!hudMinimapBox) return;
+    hudMinimapBox.classList.toggle('hud-pop-open', !!open);
+    if (btnToggleMap) btnToggleMap.classList.toggle('hud-tab-on', !!open);
+    if (open && typeof drawMinimap === 'function') drawMinimap();
+  }
+  if (questHeaderToggle) questHeaderToggle.addEventListener('click', (ev) => { ev.stopPropagation(); toggleQuestFold(); });
+  if (btnToggleQuest) btnToggleQuest.addEventListener('click', (ev) => { ev.stopPropagation(); toggleQuestFold(); });
+  if (btnToggleMap) btnToggleMap.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    const isOpen = hudMinimapBox && hudMinimapBox.classList.contains('hud-pop-open');
+    setMinimapOpen(!isOpen);
   });
+  if (btnMapClose) btnMapClose.addEventListener('click', (ev) => { ev.stopPropagation(); setMinimapOpen(false); });
+  syncQuestFoldUI();
 
   loadSettings();
   refreshContinueBanner();

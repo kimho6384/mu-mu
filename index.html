@@ -102,18 +102,20 @@
 <canvas id="gameCanvas"></canvas>
 
 <div id="topLeftPanel">
-  <div id="questBox" class="quest-box classic-frame hud-popover">
-    <div class="q-header">
+  <div id="questBox" class="quest-box classic-frame quest-collapsed">
+    <div class="q-header" id="questHeaderToggle" title="눌러서 임무 펼치기/접기" style="cursor:pointer;">
       <span id="uiQuestTitle">📜 초입 수련: 회색안개숲의 발걸음</span>
-      <div style="display:flex;align-items:center;gap:6px;">
+      <div style="display:flex;align-items:center;gap:5px;">
         <span id="uiFactionTag" style="color:#74c0fc;">정파 · 무림맹</span>
-        <button type="button" class="hud-pop-close" id="btnQuestClose" title="닫기">✕</button>
+        <button type="button" class="hud-pop-close" id="btnQuestFold" title="임무 펼치기/접기">▸</button>
       </div>
     </div>
-    <div class="q-body" id="uiQuestDesc">연무장 외곽 숲에서 들토끼와 산사슴을 사냥해 기초 기혈을 다지십시오.</div>
-    <div class="q-prog" id="uiQuestProg">토벌: 0 / 5 마리 · 수련도: 0%</div>
-    <button class="npc-talk-btn" id="btnTalkNpc">💬 스승과 대화하기 <span class="pc-key-hint">(G키)</span></button>
-    <button class="breakthrough-btn" id="btnBreakthrough">⚡ 내공 충만! 다음 경지 돌파 <span class="pc-key-hint">(R키)</span></button>
+    <div class="q-fold-body">
+      <div class="q-body" id="uiQuestDesc">연무장 외곽 숲에서 들토끼와 산사슴을 사냥해 기초 기혈을 다지십시오.</div>
+      <div class="q-prog" id="uiQuestProg">토벌: 0 / 5 마리 · 수련도: 0%</div>
+      <button class="npc-talk-btn" id="btnTalkNpc">💬 스승과 대화하기 <span class="pc-key-hint">(G키)</span></button>
+      <button class="breakthrough-btn" id="btnBreakthrough">⚡ 내공 충만! 다음 경지 돌파 <span class="pc-key-hint">(R키)</span></button>
+    </div>
   </div>
   <div id="lootToast"></div>
 </div>
@@ -122,7 +124,7 @@
   <div class="minimap-header">
     <span id="uiMapName">무림맹 연무장</span>
     <span id="uiRealmShort" style="color:#ffd56b;">삼류 · 1성</span>
-    <button type="button" class="hud-pop-close" id="btnMapClose" title="닫기">✕</button>
+    <button type="button" class="hud-pop-close" id="btnMapClose" title="미니맵 닫기">✕</button>
   </div>
   <canvas id="minimapCanvas" width="156" height="116"></canvas>
   <div class="minimap-coords" id="uiCoords">&lt;0, 0&gt; · 토벌 0 (눌러서 전체 지도)</div>

@@ -1152,39 +1152,50 @@
     left: 14px !important;
     pointer-events: none;
   }
-  #questBox.hud-popover.hud-pop-open {
-    display: block !important;
-    position: fixed !important;
-    top: auto !important;
-    left: 50% !important;
-    right: auto !important;
-    bottom: calc(102px + env(safe-area-inset-bottom)) !important;
-    transform: translateX(-50%) !important;
-    width: min(390px, calc(100vw - 24px)) !important;
-    max-width: 390px !important;
-    z-index: 9910 !important;
+  #questBox {
     pointer-events: auto !important;
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.8);
+    display: block !important;
+    max-width: min(330px, calc(100vw - 200px));
+  }
+  #questBox.quest-collapsed > :not(.q-header),
+  #questBox.quest-collapsed .q-fold-body {
+    display: none !important;
+  }
+  #questBox.quest-collapsed {
+    padding: 5px 8px !important;
+    width: auto !important;
+  }
+  #questBox.quest-collapsed .q-header {
+    margin-bottom: 0 !important;
+  }
+  #questBox.quest-collapsed #uiQuestTitle {
+    max-width: 190px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #questBox.quest-collapsed #uiFactionTag {
+    display: none;
   }
   #minimapBox.hud-popover.hud-pop-open {
     display: block !important;
     position: fixed !important;
-    top: auto !important;
-    right: auto !important;
-    left: 50% !important;
-    bottom: calc(102px + env(safe-area-inset-bottom)) !important;
-    transform: translateX(-50%) !important;
-    width: min(260px, calc(100vw - 24px)) !important;
+    top: 12px !important;
+    right: 14px !important;
+    left: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    width: 176px !important;
     z-index: 9910 !important;
     pointer-events: auto !important;
-    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.8);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
   }
   #minimapBox.hud-pop-open #minimapCanvas {
     width: 100% !important;
-    height: 170px !important;
+    height: 126px !important;
   }
   .combo-box {
-    top: 18px !important;
+    top: 184px !important;
     right: 20px !important;
   }
   .menu-sq-btn.hud-tab-on {
