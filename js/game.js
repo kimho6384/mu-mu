@@ -4026,11 +4026,12 @@
         ctx.globalAlpha = (0.48 + (vfx.tier - 3) * 0.1) + Math.sin(state.time * 6) * 0.08;
         ctx.rotate(state.time * 0.9);
         ctx.drawImage(domImg, -effR, -effR, effR * 2, effR * 2);
+      } else {
+        ctx.strokeStyle = fxCol;
+        ctx.globalAlpha = (vfx.tier <= 2 ? 0.22 : (vfx.tier === 3 ? 0.30 : 0.38)) + Math.sin(state.time * 7) * 0.06;
+        ctx.lineWidth = vfx.tier >= 5 ? 2.4 : (vfx.tier === 4 ? 2.0 : 1.4);
+        ctx.beginPath(); ctx.arc(0, 0, effR * 0.94, 0, Math.PI * 2); ctx.stroke();
       }
-      ctx.strokeStyle = fxCol;
-      ctx.globalAlpha = (vfx.tier <= 2 ? 0.34 : (vfx.tier === 3 ? 0.48 : 0.62)) + Math.sin(state.time * 7) * 0.1;
-      ctx.lineWidth = vfx.tier >= 5 ? 3.8 : (vfx.tier === 4 ? 2.8 : (vfx.tier === 3 ? 2.0 : 1.5));
-      ctx.beginPath(); ctx.arc(0, 0, effR * 0.94, 0, Math.PI * 2); ctx.stroke();
       if (vfx.tier === 3) {
         ctx.globalAlpha = 0.28; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.arc(0, 0, effR * 0.76, state.time * 1.5, state.time * 1.5 + Math.PI * 1.3); ctx.stroke();
@@ -4385,17 +4386,11 @@
       ctx.rotate(player.whirlSpinAngle);
       if (whirlImg) {
         ctx.drawImage(whirlImg, -wr, -wr, wr * 2, wr * 2);
-      }
-      ctx.strokeStyle = fxCol;
-      ctx.lineWidth = vfx.tier >= 5 ? 4.8 : (vfx.tier >= 4 ? 3.2 : (vfx.tier === 3 ? 2.4 : (1.5 + vfx.tier * 0.4)));
-      ctx.beginPath(); ctx.arc(0, 0, wr * 0.9, 0, Math.PI * 1.4); ctx.stroke();
-      if (vfx.tier >= 2) {
-        ctx.globalAlpha = vfx.alpha * 0.65;
-        ctx.beginPath(); ctx.arc(0, 0, wr * 0.65, Math.PI, Math.PI * 2.35); ctx.stroke();
-      }
-      if (vfx.tier >= 7) {
-        ctx.strokeStyle = '#fff9db'; ctx.lineWidth = 2.0;
-        ctx.beginPath(); ctx.arc(0, 0, wr * 1.02, 0.3, Math.PI * 1.7); ctx.stroke();
+      } else {
+        ctx.strokeStyle = fxCol;
+        ctx.globalAlpha = vfx.alpha * 0.42;
+        ctx.lineWidth = vfx.tier >= 3 ? 2.2 : 1.5;
+        ctx.beginPath(); ctx.arc(0, 0, wr * 0.9, 0, Math.PI * 1.4); ctx.stroke();
       }
       ctx.restore();
     }
@@ -4413,13 +4408,11 @@
         const dw = bImg.width * 1.1 * sc * resNorm;
         const dh = bImg.height * 1.1 * sc * resNorm;
         ctx.drawImage(bImg, -dw * 0.5, -dh * 0.6, dw, dh);
-      }
-      ctx.strokeStyle = gb.color || '#dee2e6';
-      ctx.lineWidth = (gTier >= 5 ? 4.2 : (gTier >= 3 ? 2.8 : 1.8)) * ratio;
-      ctx.beginPath(); ctx.ellipse(0, 8, 68 * sc, 68 * sc * CONFIG.ISO_SCALE_Y, 0, 0, Math.PI * 2); ctx.stroke();
-      if (gTier >= 5) {
-        ctx.strokeStyle = '#fff9db'; ctx.lineWidth = 2.0 * ratio;
-        ctx.beginPath(); ctx.ellipse(0, 8, 44 * sc, 44 * sc * CONFIG.ISO_SCALE_Y, 0, 0, Math.PI * 2); ctx.stroke();
+      } else {
+        ctx.strokeStyle = gb.color || '#dee2e6';
+        ctx.globalAlpha = Math.min(1, ratio * 1.4) * gAlpha * 0.45;
+        ctx.lineWidth = (gTier >= 3 ? 2.2 : 1.6) * ratio;
+        ctx.beginPath(); ctx.ellipse(0, 8, 68 * sc, 68 * sc * CONFIG.ISO_SCALE_Y, 0, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
     }
@@ -4443,13 +4436,6 @@
         ctx.globalAlpha = Math.min(1, ratio * 1.5) * sAlpha;
         const r = s.range * sScale * (1.04 - ratio * 0.1);
         ctx.drawImage(sImg, -r, -r, r * 2, r * 2);
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = (sTier >= 5 ? 4.6 : 2.8) * ratio;
-        ctx.beginPath(); ctx.arc(0, 0, r * 0.92, -s.arc * 0.45, s.arc * 0.45); ctx.stroke();
-        if (sTier >= 7) {
-          ctx.strokeStyle = '#fff9db'; ctx.lineWidth = 2.4 * ratio;
-          ctx.beginPath(); ctx.arc(0, 0, r * 1.02, -s.arc * 0.38, s.arc * 0.38); ctx.stroke();
-        }
         if ((s.isAwk || sTier >= 4) && s.fxStyle === 'maehwa') {
           ctx.fillStyle = '#ff85b3';
           for (let p = 0; p < 5; p++) {
