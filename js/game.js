@@ -4859,21 +4859,27 @@
     const vfx = getRealmVfxLevel();
     const walkSpd = Math.hypot(player.vx, player.vy);
     const isMoving = walkSpd > 38 && player.dashTimer <= 0;
-    const hoverZ = vfx.tier === 6 ? (isMoving ? 11 + Math.sin(state.time * 5.2) * 2.5 : 5 + Math.sin(state.time * 2.8) * 1.5) : 0;
-    const totalZ = player.z + hoverZ;
+    const totalZ = player.z;
     const shadowScale = Math.max(0.52, 1 - totalZ / 120);
 
     drawUniversalCastShadow(ctx, sp.x, sp.y, (isBlade ? 16 : 14) * shadowScale, (isBlade ? 9.5 : 8.5) * shadowScale, 1.1, 0.62);
 
-    // 경지별 발밑 진기 링 (삼류~일류: 절제, 절정: 푸르스름, 초절정: 푸른 검기, 화경: 검강, 현경: 어검, 생사경: 자연기)
+    // 경지별 발밑 진기 링 (색상·두께 점진 강화)
     ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
-    if (vfx.tier >= 3) {
-      ctx.strokeStyle = getRealmFxColor(vfx, curM, isAwk);
-      ctx.globalAlpha = vfx.tier === 3 ? 0.42 : (vfx.tier === 4 ? 0.65 : 0.85);
-      ctx.lineWidth = vfx.tier >= 5 ? 2.6 : (vfx.tier === 4 ? 2.1 : 1.5);
-      ctx.beginPath();
-      ctx.arc(0, 0, player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.82 : (isBlade ? 19 : 17), 0, Math.PI * 2);
-      ctx.stroke();
+    if (vfx.tier >= 1) {
+      const auraColors = ['#dee2e6', '#d0ebff', '#74c0fc', '#339af0', '#a78bfa', '#ffd43b', '#ff922b', '#b2f2bb'];
+      const auraCol = vfx.tier >= 6 && curM && curM.trueColor ? curM.trueColor : (auraColors[Math.min(7, vfx.tier)] || '#74c0fc');
+      const baseR = player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.82 : (isBlade ? 20 : 18) + vfx.tier * 1.4;
+      const ringW = 1.2 + vfx.tier * 0.85;
+      ctx.strokeStyle = auraCol;
+      ctx.globalAlpha = Math.min(0.85, 0.22 + vfx.tier * 0.09);
+      ctx.lineWidth = ringW;
+      ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.stroke();
+      if (vfx.tier >= 4) {
+        ctx.globalAlpha = Math.min(0.55, 0.16 + (vfx.tier - 3) * 0.09);
+        ctx.lineWidth = Math.max(1.6, ringW * 0.45);
+        ctx.beginPath(); ctx.arc(0, 0, baseR + 6 + vfx.tier * 0.6, 0, Math.PI * 2); ctx.stroke();
+      }
     }
     if (player.meditating) {
       const mPulse = 1 + 0.08 * Math.sin(state.time * 4.2);
@@ -4888,15 +4894,6 @@
       ctx.beginPath(); ctx.arc(0, 0, 26 * mPulse, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
     }
-    if (vfx.tier >= 5) {
-      ctx.strokeStyle = vfx.tier >= 7 ? '#b2f2bb' : (curM.trueColor || '#ffe066');
-      ctx.globalAlpha = vfx.tier >= 6 ? 0.78 : 0.55;
-      ctx.lineWidth = 2.0;
-      ctx.setLineDash([7, 5]);
-      ctx.rotate(state.time * (vfx.tier >= 7 ? 0.9 : 1.4));
-      ctx.beginPath(); ctx.arc(0, 0, isBlade ? 27 : 25, 0, Math.PI * 2); ctx.stroke();
-      ctx.setLineDash([]);
-    }
     ctx.restore();
 
     const isDashing = player.dashTimer > 0;
@@ -4907,54 +4904,39 @@
     const assetFrames = spriteAssets.loaded && spriteAssets[heroKey] ? spriteAssets[heroKey][animKey] : null;
     const wImg = getActiveWeaponSprite();
 
-    // 절정(3): 무기에 푸르스름한 검기가 은은히 맺힘
-    if (vfx.tier === 3) {
+    // 경지별 몸체 호신강기(護身罡氣): 검·나뭇가지 대신 색상과 두께로 위압감 표현
+    if (vfx.tier >= 1) {
+      const auraColors = ['#dee2e6', '#d0ebff', '#74c0fc', '#339af0', '#a78bfa', '#ffd43b', '#ff922b', '#b2f2bb'];
+      const mainCol = vfx.tier >= 6 && curM && curM.trueColor ? curM.trueColor : (auraColors[Math.min(7, vfx.tier)] || '#74c0fc');
+      const pulse = 1 + Math.sin(state.time * (2.8 + vfx.tier * 0.25)) * 0.035;
+      const rx = (20 + vfx.tier * 1.8) * pulse;
+      const ry = (31 + vfx.tier * 2.1) * pulse;
+      const thick = 1.6 + vfx.tier * 1.05; // 이류 ~2.6px → 생사경 ~9.0px
       ctx.save();
-      ctx.translate(sp.x + (player.facingLeft ? -14 : 14), sp.y - totalZ - 32);
-      ctx.globalAlpha = 0.34 + Math.sin(state.time * 5) * 0.1;
-      ctx.strokeStyle = '#74c0fc';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath(); ctx.ellipse(0, 0, 8, 18, player.facingLeft ? -0.35 : 0.35, 0, Math.PI * 2); ctx.stroke();
-      ctx.restore();
-    }
-
-    // 현경(6): 어검 비행(발밑 비행검) & 어검술(의지로 조종하는 3자루 영검)
-    if (vfx.tier === 6 && wImg) {
-      ctx.save();
-      ctx.translate(sp.x, sp.y - totalZ + 4);
-      ctx.rotate(player.facingLeft ? Math.PI * 0.72 : -Math.PI * 0.28);
-      ctx.globalAlpha = 0.92;
-      ctx.drawImage(wImg, -18, -18, 36, 36);
-      ctx.restore();
-
-      const lunge = player.swingAnim > 0 ? Math.sin((1 - swingRatio) * Math.PI) * 34 : 0;
-      for (let si = 0; si < 3; si++) {
-        const orbitA = state.time * 2.6 + (si * Math.PI * 2) / 3;
-        const ox = sp.x + Math.cos(orbitA) * 26 + Math.cos(player.angle) * lunge;
-        const oy = sp.y - totalZ - 42 + Math.sin(orbitA) * 8 + Math.sin(player.angle) * lunge * 0.55;
-        ctx.save();
-        ctx.globalAlpha = 0.85;
-        ctx.translate(ox, oy);
-        ctx.rotate(player.swingAnim > 0 ? player.angle + Math.PI * 0.25 : Math.PI * 0.25 + Math.sin(orbitA) * 0.22);
-        ctx.drawImage(wImg, -12, -12, 24, 24);
-        ctx.restore();
+      ctx.translate(sp.x, sp.y - totalZ - 32);
+      // 외곽 호신강기 광채
+      ctx.globalAlpha = Math.min(0.28, 0.08 + vfx.tier * 0.03);
+      ctx.fillStyle = mainCol;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx + thick * 0.6, ry + thick * 0.6, 0, 0, Math.PI * 2); ctx.fill();
+      // 메인 호신강기 껍질
+      ctx.globalAlpha = Math.min(0.78, 0.22 + vfx.tier * 0.08);
+      ctx.strokeStyle = mainCol;
+      ctx.lineWidth = thick;
+      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
+      // 초절정(4)+ 내곽 흰빛 기운 테두리
+      if (vfx.tier >= 4) {
+        ctx.globalAlpha = Math.min(0.65, 0.20 + (vfx.tier - 3) * 0.11);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = Math.max(1.4, thick * 0.32);
+        ctx.beginPath(); ctx.ellipse(0, 0, rx - thick * 0.35, ry - thick * 0.35, 0, 0, Math.PI * 2); ctx.stroke();
       }
-    }
-
-    // 생사경(7): 손에 든 나뭇가지 무기화 (초목개병)
-    if (vfx.tier >= 7) {
-      const dir = player.facingLeft ? -1 : 1;
-      const swingRot = player.swingAnim > 0 ? Math.sin((1 - swingRatio) * Math.PI) * 1.15 * dir : 0;
-      ctx.save();
-      ctx.translate(sp.x + dir * 13, sp.y - totalZ - 30);
-      ctx.rotate(dir * -0.45 + swingRot);
-      ctx.strokeStyle = '#6b4423'; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(0, 8); ctx.quadraticCurveTo(dir * 5, -8, dir * 12, -24); ctx.stroke();
-      ctx.fillStyle = '#69db7c';
-      ctx.beginPath(); ctx.ellipse(dir * 9, -18, 4.5, 2.2, 0.5, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(dir * 13, -24, 3.8, 1.8, -0.4, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = 'rgba(178, 242, 187, 0.72)'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(0, 8); ctx.quadraticCurveTo(dir * 5, -8, dir * 14, -27); ctx.stroke();
+      // 생사경(7) 삼중 자연강기 외곽 링
+      if (vfx.tier >= 7) {
+        ctx.globalAlpha = 0.52;
+        ctx.strokeStyle = '#ffe066';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.ellipse(0, 0, rx + 9, ry + 10, 0, 0, Math.PI * 2); ctx.stroke();
+      }
       ctx.restore();
     }
 
@@ -6420,9 +6402,18 @@
         if (state.started) spawnFloatingText(player.x, player.y - 44, '이미 최고 경지(생사경)입니다.', '#ffd43b', 16);
         return { ok: false, realmIdx: player.realmIdx };
       }
-      player.canBreakthrough = true;
-      player.exp = player.nextExp || getNextRealmExp(player.realmIdx);
-      triggerBreakthrough();
+      player.realmIdx += 1;
+      player.exp = 0;
+      player.nextExp = getNextRealmExp(player.realmIdx);
+      player.canBreakthrough = false;
+      if (player.realmIdx >= 7) player.awakened = true;
+      recalcPlayerMaxHp();
+      player.hp = player.maxHp;
+      player.stamina = player.maxStamina;
+      const btBtn = document.getElementById('btnBreakthrough');
+      if (btBtn) btBtn.style.display = 'none';
+      const rName = (state.faction && state.faction.realms && state.faction.realms[player.realmIdx]) || '';
+      if (state.started) spawnFloatingText(player.x, player.y - 44, `⚡ [QA] ${rName} 돌파!`, '#ffd43b', 18);
       if (typeof updateHUD === 'function') updateHUD(true);
       if (typeof saveGame === 'function') saveGame(false);
       return { ok: true, realmIdx: player.realmIdx };
