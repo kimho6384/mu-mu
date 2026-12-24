@@ -3580,7 +3580,7 @@
       const curSpd = Math.hypot(e.vx, e.vy);
       if ((e.aiState === 'CHASE' || e.aiState === 'RETURN') && curSpd > e.speed * 1.15) { e.vx = (e.vx / curSpd) * e.speed * 1.15; e.vy = (e.vy / curSpd) * e.speed * 1.15; }
       e.x += e.vx * dt; e.y += e.vy * dt;
-      // 주인공 ↔ 적 단단한 충돌 분리 (전투 중 주인공 위치/화면 고정, 적만 외곽으로 밀어냄)
+      // 주인공 ↔ 적 단단한 충돌 분리 (방향키 조작으로 적을 밀어내지 않도록 주인공이 적 경계에서 멈춤)
       if (player.dashTimer <= 0 && player.slamCastTimer <= 0) {
         const cdx = e.x - player.x, cdy = e.y - player.y;
         const cdist = Math.hypot(cdx, cdy);
@@ -3589,7 +3589,9 @@
           const nx = cdist > 0.001 ? cdx / cdist : Math.cos(e.angle || 0);
           const ny = cdist > 0.001 ? cdy / cdist : Math.sin(e.angle || 0);
           const overlap = minC - cdist;
-          e.x += nx * overlap; e.y += ny * overlap;
+          player.x -= nx * overlap; player.y -= ny * overlap;
+          const pIn = player.vx * nx + player.vy * ny;
+          if (pIn > 0) { player.vx -= nx * pIn; player.vy -= ny * pIn; }
           const eIn = e.vx * (-nx) + e.vy * (-ny);
           if (eIn > 0) { e.vx += nx * eIn; e.vy += ny * eIn; }
         }
@@ -4183,13 +4185,6 @@
     }
 
     if (player.slamCastTimer > 0) { const tp = toScreen(player.slamTargetX, player.slamTargetY); ctx.save(); ctx.translate(tp.x, tp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = state.faction.themeColor; ctx.fillStyle = state.faction.auraColor; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, CONFIG.PLAYER.SKILLS.RIFT_SLAM.RADIUS, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); }
-    for (const e of enemies) {
-      if (e.aiState === 'WINDUP') {
-        const ep = toScreen(e.x, e.y), progress = 1 - (e.aiTimer / WILD_CREATURES[e.type].windup);
-        ctx.save(); ctx.translate(ep.x, ep.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.fillStyle = `rgba(224, 49, 49, ${0.18 + progress * 0.3})`; ctx.strokeStyle = 'rgba(255, 107, 107, 0.85)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, e.attackRange, e.attackAngle - 0.9, e.attackAngle + 0.9); ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
-      }
-    }
     for (const sw of shockwaves) { const sp = toScreen(sw.x, sw.y), progress = 1 - (sw.life / sw.maxLife); ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = sw.color; ctx.globalAlpha = 1 - progress; ctx.lineWidth = 9 * (1 - progress); ctx.beginPath(); ctx.arc(0, 0, sw.maxR * (0.2 + progress * 0.85), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
 
     if (!tileCache._renderList) tileCache._renderList = [];
@@ -4882,33 +4877,39 @@
 
     drawUniversalCastShadow(ctx, sp.x, sp.y, (isBlade ? 16 : 14) * shadowScale, (isBlade ? 9.5 : 8.5) * shadowScale, 1.1, 0.62);
 
-    // 경지별 발밑 진기 링 (색상·두께 점진 강화)
+    // 경지별 발밑 파스텔 호신강기 잔광 (경계 없이 바깥으로 자연스레 흐려짐)
+    const pastelAuras = [
+      [230, 236, 245], // 0: 삼류 (무광)
+      [224, 242, 254], // 1: 이류 (연하늘)
+      [186, 230, 253], // 2: 일류 (파스텔 블루)
+      [191, 219, 254], // 3: 절정 (부드러운 청빛)
+      [221, 214, 254], // 4: 초절정 (파스텔 라벤더)
+      [254, 240, 168], // 5: 화경 (파스텔 샴페인 골드)
+      [254, 215, 170], // 6: 현경 (파스텔 피치 골드)
+      [187, 247, 208]  // 7: 생사경 (파스텔 민트 옥빛)
+    ];
+    const [ar, ag, ab] = pastelAuras[Math.min(7, vfx.tier)] || pastelAuras[1];
     ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
     if (vfx.tier >= 1) {
-      const auraColors = ['#dee2e6', '#d0ebff', '#74c0fc', '#339af0', '#a78bfa', '#ffd43b', '#ff922b', '#b2f2bb'];
-      const auraCol = vfx.tier >= 6 && curM && curM.trueColor ? curM.trueColor : (auraColors[Math.min(7, vfx.tier)] || '#74c0fc');
-      const baseR = player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.82 : (isBlade ? 17 : 15) + vfx.tier * 1.2;
-      const ringW = 1.2 + vfx.tier * 0.85;
-      ctx.strokeStyle = auraCol;
-      ctx.globalAlpha = Math.min(0.85, 0.22 + vfx.tier * 0.09);
-      ctx.lineWidth = ringW;
-      ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.stroke();
-      if (vfx.tier >= 4) {
-        ctx.globalAlpha = Math.min(0.55, 0.16 + (vfx.tier - 3) * 0.09);
-        ctx.lineWidth = Math.max(1.6, ringW * 0.45);
-        ctx.beginPath(); ctx.arc(0, 0, baseR + 6 + vfx.tier * 0.6, 0, Math.PI * 2); ctx.stroke();
-      }
+      const baseR = player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.82 : (isBlade ? 24 : 22) + vfx.tier * 3.8;
+      const gAlpha = Math.min(0.42, 0.14 + vfx.tier * 0.04);
+      const grd = ctx.createRadialGradient(0, 0, baseR * 0.12, 0, 0, baseR);
+      grd.addColorStop(0.0, `rgba(${ar},${ag},${ab},${gAlpha})`);
+      grd.addColorStop(0.45, `rgba(${ar},${ag},${ab},${(gAlpha * 0.55).toFixed(3)})`);
+      grd.addColorStop(1.0, `rgba(${ar},${ag},${ab},0)`);
+      ctx.fillStyle = grd;
+      ctx.beginPath(); ctx.arc(0, 0, baseR, 0, Math.PI * 2); ctx.fill();
     }
     if (player.meditating) {
       const mPulse = 1 + 0.08 * Math.sin(state.time * 4.2);
-      ctx.globalAlpha = 0.85;
-      ctx.strokeStyle = '#74c0fc';
-      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = 0.72;
+      ctx.strokeStyle = '#bae6fd';
+      ctx.lineWidth = 2.0;
       ctx.beginPath(); ctx.arc(0, 0, 34 * mPulse, 0, Math.PI * 2); ctx.stroke();
       ctx.rotate(state.time * 1.4);
-      ctx.strokeStyle = '#ffe066';
+      ctx.strokeStyle = '#fef08a';
       ctx.setLineDash([8, 6]);
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.6;
       ctx.beginPath(); ctx.arc(0, 0, 26 * mPulse, 0, Math.PI * 2); ctx.stroke();
       ctx.setLineDash([]);
     }
@@ -4922,38 +4923,31 @@
     const assetFrames = spriteAssets.loaded && spriteAssets[heroKey] ? spriteAssets[heroKey][animKey] : null;
     const wImg = getActiveWeaponSprite();
 
-    // 경지별 몸체 호신강기(護身罡氣): 검·나뭇가지 대신 색상과 두께로 위압감 표현
+    // 경지별 몸체 호신강기(護身罡氣): 파스텔톤 그라데이션으로 몸에서 멀어질수록 자연스럽게 흐려짐
     if (vfx.tier >= 1) {
-      const auraColors = ['#dee2e6', '#d0ebff', '#74c0fc', '#339af0', '#a78bfa', '#ffd43b', '#ff922b', '#b2f2bb'];
-      const mainCol = vfx.tier >= 6 && curM && curM.trueColor ? curM.trueColor : (auraColors[Math.min(7, vfx.tier)] || '#74c0fc');
-      const pulse = 1 + Math.sin(state.time * (2.8 + vfx.tier * 0.25)) * 0.035;
-      const rx = (16 + vfx.tier * 1.5) * pulse;
-      const ry = (25 + vfx.tier * 1.8) * pulse;
-      const thick = 1.6 + vfx.tier * 1.05; // 이류 ~2.6px → 생사경 ~9.0px
+      const pulse = 1 + Math.sin(state.time * (2.6 + vfx.tier * 0.2)) * 0.04;
+      const rx = (22 + vfx.tier * 3.4) * pulse;
+      const ry = (33 + vfx.tier * 4.0) * pulse;
+      const coreAlpha = Math.min(0.46, 0.16 + vfx.tier * 0.042);
       ctx.save();
-      ctx.translate(sp.x, sp.y - totalZ - 28);
-      // 외곽 호신강기 광채
-      ctx.globalAlpha = Math.min(0.28, 0.08 + vfx.tier * 0.03);
-      ctx.fillStyle = mainCol;
-      ctx.beginPath(); ctx.ellipse(0, 0, rx + thick * 0.6, ry + thick * 0.6, 0, 0, Math.PI * 2); ctx.fill();
-      // 메인 호신강기 껍질
-      ctx.globalAlpha = Math.min(0.78, 0.22 + vfx.tier * 0.08);
-      ctx.strokeStyle = mainCol;
-      ctx.lineWidth = thick;
-      ctx.beginPath(); ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); ctx.stroke();
-      // 초절정(4)+ 내곽 흰빛 기운 테두리
-      if (vfx.tier >= 4) {
-        ctx.globalAlpha = Math.min(0.65, 0.20 + (vfx.tier - 3) * 0.11);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = Math.max(1.4, thick * 0.32);
-        ctx.beginPath(); ctx.ellipse(0, 0, rx - thick * 0.35, ry - thick * 0.35, 0, 0, Math.PI * 2); ctx.stroke();
-      }
-      // 생사경(7) 삼중 자연강기 외곽 링
+      ctx.translate(sp.x, sp.y - totalZ - 29);
+      ctx.scale(rx / ry, 1);
+      const bodyGrd = ctx.createRadialGradient(0, 0, ry * 0.15, 0, 0, ry);
+      bodyGrd.addColorStop(0.0, `rgba(255,255,255,${(coreAlpha * 0.65).toFixed(3)})`);
+      bodyGrd.addColorStop(0.35, `rgba(${ar},${ag},${ab},${coreAlpha.toFixed(3)})`);
+      bodyGrd.addColorStop(0.72, `rgba(${ar},${ag},${ab},${(coreAlpha * 0.32).toFixed(3)})`);
+      bodyGrd.addColorStop(1.0, `rgba(${ar},${ag},${ab},0)`);
+      ctx.fillStyle = bodyGrd;
+      ctx.beginPath(); ctx.arc(0, 0, ry, 0, Math.PI * 2); ctx.fill();
       if (vfx.tier >= 7) {
-        ctx.globalAlpha = 0.52;
-        ctx.strokeStyle = '#ffe066';
-        ctx.lineWidth = 2.6;
-        ctx.beginPath(); ctx.ellipse(0, 0, rx + 9, ry + 10, 0, 0, Math.PI * 2); ctx.stroke();
+        // 생사경(7): 최외곽에 은은한 파스텔 금빛 잔광만 덧입힘
+        const outerR = ry * 1.24;
+        const goldGrd = ctx.createRadialGradient(0, 0, ry * 0.45, 0, 0, outerR);
+        goldGrd.addColorStop(0.0, 'rgba(254,240,138,0)');
+        goldGrd.addColorStop(0.55, 'rgba(254,240,138,0.16)');
+        goldGrd.addColorStop(1.0, 'rgba(254,240,138,0)');
+        ctx.fillStyle = goldGrd;
+        ctx.beginPath(); ctx.arc(0, 0, outerR, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     }
