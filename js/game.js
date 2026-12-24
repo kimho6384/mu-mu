@@ -1605,7 +1605,7 @@
     if (!state.started || !state.running || state.invOpen || state.martialOpen || state.npcDialogOpen) return;
     const nearPortal = getNearestPortal(96);
     if (nearPortal) {
-      switchZone(nearPortal.targetZone);
+      confirmPortalMove(nearPortal.targetZone);
       return;
     }
     const npc = getGuideNpc();
@@ -2469,14 +2469,63 @@
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
   window.addEventListener('blur', () => { Object.keys(keys).forEach(k => { keys[k] = false; }); mouse.down = false; touchAttack.active = false; });
   canvas.addEventListener('mousemove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.active = true; });
+  let _portalConfirmEl = null;
+  let _portalConfirmTarget = null;
+  function confirmPortalMove(zoneKey) {
+    const z = ZONES[zoneKey];
+    if (!z) return;
+    _portalConfirmTarget = zoneKey;
+    if (!_portalConfirmEl) {
+      _portalConfirmEl = document.createElement('div');
+      _portalConfirmEl.id = 'portalConfirmModal';
+      _portalConfirmEl.style.cssText = 'position:fixed;inset:0;z-index:9950;display:none;background:rgba(0,0,0,0.68);align-items:center;justify-content:center;padding:16px;font-family:"Noto Serif KR",system-ui,sans-serif;';
+      _portalConfirmEl.innerHTML = `
+        <div style="width:100%;max-width:340px;background:rgba(18,14,10,0.97);border:2px solid #e5c687;border-radius:10px;padding:18px 20px;color:#f5e6c8;box-shadow:0 16px 48px rgba(0,0,0,0.85);text-align:center;">
+          <div style="font-size:16px;font-weight:800;color:#ffd43b;margin-bottom:8px;">⛩️ 지역 이동</div>
+          <div id="portalConfirmDesc" style="font-size:13.5px;line-height:1.55;color:#ebe2cc;margin-bottom:14px;"></div>
+          <div style="display:flex;gap:10px;justify-content:center;">
+            <button type="button" id="btnPortalCancel" style="flex:1;padding:9px 12px;border:1px solid #6b593c;border-radius:6px;background:#262018;color:#d6c8a8;font-size:13px;font-weight:700;cursor:pointer;">취소</button>
+            <button type="button" id="btnPortalGo" style="flex:1;padding:9px 12px;border:1px solid #f5d47a;border-radius:6px;background:linear-gradient(180deg,#9c7424,#5c410d);color:#fff8e1;font-size:13px;font-weight:800;cursor:pointer;">이동하기</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(_portalConfirmEl);
+      _portalConfirmEl.querySelector('#btnPortalCancel').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        _portalConfirmEl.style.display = 'none';
+        _portalConfirmTarget = null;
+      });
+      _portalConfirmEl.querySelector('#btnPortalGo').addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const tk = _portalConfirmTarget;
+        _portalConfirmEl.style.display = 'none';
+        _portalConfirmTarget = null;
+        if (tk) switchZone(tk);
+      });
+      _portalConfirmEl.addEventListener('click', (ev) => {
+        if (ev.target === _portalConfirmEl) {
+          _portalConfirmEl.style.display = 'none';
+          _portalConfirmTarget = null;
+        }
+      });
+    }
+    const ready = player.realmIdx >= (z.recRealm || 0);
+    const descEl = _portalConfirmEl.querySelector('#portalConfirmDesc');
+    if (descEl) {
+      descEl.innerHTML = `<b style="color:#fff3bf;">[${z.name}]</b>(으)로 이동하시겠습니까?<br><span style="font-size:12px;color:${ready ? '#8ce99a' : '#ff8787'};">권장 경지: ${z.recLabel || '제한 없음'}</span>`;
+    }
+    _portalConfirmEl.style.display = 'flex';
+  }
+
   function tryInteractAtScreen(clientX, clientY, isTouch = false) {
+    if (_portalConfirmEl && _portalConfirmEl.style.display === 'flex') return true;
     const pxPad = isTouch ? 68 : 50;
     const pyTop = isTouch ? 145 : 120;
     const pyBot = isTouch ? 48 : 30;
     for (const pt of getZonePortals()) {
       const psp = toScreen(pt.x, pt.y);
       if (Math.abs(clientX - psp.x) <= pxPad && clientY >= psp.y - pyTop && clientY <= psp.y + pyBot) {
-        switchZone(pt.targetZone);
+        confirmPortalMove(pt.targetZone);
         return true;
       }
     }
