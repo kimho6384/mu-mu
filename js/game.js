@@ -4184,7 +4184,6 @@
       ctx.fillText(label, dp.x, ly);
     }
 
-    if (player.slamCastTimer > 0) { const tp = toScreen(player.slamTargetX, player.slamTargetY); ctx.save(); ctx.translate(tp.x, tp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = state.faction.themeColor; ctx.fillStyle = state.faction.auraColor; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(0, 0, CONFIG.PLAYER.SKILLS.RIFT_SLAM.RADIUS, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); ctx.restore(); }
     for (const sw of shockwaves) { const sp = toScreen(sw.x, sw.y), progress = 1 - (sw.life / sw.maxLife); ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y); ctx.strokeStyle = sw.color; ctx.globalAlpha = 1 - progress; ctx.lineWidth = 9 * (1 - progress); ctx.beginPath(); ctx.arc(0, 0, sw.maxR * (0.2 + progress * 0.85), 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
 
     if (!tileCache._renderList) tileCache._renderList = [];
@@ -4496,19 +4495,43 @@
         }
         ctx.restore();
       } else {
-        // 삼류~절정: 경지에 맞는 절제된 물리 궤적 / 푸르스름한 검기 맺힘
-        const r = s.range * (1.04 - ratio * 0.12);
-        ctx.save(); ctx.translate(sp.x, sp.y - 20); ctx.scale(1, CONFIG.ISO_SCALE_Y);
-        ctx.strokeStyle = s.color;
-        ctx.globalAlpha = ratio * sAlpha;
-        ctx.lineWidth = (sTier === 3 ? 6.5 : (sTier === 2 ? 5.0 : 3.5)) * ratio;
+        // 검이 지나간 길을 따라 흐릿하게 사라지는 잔상(애프터이미지) 궤적
+        const rOuter = s.range * (1.02 - ratio * 0.08);
+        const rInner = rOuter * 0.62;
+        const dir = s.step === 2 ? -1 : 1;
+        const segs = 12;
+        const startA = s.angle - dir * s.arc * 0.48;
+        const sweepA = dir * s.arc * 0.96;
+        const baseAlpha = ratio * sAlpha * (sTier >= 3 ? 0.44 : 0.34);
+        ctx.save(); ctx.translate(sp.x, sp.y - 22); ctx.scale(1, CONFIG.ISO_SCALE_Y);
         ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.arc(0, 0, r, s.angle - s.arc * 0.48, s.angle + s.arc * 0.48); ctx.stroke();
-        if (sTier >= 1) {
-          ctx.strokeStyle = sTier === 3 ? '#d0ebff' : '#ffffff';
-          ctx.globalAlpha = ratio * sAlpha * 0.65;
-          ctx.lineWidth = (sTier === 3 ? 2.5 : 1.4) * ratio;
-          ctx.beginPath(); ctx.arc(0, 0, r * 0.86, s.angle - s.arc * 0.36, s.angle + s.arc * 0.36); ctx.stroke();
+        // 다중 잔상 리본: 꼬리(투명) → 검끝(은은한 빛)으로 서서히 페이드
+        for (let k = 0; k < segs; k++) {
+          const t0 = k / segs;
+          const t1 = (k + 1) / segs;
+          const a0 = startA + sweepA * t0;
+          const a1 = startA + sweepA * t1;
+          const w = (1.5 + t1 * (sTier >= 3 ? 9.5 : 7.0)) * ratio;
+          const alpha = baseAlpha * Math.pow(t1, 1.5);
+          ctx.strokeStyle = sTier >= 3 ? s.color : 'rgba(235, 240, 248, 0.9)';
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = w;
+          ctx.beginPath();
+          ctx.arc(0, 0, (rInner + rOuter) * 0.5, Math.min(a0, a1), Math.max(a0, a1));
+          ctx.stroke();
+        }
+        // 검날이 스친 얇은 흐린 심선 잔상
+        for (let k = 0; k < segs; k++) {
+          const t0 = k / segs;
+          const t1 = (k + 1) / segs;
+          const a0 = startA + sweepA * t0;
+          const a1 = startA + sweepA * t1;
+          ctx.strokeStyle = '#ffffff';
+          ctx.globalAlpha = baseAlpha * 0.45 * Math.pow(t1, 2.0);
+          ctx.lineWidth = Math.max(0.8, (0.6 + t1 * 1.8) * ratio);
+          ctx.beginPath();
+          ctx.arc(0, 0, rOuter * 0.92, Math.min(a0, a1), Math.max(a0, a1));
+          ctx.stroke();
         }
         ctx.restore();
       }
@@ -5174,30 +5197,11 @@
     const isBoss = !!spec.isBoss;
     const bossFrames = isBoss && spriteAssets.loaded ? spriteAssets.miniboss : null;
 
-    // 보스 / 원거리 공격 바닥 텔레그래프 경고 장판
-    if (e.aiState === 'WINDUP' && (isBoss || spec.ranged)) {
-      ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
-      if (isBoss && e.bossPattern === 2) {
-        const aoeR = e.type === 'SANCTUM_BOSS' ? 168 : 138;
-        ctx.fillStyle = 'rgba(255, 50, 50, 0.20)';
-        ctx.strokeStyle = 'rgba(255, 90, 90, 0.85)';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(0, 0, aoeR, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } else {
-        const lineLen = spec.ranged ? Math.min(260, e.attackRange) : 165;
-        ctx.strokeStyle = spec.ranged ? 'rgba(255, 160, 60, 0.65)' : 'rgba(255, 80, 80, 0.72)';
-        ctx.lineWidth = isBoss ? 4 : 2.5;
-        ctx.setLineDash([8, 6]);
-        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(Math.cos(e.attackAngle) * lineLen, Math.sin(e.attackAngle) * lineLen); ctx.stroke();
-      }
-      ctx.restore();
-    }
-
     if (isBoss || e.type === 'ALPHA_WOLF' || spec.tier >= 4) {
       ctx.save(); ctx.translate(sp.x, sp.y); ctx.scale(1, CONFIG.ISO_SCALE_Y);
-      ctx.strokeStyle = isBoss ? (e.enraged ? '#ff1f1f' : (e.aiState === 'WINDUP' ? '#ff4d4d' : 'rgba(255, 77, 77, 0.75)')) : (spec.tint || 'rgba(255, 60, 60, 0.5)');
-      ctx.lineWidth = isBoss ? (e.enraged || e.aiState === 'WINDUP' ? 3.8 : 2.2) : 1.8;
-      ctx.beginPath(); ctx.arc(0, 0, isBoss ? 28 : 18, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = isBoss ? (e.enraged ? 'rgba(255, 77, 77, 0.7)' : 'rgba(255, 77, 77, 0.35)') : (spec.tint || 'rgba(255, 60, 60, 0.35)');
+      ctx.lineWidth = isBoss ? 2.0 : 1.5;
+      ctx.beginPath(); ctx.arc(0, 0, isBoss ? 26 : 18, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
     }
 
