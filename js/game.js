@@ -3215,7 +3215,11 @@
     const effRange = atk.range * (0.82 + Math.min(vfx.tier, 6) * 0.06) * (player.realmIdx >= 3 ? 1.15 : 1.0) * (isAwk ? 1.12 : 1.0) * jinRangeMult;
     const effArc = atk.arc * (m.arcMult || 1.0);
     player.attackCooldown = atk.cd * (player.realmIdx >= 5 ? 0.82 : 1.0) * gear.cdMult; player.comboWindow = CONFIG.PLAYER.COMBO_RESET_TIME; player.swingAnim = swingDur; player.swingMax = swingDur; player.swingDir = player.comboStep === 2 ? -1 : 1;
-    player.vx += Math.cos(player.angle) * atk.lunge * 1.45; player.vy += Math.sin(player.angle) * atk.lunge * 1.45;
+    player.renderAngle = player.angle;
+    const contactDist = nearEnemy ? Math.hypot(nearEnemy.x - player.x, nearEnemy.y - player.y) : 999;
+    const minStopDist = nearEnemy ? (player.radius + nearEnemy.radius + 16) : 0;
+    const lungeMult = (nearEnemy && contactDist <= minStopDist + 14) ? 0.15 : 0.65;
+    player.vx += Math.cos(player.angle) * atk.lunge * lungeMult; player.vy += Math.sin(player.angle) * atk.lunge * lungeMult;
     sound.playSlash(player.comboStep);
     if (Math.random() < (player.comboStep === 3 ? 0.45 : 0.22)) sound.playKiai();
     const fxCol = getRealmFxColor(vfx, m, isAwk);
@@ -3260,18 +3264,23 @@
         }
       }
     }
-    if (hitAny) { state.hitstop = maxHitstop; triggerShake(atk.shake, 0.15); }
+    if (hitAny) { state.hitstop = Math.max(state.hitstop || 0, maxHitstop + 0.012); triggerShake(atk.shake, 0.15); }
     advanceTutorial('ATTACK');
   }
 
   function damageEnemy(e, amount, knockAngle, isCrit, knockForce, stunDur = 0.18) {
-    e.hp -= amount; e.hitFlash = 0.12; e.stunTimer = Math.max(e.stunTimer, stunDur);
+    e.hp -= amount; e.hitFlash = 0.14; e.stunTimer = Math.max(e.stunTimer, stunDur);
     if (e.aiState === 'IDLE' || e.aiState === 'RETURN') e.aiState = 'CHASE';
     if (stunDur > 0.3 && e.aiState === 'WINDUP') e.aiState = 'CHASE';
     if (knockForce > 0) { e.vx += Math.cos(knockAngle) * knockForce; e.vy += Math.sin(knockAngle) * knockForce; }
+    // 타격 지점(주인공과 적의 맞닿은 중간점)에 명확한 충돌 스파크·링 연출
+    const hitX = (player.x + e.x) * 0.5;
+    const hitY = (player.y + e.y) * 0.5 - 10;
     state.combo += 1; state.comboTimer = 3.2; sound.playHit(isCrit);
     spawnFloatingText(e.x, e.y, isCrit ? `회심 ${amount}!` : `${amount}`, isCrit ? '#fcc419' : '#fff', isCrit ? 22 : 16);
-    spawnParticles(e.x, e.y, isCrit ? '#fcc419' : '#ff6b6b', isCrit ? 14 : 8, 240);
+    spawnParticles(hitX, hitY, isCrit ? '#fcc419' : '#ff8787', isCrit ? 14 : 9, isCrit ? 260 : 210);
+    shockwaves.push({ x: hitX, y: hitY, maxR: isCrit ? 52 : 34, life: 0.16, maxLife: 0.16, color: isCrit ? '#ffe066' : '#ffffff' });
+    e.renderAngle = Math.atan2(player.y - e.y, player.x - e.x);
     if (e.hp > 0 && WILD_CREATURES[e.type]?.isBoss && !e.enraged && e.hp <= e.maxHp * 0.5) {
       e.enraged = true;
       e.speed *= 1.18;
@@ -3507,7 +3516,9 @@
             spawnParticles(e.x, e.y, spec.projColor || '#ff6b6b', 12, 180);
             e.aiState = 'RECOVER'; e.aiTimer = spec.recover * (e.enraged ? 0.85 : 1.0);
           } else {
-            const lungeSpd = (isBoss && e.bossPattern === 0) ? 460 : 240;
+            const preDist = Math.hypot(player.x - e.x, player.y - e.y);
+            const stopDist = player.radius + e.radius + 14;
+            const lungeSpd = preDist <= stopDist + 16 ? 35 : ((isBoss && e.bossPattern === 0) ? 310 : 140);
             e.vx += Math.cos(e.attackAngle) * lungeSpd; e.vy += Math.sin(e.attackAngle) * lungeSpd;
             const aoeR = e.type === 'SANCTUM_BOSS' ? 168 : 138;
             if (isBoss && e.bossPattern === 2) {
@@ -3520,8 +3531,22 @@
             while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
             const aoeHit = isBoss && e.bossPattern === 2 && hitDist <= aoeR + player.radius;
             if (aoeHit || (hitDist <= e.attackRange + player.radius && (Math.abs(angleDiff) < 1.1 || hitDist < 45))) {
-              if (player.invulnTimer <= 0) { const dmgAmt = (isBoss && e.bossPattern === 2) ? Math.round(e.dmg * 1.25) : e.dmg; const mitigated = Math.max(1, dmgAmt - gear.defense); player.hp = Math.max(0, player.hp - mitigated); player.invulnTimer = 0.45; player.hitFlash = 0.2; sound.playPlayerHurt(); triggerShake(isBoss ? 12 : 8, 0.2); spawnFloatingText(player.x, player.y, `-${mitigated}`, '#ff6b6b', 19); if (player.hp <= 0) gameOver(); }
-              else spawnFloatingText(player.x, player.y, '신법 회피!', '#4dabf7', 15);
+              if (player.invulnTimer <= 0) {
+                const dmgAmt = (isBoss && e.bossPattern === 2) ? Math.round(e.dmg * 1.25) : e.dmg;
+                const mitigated = Math.max(1, dmgAmt - gear.defense);
+                player.hp = Math.max(0, player.hp - mitigated);
+                player.invulnTimer = 0.45; player.hitFlash = 0.22;
+                const hitAng = Math.atan2(player.y - e.y, player.x - e.x);
+                const kb = isBoss ? 240 : 150;
+                player.vx += Math.cos(hitAng) * kb; player.vy += Math.sin(hitAng) * kb;
+                const clashX = (e.x + player.x) * 0.5, clashY = (e.y + player.y) * 0.5 - 10;
+                spawnParticles(clashX, clashY, '#ff6b6b', isBoss ? 14 : 9, 230);
+                shockwaves.push({ x: clashX, y: clashY, maxR: isBoss ? 58 : 38, life: 0.18, maxLife: 0.18, color: '#ff6b6b' });
+                state.hitstop = Math.max(state.hitstop || 0, isBoss ? 0.036 : 0.022);
+                sound.playPlayerHurt(); triggerShake(isBoss ? 12 : 8, 0.2);
+                spawnFloatingText(player.x, player.y, `-${mitigated}`, '#ff6b6b', 19);
+                if (player.hp <= 0) gameOver();
+              } else spawnFloatingText(player.x, player.y, '신법 회피!', '#4dabf7', 15);
             }
             e.aiState = 'RECOVER'; e.aiTimer = spec.recover * (e.enraged ? 0.8 : 1.0);
           }
@@ -3535,6 +3560,25 @@
       const curSpd = Math.hypot(e.vx, e.vy);
       if ((e.aiState === 'CHASE' || e.aiState === 'RETURN') && curSpd > e.speed * 1.15) { e.vx = (e.vx / curSpd) * e.speed * 1.15; e.vy = (e.vy / curSpd) * e.speed * 1.15; }
       e.x += e.vx * dt; e.y += e.vy * dt;
+      // 주인공 ↔ 적 단단한 충돌 분리 (통과 방지, 경공·도약 중에는 회피 통과 허용)
+      if (player.dashTimer <= 0 && player.slamCastTimer <= 0) {
+        const cdx = e.x - player.x, cdy = e.y - player.y;
+        const cdist = Math.hypot(cdx, cdy);
+        const minC = player.radius + e.radius + 10;
+        if (cdist < minC) {
+          const nx = cdist > 0.001 ? cdx / cdist : Math.cos(e.angle || 0);
+          const ny = cdist > 0.001 ? cdy / cdist : Math.sin(e.angle || 0);
+          const overlap = minC - cdist;
+          const pShare = spec.isBoss ? 0.55 : 0.35;
+          const eShare = 1 - pShare;
+          player.x -= nx * overlap * pShare; player.y -= ny * overlap * pShare;
+          e.x += nx * overlap * eShare; e.y += ny * overlap * eShare;
+          const pIn = player.vx * nx + player.vy * ny;
+          if (pIn > 0) { player.vx -= nx * pIn; player.vy -= ny * pIn; }
+          const eIn = e.vx * (-nx) + e.vy * (-ny);
+          if (eIn > 0) { e.vx += nx * eIn; e.vy += ny * eIn; }
+        }
+      }
       const damp = Math.pow(0.88, dt * 60);
       e.vx *= damp; e.vy *= damp;
       resolvePropAndArenaCollision(e);

@@ -747,19 +747,26 @@
         }
       }
 
-      // 경량 분리 연산 (72인 성능 최적화: 2프레임 주기 분산)
-      if ((jsState.frameTick % 2) === 0) {
+      // 단단한 충돌 분리 (통과 방지, 경공 무적 중에는 통과 허용)
+      const isStrongCheck = (jsState.frameTick % 2) === 0 || jsState.mode === 'TOWER' || u.isPlayer;
+      if (isStrongCheck && !(u.invuln > 0)) {
         for (let j = i + 1; j < units.length; j++) {
           const o = units[j];
-          if (!o.alive) continue;
-          const dx = u.x - o.x, dy = u.y - o.y;
-          if (Math.abs(dx) > 36 || Math.abs(dy) > 36) continue;
+          if (!o.alive || o.invuln > 0) continue;
+          const dx = o.x - u.x, dy = o.y - u.y;
+          const minD = (u.isPlayer || o.isPlayer) ? 46 : 38;
+          if (Math.abs(dx) > minD || Math.abs(dy) > minD) continue;
           const d = Math.hypot(dx, dy);
-          if (d > 0 && d < 36) {
-            const push = (36 - d) * 3.8 * dt * 10;
-            const nx = dx / d, ny = dy / d;
-            u.vx += nx * push; u.vy += ny * push;
-            o.vx -= nx * push; o.vy -= ny * push;
+          if (d < minD) {
+            const nx = d > 0.001 ? dx / d : Math.cos(u.angle || 0);
+            const ny = d > 0.001 ? dy / d : Math.sin(u.angle || 0);
+            const overlap = (minD - d) * 0.5;
+            u.x -= nx * overlap; u.y -= ny * overlap;
+            o.x += nx * overlap; o.y += ny * overlap;
+            const uIn = u.vx * nx + u.vy * ny;
+            if (uIn > 0) { u.vx -= nx * uIn; u.vy -= ny * uIn; }
+            const oIn = o.vx * (-nx) + o.vy * (-ny);
+            if (oIn > 0) { o.vx += nx * oIn; o.vy += ny * oIn; }
           }
         }
       }
@@ -1499,8 +1506,11 @@
       hitFlash: 0, stagger: 0, walkPhase: 0, attackedByPlayer: false
     };
     const bHp = Math.round(780 * (floorMeta.hpMult || 1));
+    const bFac = (floorMeta.factionKey === jsState.playerFaction)
+      ? (jsState.playerFaction === 'SAPA' ? 'CHEONMA' : 'SAPA')
+      : floorMeta.factionKey;
     const bUnit = {
-      id: 'tower_boss', faction: floorMeta.factionKey, name: floorMeta.name,
+      id: 'tower_boss', faction: bFac, name: floorMeta.name,
       title: floorMeta.title, skillName: floorMeta.skill, realmLabel: floorMeta.realm,
       style: floorMeta.style || '', aura: floorMeta.aura || 2, isNamedMaster: true,
       tier: Math.max(1, floorMeta.tier || 1), isPlayer: false, role: 'CHARGE',
