@@ -2025,7 +2025,7 @@
       leechHp: 4 + (r ? r.leech : 0) + (rg ? (rg.leech || 0) : 0) + Math.round(afSum.leech * 100) + Math.floor(enhRG * 0.5) + (f.key === 'SAPA' && m.kind === '도법' ? 3 : 0) + ach.leech,
       cdMult,
       staminaRegenMult,
-      moveSpeedBonus: (bt ? (bt.speed || 0) : 0) + afSum.speed + enhBT * 4 + (player.realmIdx >= 2 ? 28 : 0) + (player.realmIdx >= 6 ? 34 : 0), // 3단계 수상비, 7단계 어검비행
+      moveSpeedBonus: Math.round(((bt ? (bt.speed || 0) : 0) + afSum.speed + enhBT * 4 + (player.realmIdx >= 2 ? 28 : 0) + (player.realmIdx >= 6 ? 34 : 0)) * 0.7), // 3단계 수상비, 7단계 어검비행
       bladeColor: w ? w.bladeColor : f.bladeColor,
       runeColor: (player.awakened && m.trueColor) ? m.trueColor : (w ? w.runeColor : f.runeColor),
       armorColor: a ? a.armorColor : (isGrandmaster ? '#7a1c1c' : f.robeColor),

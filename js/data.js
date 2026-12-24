@@ -323,14 +323,14 @@
     MINI_BOSS_SPAWN: { x: 1850, y: 1250 },
     ISO_SCALE_Y: 0.66,
     PLAYER: {
-      SPEED: 192, BASE_MAX_HP: 130, MAX_STAMINA: 100, STAMINA_REGEN: 3.5,
+      SPEED: 134, BASE_MAX_HP: 130, MAX_STAMINA: 100, STAMINA_REGEN: 3.5,
       MEDITATE_STAMINA_REGEN: 14, MEDITATE_HP_REGEN_PCT: 0.04,
-      DASH_COST: 30, DASH_SPEED: 580, DASH_DURATION: 0.18, DASH_COOLDOWN: 0.75, INVULN_DASH: 0.24,
+      DASH_COST: 30, DASH_SPEED: 406, DASH_DURATION: 0.18, DASH_COOLDOWN: 0.75, INVULN_DASH: 0.24,
       COMBO_RESET_TIME: 0.95,
       ATTACKS: [
-        { step: 1, dmg: 24, range: 120, arc: Math.PI * 0.78, cd: 0.24, lunge: 110, shake: 4, hitstop: 0.025, color: '#f8f9fa' },
-        { step: 2, dmg: 32, range: 130, arc: Math.PI * 0.88, cd: 0.26, lunge: 140, shake: 6, hitstop: 0.032, color: '#ffd43b' },
-        { step: 3, dmg: 58, range: 158, arc: Math.PI * 1.35, cd: 0.42, lunge: 230, shake: 12, hitstop: 0.055, color: '#ff6b6b' }
+        { step: 1, dmg: 24, range: 60, arc: Math.PI * 0.78, cd: 0.24, lunge: 110, shake: 4, hitstop: 0.025, color: '#f8f9fa' },
+        { step: 2, dmg: 32, range: 65, arc: Math.PI * 0.88, cd: 0.26, lunge: 140, shake: 6, hitstop: 0.032, color: '#ffd43b' },
+        { step: 3, dmg: 58, range: 79, arc: Math.PI * 1.35, cd: 0.42, lunge: 230, shake: 12, hitstop: 0.055, color: '#ff6b6b' }
       ],
       SKILLS: {
         WHIRLWIND: { COST: 34, COOLDOWN: 8.5, DURATION: 0.28, TICK_INTERVAL: 0.28, RADIUS: 220, PULL_RADIUS: 0, PULL_FORCE: 0, DMG_PER_TICK: 112, MOVE_MULT: 1.0 },
