@@ -1023,7 +1023,7 @@
       ctx.beginPath(); ctx.arc(0, 0, u.isPlayer ? 26 : (u.isNamedMaster ? 23 : 21), 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
 
-      const pack = jsState.sprites[u.faction];
+      const pack = jsState.sprites[u.spriteFaction || u.faction];
       const spd = Math.hypot(u.vx, u.vy);
       let img = null, flipX = Math.cos(u.angle) < 0;
       if (pack) {
@@ -1510,7 +1510,7 @@
       ? (jsState.playerFaction === 'SAPA' ? 'CHEONMA' : 'SAPA')
       : floorMeta.factionKey;
     const bUnit = {
-      id: 'tower_boss', faction: bFac, name: floorMeta.name,
+      id: 'tower_boss', faction: bFac, spriteFaction: floorMeta.factionKey, name: floorMeta.name,
       title: floorMeta.title, skillName: floorMeta.skill, realmLabel: floorMeta.realm,
       style: floorMeta.style || '', aura: floorMeta.aura || 2, isNamedMaster: true,
       tier: Math.max(1, floorMeta.tier || 1), isPlayer: false, role: 'CHARGE',
