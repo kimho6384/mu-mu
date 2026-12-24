@@ -1127,4 +1127,112 @@
     .pc-key-hint { display: none !important; }
   }
 
+  /* =========================================
+     상단 임무/미니맵 숨김 → 하단 상태바 팝오버 토글
+     ========================================= */
+  .hud-popover { display: none !important; }
+  .hud-pop-close {
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid #8c734b;
+    color: #f3e4bd;
+    border-radius: 3px;
+    width: 20px;
+    height: 20px;
+    line-height: 18px;
+    padding: 0;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    flex: 0 0 20px;
+  }
+  .hud-pop-close:hover { background: #5c410d; border-color: #ffd43b; }
+
+  #topLeftPanel {
+    top: 12px !important;
+    left: 14px !important;
+    pointer-events: none;
+  }
+  #questBox.hud-popover.hud-pop-open {
+    display: block !important;
+    position: fixed !important;
+    top: auto !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: calc(102px + env(safe-area-inset-bottom)) !important;
+    transform: translateX(-50%) !important;
+    width: min(390px, calc(100vw - 24px)) !important;
+    max-width: 390px !important;
+    z-index: 9910 !important;
+    pointer-events: auto !important;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.8);
+  }
+  #minimapBox.hud-popover.hud-pop-open {
+    display: block !important;
+    position: fixed !important;
+    top: auto !important;
+    right: auto !important;
+    left: 50% !important;
+    bottom: calc(102px + env(safe-area-inset-bottom)) !important;
+    transform: translateX(-50%) !important;
+    width: min(260px, calc(100vw - 24px)) !important;
+    z-index: 9910 !important;
+    pointer-events: auto !important;
+    box-shadow: 0 10px 32px rgba(0, 0, 0, 0.8);
+  }
+  #minimapBox.hud-pop-open #minimapCanvas {
+    width: 100% !important;
+    height: 170px !important;
+  }
+  .combo-box {
+    top: 18px !important;
+    right: 20px !important;
+  }
+  .menu-sq-btn.hud-tab-on {
+    background: linear-gradient(180deg, #6e531b, #38280b);
+    border-color: #ffd43b;
+    color: #fff3bf;
+    box-shadow: 0 0 10px rgba(255, 212, 59, 0.45);
+  }
+  #bottomHud .hud-menu-btns {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(40px, 1fr));
+    gap: 3px;
+  }
+  #bottomHud .menu-sq-btn {
+    width: auto !important;
+    min-width: 0;
+    height: 33px !important;
+    flex-direction: row !important;
+    gap: 3px !important;
+    padding: 0 5px !important;
+    font-size: 9.5px !important;
+    white-space: nowrap;
+  }
+  #bottomHud .menu-sq-btn span:first-child { font-size: 13px !important; }
+  @media (pointer: coarse) and (min-width: 700px) {
+    body.in-game #bottomHud .hud-menu-btns {
+      grid-template-columns: repeat(5, minmax(56px, 68px));
+      gap: 4px;
+    }
+    body.in-game #bottomHud .menu-sq-btn {
+      height: 34px !important;
+      font-size: 10.5px !important;
+      padding: 0 6px !important;
+    }
+    body.in-game #bottomHud .menu-sq-btn span:first-child { font-size: 14px !important; }
+  }
+  @media (max-width: 699px) {
+    body.in-game #bottomHud .hud-menu-btns {
+      grid-template-columns: repeat(5, minmax(36px, 1fr));
+      gap: 2px;
+    }
+    body.in-game #bottomHud .menu-sq-btn {
+      height: 28px !important;
+      font-size: 7.5px !important;
+      padding: 0 2px !important;
+      gap: 1px !important;
+    }
+    body.in-game #bottomHud .menu-sq-btn span:first-child { font-size: 11px !important; }
+  }
+
 

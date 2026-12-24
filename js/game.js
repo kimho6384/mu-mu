@@ -758,25 +758,40 @@
       spawnArenaWave(player.arenaWave || 1);
       return;
     }
+    const sz = CONFIG.SAFE_ZONE || { x: 0, y: -70, radius: 340 };
+    let packIdx = 0;
+    const goldenAngle = 2.399963229728653; // ~137.5° evenly distributes packs around 360°
     for (const [tKey, count] of Object.entries(z.spawnCounts)) {
       const spec = WILD_CREATURES[tKey];
       if (spec && spec.isBoss) {
         for (let i = 0; i < count; i++) spawnWildCreature(tKey);
         continue;
       }
+      const isStrong = tKey === 'ALPHA_WOLF' || (spec && spec.tier >= 4);
+      const minD = Math.max(sz.radius + (isStrong ? 420 : 260), isStrong ? 760 : 600);
+      const maxD = CONFIG.ARENA_RADIUS - 220;
       let remaining = count;
       while (remaining > 0) {
         const packSize = Math.min(remaining, Math.random() < 0.5 ? 2 : 3);
-        const angle = Math.random() * Math.PI * 2;
-        const minD = (tKey === 'ALPHA_WOLF' || (spec && spec.tier >= 4)) ? 680 : 420;
-        const maxD = CONFIG.ARENA_RADIUS - 220;
-        const dist = minD + Math.random() * Math.max(120, maxD - minD);
-        const ax = Math.cos(angle) * dist;
-        const ay = Math.sin(angle) * dist;
+        const angle = (packIdx * goldenAngle) + (Math.random() - 0.5) * 0.25;
+        packIdx += 1;
+        // Area-uniform radius sampling so the wide outer field is populated evenly
+        const u = Math.random();
+        const dist = Math.sqrt(minD * minD + u * Math.max(10000, maxD * maxD - minD * minD));
+        const ax = sz.x + Math.cos(angle) * dist;
+        const ay = sz.y + Math.sin(angle) * dist;
         for (let p = 0; p < packSize; p++) {
-          const oa = (p / packSize) * Math.PI * 2 + Math.random() * 0.5;
-          const od = packSize === 1 ? 0 : (44 + Math.random() * 58);
-          spawnWildCreature(tKey, ax + Math.cos(oa) * od, ay + Math.sin(oa) * od);
+          const oa = (p / packSize) * Math.PI * 2 + Math.random() * 0.45;
+          const od = packSize === 1 ? 0 : (48 + Math.random() * 62);
+          let sx = ax + Math.cos(oa) * od;
+          let sy = ay + Math.sin(oa) * od;
+          const dSafe = Math.hypot(sx - sz.x, sy - sz.y);
+          if (dSafe < minD) {
+            const pa = Math.atan2(sy - sz.y, sx - sz.x);
+            sx = sz.x + Math.cos(pa) * minD;
+            sy = sz.y + Math.sin(pa) * minD;
+          }
+          spawnWildCreature(tKey, sx, sy);
         }
         remaining -= packSize;
       }
@@ -3277,7 +3292,8 @@
     e.hp -= amount; e.hitFlash = 0.14; e.stunTimer = Math.max(e.stunTimer, stunDur);
     if (e.aiState === 'IDLE' || e.aiState === 'RETURN') e.aiState = 'CHASE';
     if (stunDur > 0.3 && e.aiState === 'WINDUP') e.aiState = 'CHASE';
-    if (knockForce > 0) { e.vx += Math.cos(knockAngle) * knockForce; e.vy += Math.sin(knockAngle) * knockForce; }
+    // 마주보고 밀림 없이 맞서 싸우도록 피격 시 뒤로 밀어내지 않고 제자리 고정
+    e.vx = 0; e.vy = 0;
     // 타격 지점(주인공과 적의 맞닿은 중간점)에 명확한 충돌 스파크·링 연출
     const hitX = (player.x + e.x) * 0.5;
     const hitY = (player.y + e.y) * 0.5 - 10;
@@ -3366,12 +3382,14 @@
       sx = CONFIG.MINI_BOSS_SPAWN.x * (typeKey === 'CANYON_BOSS' ? 0.85 : (typeKey === 'SANCTUM_BOSS' ? 0.72 : 1.0));
       sy = CONFIG.MINI_BOSS_SPAWN.y * (typeKey === 'CANYON_BOSS' ? -0.75 : (typeKey === 'SANCTUM_BOSS' ? 0.65 : 1.0));
     } else {
+      const sz = CONFIG.SAFE_ZONE || { x: 0, y: -70, radius: 340 };
+      const isStrong = typeKey === 'ALPHA_WOLF' || spec.tier >= 4;
       const angle = Math.random() * Math.PI * 2;
-      const minD = (typeKey === 'ALPHA_WOLF' || spec.tier >= 4) ? 620 : 400;
+      const minD = Math.max(sz.radius + (isStrong ? 420 : 260), isStrong ? 760 : 600);
       const maxD = CONFIG.ARENA_RADIUS - 140;
-      const dist = minD + Math.random() * Math.max(80, maxD - minD);
-      sx = Math.cos(angle) * dist;
-      sy = Math.sin(angle) * dist;
+      const dist = Math.sqrt(minD * minD + Math.random() * Math.max(10000, maxD * maxD - minD * minD));
+      sx = sz.x + Math.cos(angle) * dist;
+      sy = sz.y + Math.sin(angle) * dist;
     }
     const initAng = Math.random() * Math.PI * 2;
     enemies.push({ type: typeKey, name: spec.name, tier: spec.tier, x: sx, y: sy, homeX: sx, homeY: sy, vx: 0, vy: 0, angle: initAng, renderAngle: initAng, radius: spec.radius, hp: spec.hp, maxHp: spec.hp, speed: spec.speed, dmg: spec.dmg, expReward: spec.exp, aggroRange: spec.aggroRange, leashRange: spec.leashRange, attackRange: spec.attackRange, aiState: 'IDLE', aiTimer: 1 + Math.random() * 2, attackAngle: 0, hitFlash: 0, stunTimer: 0, animPhase: Math.random() * 6, walkPhase: Math.random() * 4, moveBlend: 0, bossPattern: 0, enraged: false, attackAnimTimer: 0 });
@@ -3436,7 +3454,7 @@
       const targetCounts = curZone.spawnCounts;
       for (const [tKey, count] of Object.entries(targetCounts)) {
         const sp = WILD_CREATURES[tKey];
-        const rate = sp?.isBoss ? 0.12 : (tKey === 'ALPHA_WOLF' || (sp && sp.tier >= 4) ? 0.35 : 1.8);
+        const rate = sp?.isBoss ? 0.12 : (tKey === 'ALPHA_WOLF' || (sp && sp.tier >= 4) ? 0.45 : 2.4);
         if (enemies.filter(e => e.type === tKey && e.hp > 0).length < count && Math.random() < dt * rate) spawnWildCreature(tKey);
       }
     }
@@ -5641,6 +5659,8 @@
     _setText('uiMapName', `🗺️ ${getCurrentZone().name}`); _setText('uiRealmShort', realmName);
     _setText('uiPortraitRealm', realmName.split('·').pop().trim());
     _setText('uiCoords', `<${Math.round(player.x / 10)}, ${Math.round(player.y / 10)}> · 토벌 ${state.kills}`);
+    const qDot = _getEl('questDot');
+    if (qDot) qDot.style.display = player.canBreakthrough ? 'inline-block' : 'none';
     if (getCurrentZone().isArena) {
       const curW = player.arenaWave || 1;
       const bestW = player.bestArenaWave || 0;
@@ -6451,6 +6471,37 @@
   if (qaBtnRealm) qaBtnRealm.addEventListener('click', () => window.MuQA.nextRealm());
   const qaBtnBest = document.getElementById('btnQaBestEquip');
   if (qaBtnBest) qaBtnBest.addEventListener('click', () => window.MuQA.equipBestAll());
+
+  // 하단 상태바 임무 / 미니맵 팝오버 토글
+  const hudQuestBox = document.getElementById('questBox');
+  const hudMinimapBox = document.getElementById('minimapBox');
+  const btnToggleQuest = document.getElementById('btnToggleQuest');
+  const btnToggleMap = document.getElementById('btnToggleMap');
+  const btnQuestClose = document.getElementById('btnQuestClose');
+  const btnMapClose = document.getElementById('btnMapClose');
+  function setHudPopover(target) {
+    const showQ = target === 'quest' && hudQuestBox && !hudQuestBox.classList.contains('hud-pop-open');
+    const showM = target === 'map' && hudMinimapBox && !hudMinimapBox.classList.contains('hud-pop-open');
+    if (hudQuestBox) hudQuestBox.classList.toggle('hud-pop-open', showQ);
+    if (hudMinimapBox) hudMinimapBox.classList.toggle('hud-pop-open', showM);
+    if (btnToggleQuest) btnToggleQuest.classList.toggle('hud-tab-on', showQ);
+    if (btnToggleMap) btnToggleMap.classList.toggle('hud-tab-on', showM);
+    if (showM && typeof drawMinimap === 'function') drawMinimap();
+  }
+  if (btnToggleQuest) btnToggleQuest.addEventListener('click', (ev) => { ev.stopPropagation(); setHudPopover('quest'); });
+  if (btnToggleMap) btnToggleMap.addEventListener('click', (ev) => { ev.stopPropagation(); setHudPopover('map'); });
+  if (btnQuestClose) btnQuestClose.addEventListener('click', (ev) => { ev.stopPropagation(); setHudPopover(null); });
+  if (btnMapClose) btnMapClose.addEventListener('click', (ev) => { ev.stopPropagation(); setHudPopover(null); });
+  document.addEventListener('pointerdown', (ev) => {
+    const qOpen = hudQuestBox && hudQuestBox.classList.contains('hud-pop-open');
+    const mOpen = hudMinimapBox && hudMinimapBox.classList.contains('hud-pop-open');
+    if (!qOpen && !mOpen) return;
+    if (hudQuestBox && hudQuestBox.contains(ev.target)) return;
+    if (hudMinimapBox && hudMinimapBox.contains(ev.target)) return;
+    if (btnToggleQuest && btnToggleQuest.contains(ev.target)) return;
+    if (btnToggleMap && btnToggleMap.contains(ev.target)) return;
+    setHudPopover(null);
+  });
 
   loadSettings();
   refreshContinueBanner();

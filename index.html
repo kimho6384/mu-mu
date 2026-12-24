@@ -102,10 +102,13 @@
 <canvas id="gameCanvas"></canvas>
 
 <div id="topLeftPanel">
-  <div class="quest-box classic-frame">
+  <div id="questBox" class="quest-box classic-frame hud-popover">
     <div class="q-header">
       <span id="uiQuestTitle">📜 초입 수련: 회색안개숲의 발걸음</span>
-      <span id="uiFactionTag" style="color:#74c0fc;">정파 · 무림맹</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <span id="uiFactionTag" style="color:#74c0fc;">정파 · 무림맹</span>
+        <button type="button" class="hud-pop-close" id="btnQuestClose" title="닫기">✕</button>
+      </div>
     </div>
     <div class="q-body" id="uiQuestDesc">연무장 외곽 숲에서 들토끼와 산사슴을 사냥해 기초 기혈을 다지십시오.</div>
     <div class="q-prog" id="uiQuestProg">토벌: 0 / 5 마리 · 수련도: 0%</div>
@@ -115,13 +118,14 @@
   <div id="lootToast"></div>
 </div>
 
-<div id="minimapBox" class="classic-frame">
+<div id="minimapBox" class="classic-frame hud-popover">
   <div class="minimap-header">
     <span id="uiMapName">무림맹 연무장</span>
     <span id="uiRealmShort" style="color:#ffd56b;">삼류 · 1성</span>
+    <button type="button" class="hud-pop-close" id="btnMapClose" title="닫기">✕</button>
   </div>
   <canvas id="minimapCanvas" width="156" height="116"></canvas>
-  <div class="minimap-coords" id="uiCoords">&lt;0, 0&gt; · 토벌 0</div>
+  <div class="minimap-coords" id="uiCoords">&lt;0, 0&gt; · 토벌 0 (눌러서 전체 지도)</div>
 </div>
 
 <div class="combo-box" id="comboBox">
@@ -211,6 +215,15 @@
   </div>
 
   <div class="hud-menu-btns">
+    <button class="menu-sq-btn" id="btnToggleQuest" title="임무 안내 보기/닫기">
+      <span style="font-size:15px;">📜</span>
+      <span>임무</span>
+      <span class="bag-badge" id="questDot" style="display:none;background:#fcc419;color:#111;min-width:12px;height:12px;line-height:12px;font-size:8px;padding:0;">!</span>
+    </button>
+    <button class="menu-sq-btn" id="btnToggleMap" title="미니맵 보기/닫기">
+      <span style="font-size:15px;">🗺️</span>
+      <span>지도</span>
+    </button>
     <button class="menu-sq-btn" id="btnAutoBasic" title="자동 사냥 - 일반 공격만 사용">
       <span style="font-size:15px;">🗡️</span>
       <span id="autoBasicLbl">자동평타</span>

@@ -237,7 +237,7 @@
       patchTile: 'FOREST_DIRT',
       courtTile: null,
       tint: null,
-      spawnCounts: { RABBIT: 36, DEER: 30, WOLF: 28, ALPHA_WOLF: 14, MINI_BOSS: 1 }
+      spawnCounts: { RABBIT: 47, DEER: 39, WOLF: 36, ALPHA_WOLF: 18, MINI_BOSS: 1 }
     },
     CANYON: {
       key: 'CANYON',
@@ -252,7 +252,7 @@
       patchTile: 'CANYON_DIRT',
       courtTile: 'CANYON_DIRT',
       tint: 'rgba(140, 48, 18, 0.06)',
-      spawnCounts: { WOLF: 18, CROSSBOWMAN: 24, BLOOD_WARRIOR: 24, CANYON_BOSS: 1 }
+      spawnCounts: { WOLF: 23, CROSSBOWMAN: 31, BLOOD_WARRIOR: 31, CANYON_BOSS: 1 }
     },
     SANCTUM: {
       key: 'SANCTUM',
@@ -267,7 +267,7 @@
       patchTile: 'SANCTUM_BLOOD',
       courtTile: 'SANCTUM_BLOOD',
       tint: 'rgba(72, 16, 92, 0.09)',
-      spawnCounts: { DARK_SHAMAN: 24, DEMON_GUARD: 24, SANCTUM_BOSS: 1 }
+      spawnCounts: { DARK_SHAMAN: 31, DEMON_GUARD: 31, SANCTUM_BOSS: 1 }
     },
     ARENA: {
       key: 'ARENA',
