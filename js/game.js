@@ -2754,6 +2754,15 @@
     mmHeader.title = '클릭하여 지역/비경 이동 (M)';
     mmHeader.addEventListener('click', () => { if (state.started) toggleZoneWindow(); });
   }
+  if (miniCanvas) {
+    miniCanvas.title = '클릭하여 전체 지도 보기';
+    miniCanvas.addEventListener('click', () => openWorldMap());
+  }
+  const mmCoords = document.getElementById('uiCoords');
+  if (mmCoords) {
+    mmCoords.title = '클릭하여 전체 지도 보기';
+    mmCoords.addEventListener('click', () => openWorldMap());
+  }
   document.getElementById('btnContinueGame').addEventListener('click', continueFromSave);
   document.getElementById('btnReset').addEventListener('click', () => {
     if (state.started && state.running) saveGame(false);
@@ -5362,6 +5371,134 @@
   }
 
   let _lastMinimapTime = 0;
+  let worldMapEl = null;
+  let worldMapCanvas = null;
+  let worldMapCtx = null;
+
+  function ensureWorldMapModal() {
+    if (worldMapEl) return;
+    worldMapEl = document.createElement('div');
+    worldMapEl.id = 'worldMapModal';
+    worldMapEl.style.cssText = 'position:fixed;inset:0;z-index:9940;display:none;background:rgba(0,0,0,0.74);align-items:center;justify-content:center;padding:12px;font-family:"Noto Serif KR",system-ui,sans-serif;';
+    worldMapEl.innerHTML = `
+      <div style="width:100%;max-width:560px;background:rgba(16,13,10,0.97);border:2px solid #e5c687;border-radius:10px;padding:14px 16px;color:#f5e6c8;box-shadow:0 16px 48px rgba(0,0,0,0.85);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;">
+          <div id="wmTitle" style="font-size:16px;font-weight:800;color:#ffd43b;">🗺️ 전체 지도</div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" id="wmBtnZone" style="padding:4px 10px;border:1px solid #c9a66b;border-radius:5px;background:#2f281f;color:#f3e4bd;font-size:11.5px;font-weight:700;cursor:pointer;">지역 이동 (M)</button>
+            <button type="button" id="wmBtnClose" style="padding:4px 10px;border:1px solid #b85454;border-radius:5px;background:#5c1d1d;color:#ffd8d8;font-size:11.5px;font-weight:700;cursor:pointer;">닫기</button>
+          </div>
+        </div>
+        <canvas id="worldMapCanvas" width="520" height="390" style="display:block;width:100%;height:auto;border:1px solid #6b593c;border-radius:6px;background:#141811;"></canvas>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;font-size:11px;color:#d8c8a8;margin-top:8px;">
+          <span><b style="color:#fff;">●</b> 나</span>
+          <span><b style="color:#ffe066;">●</b> 스승</span>
+          <span><b style="color:#ff2a2a;">◆</b> 보스</span>
+          <span><b style="color:#ff4d4d;">●</b> 정예</span>
+          <span><b style="color:#ffa94d;">●</b> 원거리</span>
+          <span><b style="color:#74c0fc;">●</b> 일반</span>
+          <span><b style="color:#69db7c;">■</b> 이동진</span>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(worldMapEl);
+    worldMapCanvas = worldMapEl.querySelector('#worldMapCanvas');
+    worldMapCtx = worldMapCanvas.getContext('2d');
+    worldMapEl.querySelector('#wmBtnClose').addEventListener('click', closeWorldMap);
+    worldMapEl.querySelector('#wmBtnZone').addEventListener('click', () => { closeWorldMap(); if (typeof toggleZoneWindow === 'function') toggleZoneWindow(); });
+    worldMapEl.addEventListener('click', (e) => { if (e.target === worldMapEl) closeWorldMap(); });
+  }
+
+  function openWorldMap() {
+    if (!state.started) return;
+    ensureWorldMapModal();
+    worldMapEl.style.display = 'flex';
+    renderWorldMap();
+  }
+
+  function closeWorldMap() {
+    if (worldMapEl) worldMapEl.style.display = 'none';
+  }
+
+  function renderWorldMap() {
+    if (!worldMapEl || worldMapEl.style.display === 'none' || !worldMapCtx) return;
+    const zKey = player.zoneId || 'FIELD';
+    const z = ZONES[zKey] || ZONES.FIELD;
+    const titleEl = worldMapEl.querySelector('#wmTitle');
+    if (titleEl) titleEl.textContent = `🗺️ ${z.name} · 전체 지도 (${Math.round(player.x)}, ${Math.round(player.y)})`;
+    const W = worldMapCanvas.width, H = worldMapCanvas.height;
+    worldMapCtx.fillStyle = zKey === 'CANYON' ? '#241610' : (zKey === 'SANCTUM' ? '#140e19' : (zKey === 'ARENA' ? '#241e12' : '#171c14'));
+    worldMapCtx.fillRect(0, 0, W, H);
+
+    const cx = W / 2, cy = H / 2;
+    const scale = (Math.min(W, H) * 0.45) / CONFIG.ARENA_RADIUS;
+
+    // 전장 외곽 원 & 안전지대 원
+    worldMapCtx.strokeStyle = 'rgba(229,198,135,0.55)';
+    worldMapCtx.lineWidth = 2;
+    worldMapCtx.beginPath(); worldMapCtx.arc(cx, cy, CONFIG.ARENA_RADIUS * scale, 0, Math.PI * 2); worldMapCtx.stroke();
+    worldMapCtx.strokeStyle = 'rgba(105,219,124,0.35)';
+    worldMapCtx.lineWidth = 1.5;
+    worldMapCtx.beginPath(); worldMapCtx.arc(cx + CONFIG.SAFE_ZONE.x * scale, cy + CONFIG.SAFE_ZONE.y * scale, CONFIG.SAFE_ZONE.radius * scale, 0, Math.PI * 2); worldMapCtx.stroke();
+
+    worldMapCtx.fillStyle = zKey === 'CANYON' ? '#6b4730' : (zKey === 'SANCTUM' ? '#4a355c' : '#4e5c47');
+    for (const p of worldProps) worldMapCtx.fillRect(cx + p.x * scale - 1, cy + p.y * scale - 1, 2, 2);
+
+    for (const d of lootDrops) {
+      worldMapCtx.fillStyle = d.item.rarity.color;
+      worldMapCtx.beginPath(); worldMapCtx.arc(cx + d.x * scale, cy + d.y * scale, d.item.rarity.key === 'LEGEND' ? 4 : 2.5, 0, Math.PI * 2); worldMapCtx.fill();
+    }
+
+    for (const e of enemies) {
+      if (e.hp <= 0) continue;
+      const sp = WILD_CREATURES[e.type];
+      const mx = cx + e.x * scale, my = cy + e.y * scale;
+      if (sp && sp.isBoss) {
+        worldMapCtx.fillStyle = '#ff2a2a';
+        worldMapCtx.strokeStyle = '#ffe066';
+        worldMapCtx.lineWidth = 1.6;
+        worldMapCtx.beginPath();
+        worldMapCtx.moveTo(mx, my - 7); worldMapCtx.lineTo(mx + 7, my);
+        worldMapCtx.lineTo(mx, my + 7); worldMapCtx.lineTo(mx - 7, my);
+        worldMapCtx.closePath(); worldMapCtx.fill(); worldMapCtx.stroke();
+        worldMapCtx.font = '700 10.5px "Noto Serif KR", sans-serif';
+        worldMapCtx.textAlign = 'center';
+        worldMapCtx.fillStyle = '#ffe066';
+        worldMapCtx.fillText(sp.name.split('[')[0].trim(), mx, my - 10);
+      } else if (sp && sp.ranged) {
+        worldMapCtx.fillStyle = '#ffa94d';
+        worldMapCtx.beginPath(); worldMapCtx.arc(mx, my, 2.8, 0, Math.PI * 2); worldMapCtx.fill();
+      } else {
+        worldMapCtx.fillStyle = e.tier >= 4 ? '#ff4d4d' : (e.tier === 3 ? '#ff8787' : '#74c0fc');
+        worldMapCtx.beginPath(); worldMapCtx.arc(mx, my, e.tier >= 4 ? 3.2 : 2.1, 0, Math.PI * 2); worldMapCtx.fill();
+      }
+    }
+
+    for (const pt of getZonePortals()) {
+      const ptx = cx + pt.x * scale, pty = cy + pt.y * scale;
+      worldMapCtx.fillStyle = pt.color;
+      worldMapCtx.strokeStyle = '#fff';
+      worldMapCtx.lineWidth = 1;
+      worldMapCtx.fillRect(ptx - 4, pty - 4, 8, 8);
+      worldMapCtx.strokeRect(ptx - 4, pty - 4, 8, 8);
+    }
+
+    const gNpc = getGuideNpc();
+    worldMapCtx.fillStyle = '#ffe066';
+    worldMapCtx.beginPath(); worldMapCtx.arc(cx + gNpc.x * scale, cy + gNpc.y * scale, 4, 0, Math.PI * 2); worldMapCtx.fill();
+
+    // 주인공 위치 및 바라보는 방향
+    const px = cx + player.x * scale, py = cy + player.y * scale;
+    const pAng = typeof player.angle === 'number' ? player.angle : 0;
+    worldMapCtx.strokeStyle = '#ffffff';
+    worldMapCtx.lineWidth = 2;
+    worldMapCtx.beginPath(); worldMapCtx.moveTo(px, py); worldMapCtx.lineTo(px + Math.cos(pAng) * 11, py + Math.sin(pAng) * 11); worldMapCtx.stroke();
+    worldMapCtx.fillStyle = '#ffffff';
+    worldMapCtx.strokeStyle = '#000';
+    worldMapCtx.lineWidth = 1.5;
+    worldMapCtx.beginPath(); worldMapCtx.arc(px, py, 4.5, 0, Math.PI * 2); worldMapCtx.fill(); worldMapCtx.stroke();
+  }
+
   function renderMinimap(force = false) {
     const now = performance.now();
     if (!force && now - _lastMinimapTime < 50) return;
@@ -5370,26 +5507,45 @@
     miniCtx.fillStyle = zKey === 'CANYON' ? '#241610' : (zKey === 'SANCTUM' ? '#140e19' : (zKey === 'ARENA' ? '#241e12' : '#171c14'));
     miniCtx.fillRect(0, 0, 156, 116);
 
-    const cx = 78, cy = 58, scale = 0.033;
+    // 주인공 추적 미니맵 (주인공이 항상 중앙에 위치)
+    const cx = 78, cy = 58, scale = 0.042;
+    const toMx = (wx) => cx + (wx - player.x) * scale;
+    const toMy = (wy) => cy + (wy - player.y) * scale;
+
+    // 전장 외곽 원 & 안전지대 테두리
+    miniCtx.strokeStyle = 'rgba(229,198,135,0.42)';
+    miniCtx.lineWidth = 1.2;
+    miniCtx.beginPath(); miniCtx.arc(toMx(0), toMy(0), CONFIG.ARENA_RADIUS * scale, 0, Math.PI * 2); miniCtx.stroke();
+    miniCtx.strokeStyle = 'rgba(105,219,124,0.28)';
+    miniCtx.lineWidth = 1;
+    miniCtx.beginPath(); miniCtx.arc(toMx(CONFIG.SAFE_ZONE.x), toMy(CONFIG.SAFE_ZONE.y), CONFIG.SAFE_ZONE.radius * scale, 0, Math.PI * 2); miniCtx.stroke();
+
     miniCtx.fillStyle = zKey === 'CANYON' ? '#6b4730' : (zKey === 'SANCTUM' ? '#4a355c' : '#4e5c47');
-    for (const p of worldProps) miniCtx.fillRect(cx + p.x * scale - 1, cy + p.y * scale - 1, 2, 2);
+    for (const p of worldProps) {
+      const mx = toMx(p.x), my = toMy(p.y);
+      if (mx < -2 || mx > 158 || my < -2 || my > 118) continue;
+      miniCtx.fillRect(mx - 1, my - 1, 2, 2);
+    }
     for (const d of lootDrops) {
+      const mx = toMx(d.x), my = toMy(d.y);
+      if (mx < -4 || mx > 160 || my < -4 || my > 120) continue;
       const rk = d.item.rarity.key;
       miniCtx.fillStyle = d.item.rarity.color;
       if (rk === 'LEGEND') {
-        miniCtx.beginPath(); miniCtx.arc(cx + d.x * scale, cy + d.y * scale, 3.2, 0, Math.PI * 2); miniCtx.fill();
+        miniCtx.beginPath(); miniCtx.arc(mx, my, 3.2, 0, Math.PI * 2); miniCtx.fill();
       } else {
         const sz = rk === 'EPIC' ? 3 : 2;
-        miniCtx.fillRect(cx + d.x * scale - sz / 2, cy + d.y * scale - sz / 2, sz, sz);
+        miniCtx.fillRect(mx - sz / 2, my - sz / 2, sz, sz);
       }
     }
     let bossRef = null;
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       const sp = WILD_CREATURES[e.type];
-      const mx = cx + e.x * scale, my = cy + e.y * scale;
+      const mx = toMx(e.x), my = toMy(e.y);
       if (sp && sp.isBoss) {
         bossRef = e;
+        if (mx < -10 || mx > 166 || my < -10 || my > 126) continue;
         // 보스 전용 펄스 다이아몬드 표식
         const pulse = 1 + 0.28 * Math.sin(now * 0.008);
         miniCtx.strokeStyle = 'rgba(255, 90, 90, 0.55)';
@@ -5402,39 +5558,49 @@
         miniCtx.moveTo(mx, my - 5); miniCtx.lineTo(mx + 5, my);
         miniCtx.lineTo(mx, my + 5); miniCtx.lineTo(mx - 5, my);
         miniCtx.closePath(); miniCtx.fill(); miniCtx.stroke();
-      } else if (sp && sp.ranged) {
-        miniCtx.fillStyle = '#ffa94d';
-        miniCtx.beginPath(); miniCtx.arc(mx, my, 2.6, 0, Math.PI * 2); miniCtx.fill();
       } else {
-        miniCtx.fillStyle = e.tier >= 4 ? '#ff4d4d' : (e.tier === 3 ? '#ff8787' : '#74c0fc');
-        miniCtx.beginPath(); miniCtx.arc(mx, my, e.tier >= 4 ? 3 : 2, 0, Math.PI * 2); miniCtx.fill();
+        if (mx < -4 || mx > 160 || my < -4 || my > 120) continue;
+        if (sp && sp.ranged) {
+          miniCtx.fillStyle = '#ffa94d';
+          miniCtx.beginPath(); miniCtx.arc(mx, my, 2.6, 0, Math.PI * 2); miniCtx.fill();
+        } else {
+          miniCtx.fillStyle = e.tier >= 4 ? '#ff4d4d' : (e.tier === 3 ? '#ff8787' : '#74c0fc');
+          miniCtx.beginPath(); miniCtx.arc(mx, my, e.tier >= 4 ? 3 : 2, 0, Math.PI * 2); miniCtx.fill();
+        }
       }
     }
     for (const pt of getZonePortals()) {
+      const ptx = toMx(pt.x), pty = toMy(pt.y);
+      if (ptx < -5 || ptx > 161 || pty < -5 || pty > 121) continue;
       miniCtx.fillStyle = pt.color;
       miniCtx.strokeStyle = '#ffffff';
       miniCtx.lineWidth = 0.8;
-      const ptx = cx + pt.x * scale, pty = cy + pt.y * scale;
       miniCtx.fillRect(ptx - 3, pty - 3, 6, 6);
       miniCtx.strokeRect(ptx - 3, pty - 3, 6, 6);
     }
     const gNpc = getGuideNpc();
-    miniCtx.fillStyle = '#ffe066';
-    miniCtx.beginPath();
-    miniCtx.arc(cx + gNpc.x * scale, cy + gNpc.y * scale, 3.2, 0, Math.PI * 2);
-    miniCtx.fill();
+    const gx = toMx(gNpc.x), gy = toMy(gNpc.y);
+    if (gx >= -4 && gx <= 160 && gy >= -4 && gy <= 120) {
+      miniCtx.fillStyle = '#ffe066';
+      miniCtx.beginPath();
+      miniCtx.arc(gx, gy, 3.2, 0, Math.PI * 2);
+      miniCtx.fill();
+    }
 
-    // 플레이어 위치 + 보스 방향 가이드 화살표
-    const px = cx + player.x * scale, py = cy + player.y * scale;
+    // 주인공(중앙 고정) + 보스 방향 가이드 화살표
     if (bossRef) {
       const ang = Math.atan2(bossRef.y - player.y, bossRef.x - player.x);
-      const ax = px + Math.cos(ang) * 9.5, ay = py + Math.sin(ang) * 9.5;
+      const ax = cx + Math.cos(ang) * 9.5, ay = cy + Math.sin(ang) * 9.5;
       miniCtx.strokeStyle = '#ff6b6b';
       miniCtx.lineWidth = 1.5;
-      miniCtx.beginPath(); miniCtx.moveTo(px + Math.cos(ang) * 4.5, py + Math.sin(ang) * 4.5); miniCtx.lineTo(ax, ay); miniCtx.stroke();
+      miniCtx.beginPath(); miniCtx.moveTo(cx + Math.cos(ang) * 4.5, cy + Math.sin(ang) * 4.5); miniCtx.lineTo(ax, ay); miniCtx.stroke();
     }
     miniCtx.fillStyle = '#ffffff';
-    miniCtx.beginPath(); miniCtx.arc(px, py, 3, 0, Math.PI * 2); miniCtx.fill();
+    miniCtx.beginPath(); miniCtx.arc(cx, cy, 3, 0, Math.PI * 2); miniCtx.fill();
+
+    if (worldMapEl && worldMapEl.style.display === 'flex') {
+      renderWorldMap();
+    }
   }
 
   function renderPortrait() {

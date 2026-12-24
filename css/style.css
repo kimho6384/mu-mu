@@ -228,8 +228,8 @@
   #minimapBox { position: fixed; top: 12px; right: 14px; width: 160px; z-index: 15; border-radius: 4px; overflow: hidden; }
   .minimap-header { background: linear-gradient(90deg, #2d2820, #1c1914); border-bottom: 1px solid #6b593c; padding: 4px 8px; font-size: 11px; font-weight: 800; color: #f2dfa7; display: flex; justify-content: space-between; align-items: center; gap: 6px; white-space: nowrap; }
   .minimap-header span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #minimapCanvas { display: block; width: 156px; height: 116px; background: #171c14; }
-  .minimap-coords { background: rgba(14, 13, 10, 0.94); text-align: center; font-size: 11px; font-weight: 700; color: #c5b896; padding: 3px 0; border-top: 1px solid #463b29; }
+  #minimapCanvas { display: block; width: 156px; height: 116px; background: #171c14; cursor: pointer; }
+  .minimap-coords { background: rgba(14, 13, 10, 0.94); text-align: center; font-size: 11px; font-weight: 700; color: #c5b896; padding: 3px 0; border-top: 1px solid #463b29; cursor: pointer; }
 
   .combo-box { position: fixed; top: 168px; right: 18px; text-align: right; opacity: 0; transform: scale(0.92); transition: opacity 0.2s, transform 0.1s; pointer-events: none; z-index: 14; }
   .combo-box.active { opacity: 1; transform: scale(1); }
