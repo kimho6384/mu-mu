@@ -2040,18 +2040,18 @@
     const idx = player.realmIdx;
     // 삼류·이류·일류(0~2): 검기 미발현 (절제된 물리/강풍 이펙트)
     if (idx <= 0) return { tier: 0, qiStage: 'NONE',   scale: 0.62, alpha: 0.48, sat: 0.35, glow: 0, pCount: 0,  powerMult: 0.68, qiColor: '#dee2e6' };
-    if (idx === 1) return { tier: 1, qiStage: 'WIND',   scale: 0.74, alpha: 0.62, sat: 0.50, glow: 0, pCount: 2,  powerMult: 0.84, qiColor: '#e9ecef' };
-    if (idx === 2) return { tier: 2, qiStage: 'STEEL',  scale: 0.85, alpha: 0.76, sat: 0.65, glow: 0, pCount: 3,  powerMult: 1.00, qiColor: '#f1f3f5' };
+    if (idx === 1) return { tier: 1, qiStage: 'WIND',   scale: 0.74, alpha: 0.62, sat: 0.50, glow: 0, pCount: 2,  powerMult: 0.78, qiColor: '#e9ecef' };
+    if (idx === 2) return { tier: 2, qiStage: 'STEEL',  scale: 0.85, alpha: 0.76, sat: 0.65, glow: 0, pCount: 3,  powerMult: 0.88, qiColor: '#f1f3f5' };
     // 절정(3): 푸르스름한 검기가 무기에 맺히는 정도
-    if (idx === 3) return { tier: 3, qiStage: 'TINGE',  scale: 0.96, alpha: 0.88, sat: 0.90, glow: 4, pCount: 5,  powerMult: 1.30, qiColor: '#74c0fc' };
+    if (idx === 3) return { tier: 3, qiStage: 'TINGE',  scale: 0.96, alpha: 0.88, sat: 0.90, glow: 4, pCount: 5,  powerMult: 1.02, qiColor: '#74c0fc' };
     // 초절정(4): 완벽한 푸른 검기
-    if (idx === 4) return { tier: 4, qiStage: 'BLUE',   scale: 1.10, alpha: 0.96, sat: 1.10, glow: 8, pCount: 8,  powerMult: 1.68, qiColor: '#22d3ee' };
+    if (idx === 4) return { tier: 4, qiStage: 'BLUE',   scale: 1.10, alpha: 0.96, sat: 1.10, glow: 8, pCount: 8,  powerMult: 1.18, qiColor: '#22d3ee' };
     // 화경/극마(5): 검강
-    if (idx === 5) return { tier: 5, qiStage: 'GANG',   scale: 1.24, alpha: 1.00, sat: 1.20, glow: 12, pCount: 11, powerMult: 2.15, qiColor: '#ffd43b' };
+    if (idx === 5) return { tier: 5, qiStage: 'GANG',   scale: 1.24, alpha: 1.00, sat: 1.20, glow: 12, pCount: 11, powerMult: 1.35, qiColor: '#ffd43b' };
     // 현경/탈마(6): 어검술 & 어검 비행
-    if (idx === 6) return { tier: 6, qiStage: 'EOGEOM', scale: 1.34, alpha: 1.00, sat: 1.25, glow: 14, pCount: 14, powerMult: 2.75, qiColor: '#a5f3fc' };
+    if (idx === 6) return { tier: 6, qiStage: 'EOGEOM', scale: 1.34, alpha: 1.00, sat: 1.25, glow: 14, pCount: 14, powerMult: 1.55, qiColor: '#a5f3fc' };
     // 생사경(7): 나뭇가지 무기화 (초목개병)
-    return               { tier: 7, qiStage: 'TWIG',   scale: 1.44, alpha: 1.00, sat: 1.30, glow: 16, pCount: 16, powerMult: 3.55, qiColor: '#b2f2bb' };
+    return               { tier: 7, qiStage: 'TWIG',   scale: 1.44, alpha: 1.00, sat: 1.30, glow: 16, pCount: 16, powerMult: 1.80, qiColor: '#b2f2bb' };
   }
 
   function getActiveSkillName(idx) {
@@ -3240,7 +3240,7 @@
     }
 
     let hitAny = false, maxHitstop = 0;
-    const stepBonusMult = (player.comboStep === 3 ? 1.5 : (player.comboStep === 2 ? 1.15 : 1.0)) * (1 + mTier * 0.08) * (m.atkMult || 1.0);
+    const stepBonusMult = (player.comboStep === 3 ? 1.5 : (player.comboStep === 2 ? 1.15 : 1.0)) * (1 + mTier * 0.08);
     for (const e of enemies) {
       if (e.hp <= 0) continue;
       const dx = e.x - player.x, dy = e.y - player.y, dist = Math.hypot(dx, dy);
@@ -4869,7 +4869,7 @@
     if (vfx.tier >= 1) {
       const auraColors = ['#dee2e6', '#d0ebff', '#74c0fc', '#339af0', '#a78bfa', '#ffd43b', '#ff922b', '#b2f2bb'];
       const auraCol = vfx.tier >= 6 && curM && curM.trueColor ? curM.trueColor : (auraColors[Math.min(7, vfx.tier)] || '#74c0fc');
-      const baseR = player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.82 : (isBlade ? 20 : 18) + vfx.tier * 1.4;
+      const baseR = player.whirlTimer > 0 ? CONFIG.PLAYER.SKILLS.WHIRLWIND.RADIUS * 0.82 : (isBlade ? 17 : 15) + vfx.tier * 1.2;
       const ringW = 1.2 + vfx.tier * 0.85;
       ctx.strokeStyle = auraCol;
       ctx.globalAlpha = Math.min(0.85, 0.22 + vfx.tier * 0.09);
@@ -4909,11 +4909,11 @@
       const auraColors = ['#dee2e6', '#d0ebff', '#74c0fc', '#339af0', '#a78bfa', '#ffd43b', '#ff922b', '#b2f2bb'];
       const mainCol = vfx.tier >= 6 && curM && curM.trueColor ? curM.trueColor : (auraColors[Math.min(7, vfx.tier)] || '#74c0fc');
       const pulse = 1 + Math.sin(state.time * (2.8 + vfx.tier * 0.25)) * 0.035;
-      const rx = (20 + vfx.tier * 1.8) * pulse;
-      const ry = (31 + vfx.tier * 2.1) * pulse;
+      const rx = (16 + vfx.tier * 1.5) * pulse;
+      const ry = (25 + vfx.tier * 1.8) * pulse;
       const thick = 1.6 + vfx.tier * 1.05; // 이류 ~2.6px → 생사경 ~9.0px
       ctx.save();
-      ctx.translate(sp.x, sp.y - totalZ - 32);
+      ctx.translate(sp.x, sp.y - totalZ - 28);
       // 외곽 호신강기 광채
       ctx.globalAlpha = Math.min(0.28, 0.08 + vfx.tier * 0.03);
       ctx.fillStyle = mainCol;
@@ -5049,7 +5049,7 @@
         }
       }
       if (img) {
-        const baseScale = 0.48;
+        const baseScale = 0.38;
         const dw = img.width * baseScale;
         const dh = img.height * baseScale;
         const ax = typeof img._ax === 'number' ? img._ax : 0.5;
@@ -5114,7 +5114,7 @@
       const activeList = overrideFrames || assetFrames;
       const img = activeList[frameIdx] || activeList[0];
       if (img) {
-        const baseScale = isBladeHero ? 0.41 : 0.46;
+        const baseScale = isBladeHero ? 0.33 : 0.37;
         const breathY = animKey === 'idle' ? (1 + Math.sin(state.time * 2.8) * 0.01) : 1;
         const stepFwd = (animKey === 'slash' && player.whirlTimer <= 0) ? Math.sin(Math.min(1, 1 - swingRatio) * Math.PI) * 5 : 0;
         const dw = img.width * baseScale;
@@ -5137,7 +5137,7 @@
     }
     ctx.restore();
 
-    const headY = sp.y - totalZ - 72;
+    const headY = sp.y - totalZ - 64;
     ctx.font = '700 11px "Noto Serif KR", sans-serif'; ctx.textAlign = 'center';
     ctx.fillStyle = '#000'; ctx.fillText(state.faction.guildTitle, sp.x + 1, headY - 12);
     ctx.fillStyle = state.faction.themeColor; ctx.fillText(state.faction.guildTitle, sp.x, headY - 13);
