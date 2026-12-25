@@ -4837,6 +4837,17 @@
       else if (d.key === 'SE') frames = asArr(pack.E).length > 0 ? asArr(pack.E) : asArr(pack.S);
       else frames = asArr(pack.E);
     }
+    if (isMoving && frames.length < 2) {
+      if (d.key === 'SE') {
+        const eArr = asArr(pack.E), sArr = asArr(pack.S);
+        if (eArr.length >= 2) frames = eArr;
+        else if (sArr.length >= 2) frames = sArr;
+      } else if (d.key === 'NE') {
+        const nArr = asArr(pack.N), eArr = asArr(pack.E);
+        if (nArr.length >= 2) frames = nArr;
+        else if (eArr.length >= 2) frames = eArr;
+      }
+    }
     if (frames.length === 0) frames = asArr(pack.S);
     const isLongRun = frames.length >= 6;
     if (!isMoving || frames.length <= 1) {
@@ -5015,25 +5026,26 @@
         const idleSqX = 1 - breath * 0.008;
         const idleSqY = 1 + breath * 0.014;
         const useRun = !!runFrames;
-        const walkFps = useRun ? (runFrames.length < 6 ? 7.5 : 12.0) : 5.0;
-        const stride = player.walkAnimTime * (useRun ? 5.0 : walkFps) * Math.PI;
-        const walkHop = useRun ? Math.sin(stride * 2) * 0.6 : Math.sin(stride * 2) * 1.4;
-        const walkTilt = useRun ? 0.025 * Math.abs(cosA) : Math.sin(stride) * 0.018;
-        const walkSqX = useRun ? 1 : (1 + Math.cos(stride * 2) * 0.011);
-        const walkSqY = useRun ? 1 : (1 - Math.cos(stride * 2) * 0.011);
+        const walkFps = useRun ? (runFrames.length < 6 ? 7.0 : 10.5) : 6.2;
+        const stride = player.walkAnimTime * (useRun ? 4.6 : walkFps) * Math.PI;
+        const walkHop = useRun ? -Math.abs(Math.sin(stride)) * 1.1 : -Math.abs(Math.sin(stride)) * 2.6;
+        const walkTilt = useRun ? 0.025 * Math.abs(cosA) : Math.sin(stride) * 0.032;
+        const walkSqX = useRun ? 1 : (1 + Math.abs(Math.sin(stride)) * 0.022);
+        const walkSqY = useRun ? 1 : (1 - Math.abs(Math.sin(stride)) * 0.022);
         hop = idleHop * (1 - mb) + walkHop * mb;
         tilt = walkTilt * mb;
         sqX = idleSqX * (1 - mb) + walkSqX * mb;
         sqY = idleSqY * (1 - mb) + walkSqY * mb;
 
         if (isDashing) {
-          // 경공: 진행 방향의 RUN 프레임이 있으면 고속 달리기, 없으면 같은 방향의 기본 달리기 자세
+          // 경공: 진행 방향의 RUN 프레임이 있으면 고속 달리기, 없으면 기본 2프레임 자세 교차 재생
           if (runFrames) {
-            const dashFps = runFrames.length < 6 ? 10.0 : 16.0;
+            const dashFps = runFrames.length < 6 ? 10.0 : 15.0;
             const fIdx = Math.floor((state.time * dashFps) % runFrames.length);
             img = runFrames[fIdx] || runFrames[0];
           } else {
-            img = pickDirFrames(d5.key, 'E')[0];
+            const df = pickDirFrames(d5.key, 'E');
+            img = df[Math.floor((state.time * 9.0) % df.length)] || df[0];
           }
           hop = -3;
           tilt = 0.2 * Math.abs(cosA);
